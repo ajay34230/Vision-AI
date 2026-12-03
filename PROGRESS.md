@@ -435,3 +435,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Assistant bubbles: Copy; the last one also has Regenerate (the new reply replaces the last turn only on success;
   history excludes the turn being regenerated). "Clear messages" clears only the open conversation.
 - ConversationsTest 40; 32/32 suites; Android compile OK. Device rendering unverified (B2).
+
+## 2026-12-03 — 07.06 formatted replies
+- `ChatFormat` (Android-free) splits a reply into reasoning (leading `<think>`), fenced code (language label, open
+  fence tolerated) and markdown text runs (headings, bullets, rules, **bold**, *italic*, `code`; unclosed markers
+  and spaced asterisks stay literal; underscores untouched). Chat bubbles render reasoning collapsed behind
+  "Show reasoning", code in a monospace, horizontally scrollable, token-coloured box with "Copy code", text with spans.
+  Nothing is linked or executed. ChatFormatTest 21; 33/33 suites; Android compile OK. Device rendering unverified.
