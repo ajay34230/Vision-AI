@@ -564,3 +564,14 @@ background work with progress and animations; image generation/animation; >10 to
   and Stop (stops after the current step / cancels local generation). `WorkStatus` (Android-free) holds the state;
   the service stops itself when work ends. WorkStatusTest 9; 42/42 suites; Android compile OK.
 - Device-unverified (B2): background survival under OEM battery policies; Play review of the specialUse type.
+
+## 2026-12-03 — Speed: thread count from fast cores
+- Host measurement (Qwen2.5-Coder-1.5B Q4_K_M, 128 tokens): 1 thread 6.4 tok/s, 2 threads 11.5, 4 threads 21.1 —
+  near-linear; the old fixed default (2) left speed unused on phones with 4 fast cores.
+- `CpuInfo.recommendedThreads` reads every core's cpuinfo_max_freq and uses the cores within 80% of the fastest
+  (1+3+4 → 4, 2+6 → 2, lone prime → 4, unknown → half of ≥6 cores), clamped 1–8 and to available processors. Used as
+  the default and for "Defaults" in On-device performance; a value saved earlier by the user is kept.
+- Tried and rejected: n_batch/n_ubatch 512 (prefill 19.2 s vs 19.2–19.5 s on a ~1.5k-token prompt — no gain);
+  flash attention is already AUTO in b10000. Phone tok/s remains unmeasured (B2); >10 tok/s is likely for ≤1.5B Q4
+  models on recent flagship SoCs but not guaranteed, and not for 3B+ on mid-range phones.
+- CpuInfoTest 8; 43/43 suites; Android compile OK.
