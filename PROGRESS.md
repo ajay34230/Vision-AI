@@ -172,4 +172,4 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Extended StudioUi.Palette with elevated surface (surface2), soft accent (accentSoft), and semantic status colors (success, warning, danger, info) for both dark and light themes.
 - Added design-system scale constants (RADIUS_SM/MD/LG/XL, SPACE_XS/SM/MD/LG/XL, ELEVATION_*) to StudioUi.
 - All 15 JVM test suites pass; Android Java syntax parsed (26 sources). No Android SDK/device verification.
-- Next: U2 screen refinements for chat composer and Model Hub using the new tokens.
+- U2 (partial): chat composer bubbles and Model Hub download status now use the new design tokens (accentSoft, surface2, semantic colors, radius scale). Android UI rendering still unverified without SDK/device.
