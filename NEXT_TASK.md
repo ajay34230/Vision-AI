@@ -10,7 +10,7 @@ ledger. Next micro-phases in order:
 (03.07 ETag/If-Range DONE; `TransferSupport.Identity` superseded → delete with the remaining unused helpers.)
 (03.13/03.14 DONE.)
 (03.19–03.21 DONE, device-unverified.)
-5. 03.01 download queue (queue further models while one is active; start next on completion) + history view; 03.22 tests.
+(03.01 queue DONE.) 5. 03.22: review test coverage list for network change/interruption/process death; transfer history view belongs to Phase 08.11/12.07.
 6. Delete still-unused helpers: TransferSupport.Hosts/Ranges/Lengths/Identity, TransferAdvanced.Checkpoint/AtomicInstall (if unused).
 Delete any helper that is still unused after its phase.
 

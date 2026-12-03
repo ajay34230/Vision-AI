@@ -314,3 +314,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Manifest: FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS (requested once on Android 13+; downloads
   work if denied).
 - Verified: Android compile, JVM checks for hasWork/current (TransferIntegrationTest 83). Device behaviour unverified (B2).
+
+## 2026-12-03 — Phase 03.01 download queue
+- CONNECTED+TESTED: `ModelDownloads.enqueue` starts immediately when idle on an allowed network, otherwise queues
+  (persisted atomically in `models/.transfers/queue.txt`, max 50). The next queued model starts when the current one
+  finishes, fails, is cancelled or paused, and when an allowed network returns (respecting the metered gate).
+  Snapshot state QUEUED with position; cancel removes from queue. Model Hub: "Add to queue" / "Queued" /
+  "Remove from queue". TransferIntegrationTest 95 checks; Android compile OK.

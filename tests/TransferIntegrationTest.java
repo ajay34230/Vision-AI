@@ -210,6 +210,36 @@ public class TransferIntegrationTest {
    check(!pol.hasWork()&&pol.current()==null,"service stops when nothing is active or waiting");
    pol.cancel(polE);
 
+   // ---- 03.01 persistent queue: next model starts after the current one; survives restart; cancel dequeues
+   byte[] qa=gguf(200_000,21),qb=gguf(3000,22),qc=gguf(3000,23);
+   ModelCatalog.Entry qA=new ModelCatalog.Entry("queue-a","queue-a.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/queue-a.gguf",qa.length,ModelCatalog.GIB,0,sha(qa),"Apache-2.0","Q4_K_M");
+   ModelCatalog.Entry qB=new ModelCatalog.Entry("queue-b","queue-b.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/queue-b.gguf",qb.length,ModelCatalog.GIB,0,sha(qb),"Apache-2.0","Q4_K_M");
+   ModelCatalog.Entry qC=new ModelCatalog.Entry("queue-c","queue-c.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/queue-c.gguf",qc.length,ModelCatalog.GIB,0,sha(qc),"Apache-2.0","Q4_K_M");
+   for(ModelCatalog.Entry q:List.of(qA,qB,qC))ModelCatalog.addCustomEntry(q);
+   Map<String,byte[]> served=Map.of(qA.download,qa,qB.download,qb,qC.download,qc);
+   AtomicBoolean qnet=new AtomicBoolean(true);
+   ModelDownloads.Opener qOpen=u->{byte[] body=served.get(u.toString());return new Fake(u,200,body,null){@Override public InputStream getInputStream(){return new InputStream(){int at;public int read(){throw new UnsupportedOperationException();}
+    public int read(byte[] b,int o,int l){if(at>=body.length)return -1;if(body==qa){try{Thread.sleep(5);}catch(InterruptedException ex){return -1;}}int n=Math.min(Math.min(l,20_000),body.length-at);System.arraycopy(body,at,b,o,n);at+=n;return n;}};}};};
+   ModelDownloads q=new ModelDownloads(models,qnet::get,qOpen);
+   check(!q.enqueue(qA),"first model starts immediately");
+   check(q.enqueue(qB)&&q.enqueue(qC),"further models queued while one is active");
+   check(q.snapshot(qB).state==ModelDownloads.State.QUEUED&&q.queuePosition(qC)==2,"queue state and order");
+   check(ModelDownloads.describe(q.snapshot(qC)).contains("Position 2 in queue"),"queue position shown");
+   q.cancel(qC);check(q.queuePosition(qC)==0&&q.snapshot(qC).state==ModelDownloads.State.READY,"cancel removes queued model");
+   ModelDownloads reloaded=new ModelDownloads(models,qnet::get,qOpen);
+   check(reloaded.queued().equals(List.of(qB)),"queue persisted across restart: "+reloaded.queued());
+   long qEnd=System.currentTimeMillis()+8000;
+   while((q.busy()||!new File(models,qB.file).isFile())&&System.currentTimeMillis()<qEnd)Thread.sleep(10);
+   check(new File(models,qA.file).isFile()&&new File(models,qB.file).isFile(),"queued model downloaded and verified after the first: "+q.snapshot(qB).error);
+   check(q.queued().isEmpty(),"queue drained");
+   // queued item waits while the network is disallowed and starts when allowed
+   new ModelVault(models).remove(qB);qnet.set(false);
+   ModelDownloads q2=new ModelDownloads(models,qnet::get,qOpen);
+   q2.enqueue(qB);
+   check(q2.queuePosition(qB)==1&&!q2.busy(),"queued while network disallowed");
+   qnet.set(true);check(q2.networkChanged(),"queue starts when network allowed");idle(q2);
+   check(new File(models,qB.file).isFile(),"queued model completed after network returned");
+
    // ---- 03.18 process death: stale active states recovered once per process
    File other=dir.resolve("other").toFile();other.mkdirs();
    TransferRepository raw=new TransferRepository(new File(other,".transfers"));
