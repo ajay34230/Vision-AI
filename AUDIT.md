@@ -13,8 +13,8 @@
 ## Additional findings to verify
 - Custom ID suffix length/collision: ModelCatalog validation added; JVM tests added. Status: IMPLEMENTED_UNVERIFIED.
 - RAM overflow: ModelCatalog uses checked validation; JVM tests added. Status: IMPLEMENTED_UNVERIFIED.
-- Vault stream closure: needs code audit. Status: NOT_STARTED.
-- Backup replacement crash recovery: needs audit/tests. Status: NOT_STARTED.
+- Vault stream closure: install closes source on all paths; copyVerified closes source. Status: IMPLEMENTED_UNVERIFIED.
+- Backup replacement crash recovery: constructor reconciles orphaned .previous files. Status: IMPLEMENTED_UNVERIFIED.
 - Unknown quantization mislabel: custom entries use provided quant. Status: IMPLEMENTED_UNVERIFIED.
 - Imported model progress visibility: custom import progress added. Status: IMPLEMENTED_UNVERIFIED.
 - Download failure/pause/retry/network switch: needs device tests. Status: BLOCKED.

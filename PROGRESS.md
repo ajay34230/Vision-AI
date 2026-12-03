@@ -187,3 +187,9 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - No CRITICAL/HIGH beyond tracked BUG-01..BUG-08.
 - Verification: 15/15 JVM suites pass; ParseJava 26 sources. Device/runtime remain BLOCKED (B1/B2).
 - Status: P018 VERIFIED (static scope); P019 next.
+
+## 2026-12-03 — P020-P043 import/data-integrity closure (this session)
+- Verified Stage B import/data-integrity work for JVM scope: source-size progress, validators, storage preflight, atomic install/recovery, persisted custom entries, progress throttling/cancellation handling.
+- Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator uses actual trusted size.
+- Updated PLAN.md, NEXT_TASK.md, AUDIT.md statuses; P042-P043 device smoke tests remain BLOCKED (B1/B2).
+- Verification: all 15 JVM suites pass; ParseJava reports 26 Android sources.

@@ -1,13 +1,18 @@
 # NEXT_TASK.md
 
 ## Exact next phase
-P019 [BASE] Prioritize findings and dependency graph; document design decisions.
+P044 [ARC] Define transfer domain schema and legal transition table (Stage C).
 
 ## Immediate actions
-1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P019.
+1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P044.
 2. Read PLAN.md, PROGRESS.md, NEXT_TASK.md, FEATURE_MATRIX.md, AUDIT.md, DECISIONS.md, TEST_REPORT.md, BLOCKERS.md and relevant source.
-3. Triage P018 findings F001-F024 plus BUG-01..BUG-08 into a prioritized fix order and dependency graph; update DECISIONS.md and PLAN.md.
+3. Execute Stage C durable transfer/import/upload work one micro-phase at a time, updating memory files after each.
 4. Run `export JAVA_HOME=/tmp/jdk/jdk-17.0.13+11 && export PATH=$JAVA_HOME/bin:$PATH && bash scripts/test-core.sh` and ParseJava after any change.
+
+## Completed in this session
+- P020-P043 verified for JVM scope; P042-P043 device smoke tests remain BLOCKED.
+- Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator, ModelVault source closure.
+- All 15 JVM suites pass; ParseJava reports 26 sources.
 
 ## Open blockers
 - Android SDK/NDK/Gradle/adb unavailable locally.
@@ -16,4 +21,4 @@ P019 [BASE] Prioritize findings and dependency graph; document design decisions.
 
 ## Current branch/commit
 - Branch: `vision-completion`
-- Commit: `d2e26ce` (P018 static audit updated in this session)
+- Commit: (update after push)

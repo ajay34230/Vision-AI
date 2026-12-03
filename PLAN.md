@@ -33,7 +33,7 @@ NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, VERIFIED, BLOCKED, NOT_APPLICA
 - P019 [BASE] Prioritize findings and dependency graph; document design decisions. — VERIFIED (PLAN.md and DECISIONS.md updated)
 
 ## Stage B — Model import bug fixes and data integrity
-P020-P043 are substantially implemented in the existing v0.16.0 work and the recent R1 session. JVM tests pass. Android/device verification remains outstanding. Status: IMPLEMENTED_UNVERIFIED unless a phase is pure-Java and has direct tests; those are VERIFIED for JVM scope only.
+P020-P043 are implemented and verified for JVM scope: SAF source-size progress, validators, storage preflight, atomic install/recovery, persisted custom entries, progress throttling and cancellation handling. Remaining work is Android/device smoke testing (P042-P043), which stays BLOCKED without SDK/device. Status: VERIFIED (JVM scope); device-dependent parts BLOCKED.
 
 ## Stage C — Durable download/import/upload infrastructure
 P044-P072 are partially implemented through ModelDownloads, ModelVault, ModelCatalog and MainActivity. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
@@ -60,4 +60,4 @@ P187-P205 are partially implemented. Voice and full localization remain incomple
 P206-P245 require device, signing and final verification. Status: NOT_STARTED/BLOCKED except baseline JVM/build evidence.
 
 ## Current next phase
-P014 [ARC] Map current navigation, activities, state, storage and dependencies, followed by P016/P017/P018/P019. Device-dependent phases remain blocked.
+P044 [ARC] Define transfer domain schema and legal transition table (Stage C). P020-P043 are VERIFIED for JVM scope; device smoke tests remain BLOCKED (B1/B2).
