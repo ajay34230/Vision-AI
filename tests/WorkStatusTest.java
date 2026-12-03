@@ -1,0 +1,22 @@
+package dev.vision.mobile;
+
+/** Background work status: steps, honest percent, stop handler, manifest/service wiring. */
+public class WorkStatusTest {
+ static int checks;
+ static void ok(boolean v,String m){checks++;if(!v)throw new AssertionError(m);}
+ public static void main(String[] a)throws Exception{
+  boolean[] stopped={false};
+  WorkStatus.start("Team task",4,()->stopped[0]=true);ok(WorkStatus.running()&&WorkStatus.percent()==0,"started");
+  WorkStatus.step("Planner working");WorkStatus.step("Coder working");ok(WorkStatus.percent()==25&&WorkStatus.line(System.currentTimeMillis()).startsWith("Coder working • 0:00 • step 2 of up to 4"),"percent from completed steps: "+WorkStatus.line(System.currentTimeMillis()));
+  for(int i=0;i<5;i++)WorkStatus.step("x");ok(WorkStatus.percent()<=100&&WorkStatus.percent()>=85,"never over 100");
+  WorkStatus.requestStop();ok(stopped[0]&&WorkStatus.line(System.currentTimeMillis()).startsWith("Stopping"),"stop handler");
+  WorkStatus.finish();ok(!WorkStatus.running(),"finished");WorkStatus.step("late");ok(!WorkStatus.running(),"no steps after finish");
+  WorkStatus.start("Reply",0,null);ok(WorkStatus.percent()==-1&&!WorkStatus.line(0).contains("step"),"unknown total is indeterminate");WorkStatus.requestStop();WorkStatus.finish();
+  String m=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/AndroidManifest.xml")));
+  ok(m.contains("FOREGROUND_SERVICE_SPECIAL_USE")&&m.contains(".WorkService")&&m.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"),"service declared");
+  String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
+  int starts=ui.split("WorkService.show\\(this\\)",-1).length-1,finishes=ui.split("WorkStatus.finish\\(\\)",-1).length-1;
+  ok(starts==3&&finishes>=6,"team, chat and batch run in the service ("+starts+"/"+finishes+")");
+  System.out.println("WorkStatusTest passed "+checks);
+ }
+}

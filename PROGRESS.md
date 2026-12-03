@@ -556,3 +556,11 @@ background work with progress and animations; image generation/animation; >10 to
   "Chat" (include history, stream replies, save replies) and "Editor" (autosave). The same switch objects are moved,
   so listeners and saved preferences are unchanged. Providers keeps the endpoint/model/key fields and a note
   pointing to Settings. StudioUiTest 140; 41/41 suites; Android compile OK.
+
+## 2026-12-03 — Background AI work with progress notification
+- `WorkService` (foreground, type specialUse with declared subtype; FOREGROUND_SERVICE_SPECIAL_USE) keeps team runs,
+  chat replies and multi-file batch agents alive in the background, with an ongoing notification: title, current step
+  (role and model for team runs), elapsed time, "step N of up to M" when a bound is known (otherwise indeterminate),
+  and Stop (stops after the current step / cancels local generation). `WorkStatus` (Android-free) holds the state;
+  the service stops itself when work ends. WorkStatusTest 9; 42/42 suites; Android compile OK.
+- Device-unverified (B2): background survival under OEM battery policies; Play review of the specialUse type.
