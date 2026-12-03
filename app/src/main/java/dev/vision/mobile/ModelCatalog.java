@@ -1,11 +1,10 @@
 package dev.vision.mobile;
-import java.io.*;
-import java.security.*;
-import java.util.*;
+import java.io.*;import java.security.*;import java.util.*;
 public final class ModelCatalog {
  public static final long GIB=1024L*1024*1024;
  public static final class Entry {
   public final String id,file,page,download,sha256,license;public final long bytes,minRam,minAvailable;
+  // Qwen2.5-Coder convenience constructors (backward compatible)
   Entry(String size,long bytes,long minRam,long minAvailable,String sha){this(size,bytes,minRam,minAvailable,sha,"Apache-2.0");}
   Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license){
    id="Qwen2.5-Coder-"+size+"-Instruct-GGUF";
@@ -13,19 +12,35 @@ public final class ModelCatalog {
    page="https://huggingface.co/Qwen/"+id;download=page+"/resolve/main/"+file;
    this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;
   }
+  // General-purpose constructor for arbitrary model families
+  Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license){
+   this.id=id;this.file=file;this.page=page;this.download=download;
+   this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;
+  }
  }
  private static final List<Entry> MODELS=Collections.unmodifiableList(Arrays.asList(
+  // Qwen2.5-Coder (original 4 entries)
   new Entry("0.5B",491_000_000L,3*GIB, GIB+GIB/2,"1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32"),
   new Entry("1.5B",1_120_000_000L,5*GIB, 3*GIB,"cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"),
   new Entry("3B",2_100_000_000L,8*GIB,4*GIB,"724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7","Qwen Research"),
-  new Entry("7B",4_680_000_000L,12*GIB,7*GIB,"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c")
+  new Entry("7B",4_680_000_000L,12*GIB,7*GIB,"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"),
+  // Qwen3.5 (new entries, verified SHA-256 from HuggingFace LFS metadata 2026-12-03)
+  new Entry("Qwen3.5-0.8B-Instruct-GGUF","qwen3.5-0.8b-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF","https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",532_517_120L,2*GIB,GIB,"bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517","Apache-2.0"),
+  new Entry("Qwen3.5-2B-Instruct-GGUF","qwen3.5-2b-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",1_280_835_840L,4*GIB,2*GIB,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223","Apache-2.0"),
+  // Liquid AI LFM2 (verified SHA-256 from HuggingFace LFS metadata 2026-12-03)
+  new Entry("LFM2-1.2B-Instruct-GGUF","lfm2-1.2b-q4_k_m.gguf","https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF","https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF/resolve/main/LFM2-1.2B-Q4_K_M.gguf",730_893_248L,3*GIB,GIB+GIB/2,"55175400e3f509a9616227afeffd58d87e80b9f628a5d3d54ada884d85221fed","LFM1.0"),
+  // Gemma 3 1B IT (verified SHA-256 from HuggingBay 2026-12-03)
+  new Entry("Gemma-3-1B-IT-GGUF","gemma-3-1b-it-q4_k_m.gguf","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",845_150_208L,3*GIB,GIB+GIB/2,"8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135","Gemma"),
+  // DeepSeek R1 Distill Qwen 1.5B (verified SHA-256 from HuggingFace 2026-12-03)
+  new Entry("DeepSeek-R1-Distill-Qwen-1.5B-GGUF","deepseek-r1-distill-qwen-1.5b-q4_0.gguf","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF/resolve/main/deepseek-r1-distill-qwen-1.5b-q4_0.gguf",1_147_818_496L,4*GIB,2*GIB,"0d3f4820ee66ab44884b8176f17371eb1baa1d63df15740ffd5873d9e03e8978","Apache-2.0")
  ));
+ // researchOnly: only explicitly research-licensed models, not all non-Apache
+ public static boolean researchOnly(Entry e){return e.license.equals("Qwen Research");}
  public static List<Entry> entries(){return MODELS;}
  public static Entry find(String id){for(Entry e:MODELS)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;return null;}
- public static boolean researchOnly(Entry e){return !e.license.equals("Apache-2.0");}
  public static String requirements(Entry e){return "ARM64 CPU • Android 8+ (Vision) • "+e.minRam/GIB+" GiB physical RAM • "+(e.minAvailable/(double)GIB)+" GiB available RAM • ~"+String.format(Locale.ROOT,"%.1f",(e.bytes+512L*1024*1024)/(double)GIB)+" GiB free storage • GPU not required (CPU backend)";}
  public static boolean fits(Entry e,long total,long available,long storage,boolean arm64){return arm64&&total>=e.minRam&&available>=e.minAvailable&&storage>=e.bytes+512L*1024*1024;}
- public static Entry recommend(long total,long available,long storage,boolean arm64){Entry best=null;for(Entry e:MODELS)if(!researchOnly(e)&&fits(e,total,available,storage,arm64))best=e;return best;}
+ public static Entry recommend(long total,long available,long storage,boolean arm64){Entry best=null;for(Entry e:MODELS)if(!researchOnly(e)&&fits(e,total,available,storage,arm64)){if(best==null||e.bytes>best.bytes)best=e;}return best;}
  /** Stream verification; does not load the file into RAM. Reject oversize or non-GGUF files. */
  public static String digestGguf(InputStream stream,long maxBytes)throws IOException {
   if(stream==null||maxBytes<8)throw new IOException("Invalid model input");

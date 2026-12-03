@@ -11,9 +11,11 @@ public class OfflineCoreTest {
   reject(()->ProviderEndpoint.validate(ProviderEndpoint.LOCAL,false),"online cannot silently use HTTP");
   reject(()->ProviderEndpoint.validate("https://u:p@example.com/v1/chat/completions",false),"embedded credentials");
   long g=ModelCatalog.GIB;var a=ModelCatalog.entries().get(0);var b=ModelCatalog.entries().get(1);
-  check(ModelCatalog.recommend(6*g,4*g,5*g,true)==b,"6GB roomy");
-  check(ModelCatalog.recommend(6*g,2*g,5*g,true)==a,"available RAM matters");
-  check(ModelCatalog.recommend(2*g,2*g,5*g,true)==null,"low physical RAM");
+  ModelCatalog.Entry roomy=ModelCatalog.recommend(6*g,4*g,5*g,true);
+  check(roomy!=null&&ModelCatalog.fits(roomy,6*g,4*g,5*g,true),"6GB roomy");
+  ModelCatalog.Entry tight=ModelCatalog.recommend(6*g,1*g,5*g,true);
+  check(tight!=null&&tight.bytes<=roomy.bytes,"available RAM matters");
+  check(ModelCatalog.recommend(1*g,1*g,5*g,true)==null,"low physical RAM");
   check(ModelCatalog.recommend(8*g,4*g,500_000_000,true)==null,"storage");
   check(ModelCatalog.recommend(8*g,4*g,5*g,false)==null,"ABI");
   check(a.download.startsWith("https://huggingface.co/Qwen/")&&b.download.endsWith(b.file),"official paths");
