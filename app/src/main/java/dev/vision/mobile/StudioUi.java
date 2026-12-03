@@ -9,10 +9,15 @@ final class StudioUi {
  static final int RADIUS_SM=10,RADIUS_MD=14,RADIUS_LG=20,RADIUS_XL=24;
  static final int SPACE_XS=4,SPACE_SM=8,SPACE_MD=12,SPACE_LG=16,SPACE_XL=24;
  static final int ELEVATION_NONE=0,ELEVATION_LOW=2,ELEVATION_MED=6;
- static final String[] PAGES={"Home","Agent","Files","Models","Build","GitHub","Skills","Results","Settings"};
- static final String[] PHONE_PAGES={"Home","Agent","Files","Models"};
- static final String[] MORE_PAGES={"Build","GitHub","Skills","Results","Settings"};
- static String glyph(String page){switch(page){case "Home":return "⌂";case "Agent":return "✦";case "Files":return "≡";case "Models":return "◇";case "Build":return "▣";case "GitHub":return "↗";case "Skills":return "▤";case "Results":return "✓";case "Settings":return "⚙";default:return "·";}}
+ /** Internal sections (each a page built once). */
+ static final String[] PAGES={"Home","Agent","Files","Models","Build","GitHub","Skills","Results","Activity","Settings"};
+ /** 06.08: primary navigation, identical on phone and tablet. */
+ static final String[] PRIMARY={"Chat","Projects","Models","Activity","Settings"};
+ /** 06.10: the sections grouped under each destination, first is the default. */
+ static String[] sections(String primary){switch(primary){case "Chat":return new String[]{"Agent"};case "Projects":return new String[]{"Home","Files","Build","GitHub","Results"};case "Models":return new String[]{"Models"};case "Activity":return new String[]{"Activity"};default:return new String[]{"Settings","Skills"};}}
+ static String primaryOf(String page){for(String p:PRIMARY)for(String s:sections(p))if(s.equals(page))return p;return "Chat";}
+ static String sectionLabel(String page){switch(page){case "Home":return "Start";case "Agent":return "Chat";case "Results":return "Output";default:return page;}}
+ static String glyph(String page){switch(page){case "Home":return "⌂";case "Agent":return "✦";case "Files":return "≡";case "Models":return "◇";case "Build":return "▣";case "GitHub":return "↗";case "Skills":return "▤";case "Results":return "✓";case "Settings":return "⚙";case "Chat":return "✦";case "Projects":return "≡";case "Activity":return "◷";default:return "·";}}
  static String replyPreview(String text){if(text==null||text.isEmpty())return "No output yet. Send a task or run an agent action.";int limit=6000;if(text.length()<=limit)return text;if(Character.isHighSurrogate(text.charAt(limit-1)))limit--;return text.substring(0,limit)+"\n\n… Open full output in Results.";}
  static String providerLabel(boolean local,String endpoint,String model){String mode=local?"Local only":"Online provider";return endpoint.trim().isEmpty()||model.trim().isEmpty()?mode+" • not configured":mode+" • "+model.trim()+" (connection unverified)";}
  static String editorInfo(String text,boolean dirty){int lines=1;for(int i=0;i<text.length();i++)if(text.charAt(i)=='\n')lines++;return lines+(lines==1?" line":" lines")+"  ·  "+text.length()+" chars  ·  "+(dirty?"Unsaved changes":"No unsaved changes");}
@@ -27,6 +32,17 @@ final class StudioUi {
    success=dark?0xff7ee0a3:0xff1f8a5c; warning=dark?0xfff0c36a:0xffb8791f; danger=dark?0xfff08a8a:0xffb83232; info=dark?0xff8ab4f8:0xff2a5fb8;
   }
  }
+ /** One readable line per transfer for the Activity screen. */
+ static String transferLine(String kind,String file,String state,long done,long total,long updatedMs,String error){
+  String what=kind.equals("MODEL_IMPORT")?"Import":kind.equals("MODEL_DOWNLOAD")?"Download":kind;
+  String size=total>0?mb(done)+" / "+mb(total):done>0?mb(done):"";
+  String when=updatedMs>0?new java.text.SimpleDateFormat("d MMM HH:mm",java.util.Locale.ROOT).format(new java.util.Date(updatedMs)):"";
+  StringBuilder b=new StringBuilder(what).append(" • ").append(file).append(" • ").append(state.charAt(0)).append(state.substring(1).toLowerCase(java.util.Locale.ROOT));
+  if(!size.isEmpty())b.append(" • ").append(size);if(!when.isEmpty())b.append(" • ").append(when);
+  if(error!=null&&!error.isEmpty()&&(state.equals("FAILED")||state.equals("PAUSED")))b.append("\n  ").append(error);
+  return b.toString();
+ }
+ private static String mb(long b){return b>=1_000_000_000?String.format(java.util.Locale.ROOT,"%.2f GB",b/1e9):String.format(java.util.Locale.ROOT,"%.1f MB",b/1e6);}
  static boolean wide(int widthDp){return widthDp>=720;}
  static List<String> filter(Collection<String> paths,String query){
   String needle=query==null?"":query.trim().toLowerCase(Locale.ROOT);

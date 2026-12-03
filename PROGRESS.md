@@ -405,3 +405,11 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   endpoint, content and history count), read-only GitHub REST and pinned model downloads; responses are validated
   (finish_reason, JSON, Content-Range/size/SHA-256). Nothing further to disable. ImportScreenTest 33, ProjectArchiveTest
   15; 30/30 suites; Android compile OK.
+
+## 2026-12-03 — 06.08/06.10 primary navigation + Activity screen
+- Primary navigation is now Chat | Projects | Models | Activity | Settings on phone and tablet (no "More" menu).
+  Existing sections are grouped: Chat = chat + agent; Projects = Start, Files, Build, GitHub, Output; Settings =
+  Settings, Skills. Destinations with several sections show a tab row; the last tab per destination is remembered;
+  Back returns to Chat; the app opens on Chat. Output badge moved to Projects.
+- New Activity screen: saved model download/import history from the transfer ledger (newest first, state, bytes,
+  time, error) plus this session's notices (replaces the Settings pop-up). StudioUiTest 121; Android compile OK.

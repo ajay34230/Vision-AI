@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- New navigation: Chat, Projects, Models, Activity and Settings. Activity shows download and import history.
 - Installed models can be exported to a file of your choice with progress and checksum verification.
 - Project ZIP files can be imported after a preview of exactly which files will be added or replaced; unsafe paths, binaries and oversized archives are refused or skipped.
 - Importing a model opens an import screen with real progress, speed, checksum verification, Cancel and Retry.
