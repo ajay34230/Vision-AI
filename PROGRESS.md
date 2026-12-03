@@ -161,3 +161,9 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - MainActivity: cellular opt-in setting; custom import uses content-addressed names, actual size persistence, progress status; custom card hides fake remote controls and shows actual quant/size; fixed group heading placement.
 - Tests: ModelCatalogTest (22 checks) added; all suites pass (488+ checks).
 - Version bumped to 0.16.0 (versionCode 16).
+
+## Build evidence (this session)
+- Run 47062249502 (Android debug build): success. Artifacts: vision-core-debug-apk (146,648 bytes), vision-native-debug-apk (2,342,815 bytes).
+- Run 47062253011 (Android demo advertisement build): success. Artifact: vision-adtest-debug-apk (6,763,839 bytes).
+- Tests: 15 suites pass (488+ checks including ModelCatalogTest 22).
+- Commit: 4129148 on vision-completion.
