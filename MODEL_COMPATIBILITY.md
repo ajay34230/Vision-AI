@@ -21,11 +21,15 @@ Corrections made by the audit: Gemma-3-1B size (845,150,208 → 806,058,240), De
 pinned from `/resolve/main/` to commit SHAs.
 
 ## Runtime compatibility
-- Bundled runtime: llama.cpp b6500 (a7a98e0f). Supported generative architectures: `ModelCompat.SUPPORTED`
-  (from LLM_ARCH_NAMES at that tag, excluding encoder-only/embedding/diffusion).
+- Bundled runtime: llama.cpp **b10000** (47a39665, 2026-07-14), upgraded from b6500 in 05.05. Supported generative
+  architectures: `ModelCompat.SUPPORTED` (111 of the 135 LLM_ARCH_NAMES at that tag; excluded: encoder-only and
+  encoder-decoder, embedding, diffusion, speculative-draft heads, OCR and unverified names).
+- Why b10000: Qwen3.5 (`qwen35`) first appears at b8126 (2026-02-22); b10000 has carried it for ~5 months and keeps
+  the C API this bridge uses (`use_mmap`, `llama_decode`/`llama_batch_get_one`). Newer tags (≥ b11000) remove
+  `llama_model_params.use_mmap` and deprecate the decode API, so they need a bridge rewrite (tracked, not needed now).
 - Every load goes through `EmbeddedEngine.load` → `ModelCompat.requireSupported` (reads `general.architecture` from the
   GGUF header); unsupported or unknown architectures are refused before the native backend is touched.
-- Qwen3.5 (`qwen35`) needs a newer llama.cpp → Phase 05.05 (select and review newer revision, NDK build, device test).
+- Qwen3.5 now loads (05.05). Its hybrid layout (every 4th layer full attention) is reflected in the KV estimate.
 
 ## Verification status
 - Metadata/hash/size/revision: verified against upstream (JVM).
@@ -46,7 +50,23 @@ pinned from `/resolve/main/` to commit SHAs.
   Cancellation of a running generation was honoured for every model where it was requested in time (LFM2's run in the
   second pass finished before the cancel; it cancelled correctly in the first pass). Reasoning models (DeepSeek-R1)
   need a larger output limit (app default 1024) — the chat marks truncated replies; code edits refuse them.
-- Qwen3.5 not run: refused by `ModelCompat` (needs newer runtime, 05.05).
+- b10000 run (same harness, `LLAMA_SRC=<b10000 checkout>`), all 7 catalogue models ≤ 2B, context 2048, output 256:
+
+| Model | Arch | Load ms | Output tokens | Complete | tok/s (incl. prefill) | Streamed updates | Result |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-0.8B | qwen35 | 771 | 16 | yes | 19.4 | 4 | correct (empty `<think>` block first) |
+| Qwen3.5-2B | qwen35 | 968 | 72 | yes | 14.3 | 30 | correct after a short `<think>` block |
+| Qwen2.5-Coder-0.5B | qwen2 | 266 | 10 | yes | 21.1 | 2 | correct |
+| Qwen2.5-Coder-1.5B | qwen2 | 863 | 14 | yes | 14.8 | 4 | correct |
+| Gemma-3-1B-IT | gemma3 | 460 | 82 | yes | 17.6 | 29 | correct |
+| LFM2-1.2B | lfm2 | 620 | 75 | yes | 27.7 | 16 | correct |
+| DeepSeek-R1-Distill-1.5B | qwen2 | 845 | 256 | no (output limit) | 18.4 | 90 | reported as truncated |
+
+  Catalogue shapes matched the downloaded files for every model; KV and compute buffers matched the estimate formula
+  (Qwen3.5: KV 24 MiB for 6 attention layers, compute 122.75 MiB, recurrent state 19 MiB inside the 64 MiB overhead).
+  Qwen2.5-Coder 3B/7B were not run here (size); their shapes were read from the pinned files' headers.
+- Follow-up: Qwen3.5 and DeepSeek-R1 emit `<think>…</think>` reasoning; the chat shows it, and agent/edit parsing must
+  strip or reject it (tracked in NEXT_TASK).
 
 ## Memory estimates (05.14 / 05.15)
 - Physical RAM = `MemoryInfo.advertisedMem` (API 34+) or `totalMem` rounded up to the marketed size when within 20 %

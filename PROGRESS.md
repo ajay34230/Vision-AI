@@ -365,3 +365,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   "Stopped by you • partial reply not saved"; nothing partial is stored in history.
 - Model Hub: loaded model is marked; "Unload (free memory)" releases native weights/context; load/switch/unload are
   refused while generating (model kept). `StreamingTest` 38 checks; 28/28 suites.
+
+## 2026-12-03 — 05.05 native runtime b6500 → b10000 (Qwen3.5 enabled)
+- Bisected upstream: `qwen35` first at b8126; chose b10000 (47a39665, 2026-07-14): API-compatible with the bridge,
+  ~5 months of Qwen3.5 fixes; b11000+ removes `use_mmap` (would need a bridge rewrite).
+- `fetch-llama.sh` pin, `ModelCompat.RUNTIME`/`SUPPORTED` regenerated (111 archs), Qwen3.5 shapes (hybrid KV layers),
+  host harness accepts `LLAMA_SRC`. Host run: all 7 catalogue models ≤ 2B load, stream, cancel and answer correctly.
+  ModelCompatTest now checks every catalogue entry is loadable and the gate still refuses unknown architectures.

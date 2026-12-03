@@ -1,4 +1,13 @@
 # Vision Developer prototype
+
+> **Current status (2026-12-03, branch `vision-completion`).** The sections below are a version history; where they
+> conflict, this note and `MODEL_COMPATIBILITY.md`, `PROGRESS.md`, `TEST_REPORT.md` win.
+> - Native runtime: llama.cpp **b10000** (`47a39665`), ARM64 CPU. The debug APK with `libvision_llama.so` builds
+>   locally; it has **not** been run on a phone yet (BLOCKERS B2).
+> - The same JNI bridge runs real inference on an x86_64 host (`scripts/host-native-test.sh`) with all 7 catalogue
+>   models up to 2B: Qwen2.5-Coder 0.5B/1.5B, Qwen3.5 0.8B/2B, Gemma-3-1B, LFM2-1.2B and DeepSeek-R1-Distill-1.5B.
+>   Host speed is not a phone benchmark.
+> - Replies stream; Stop works; inference settings persist; truncated replies are marked in chat and refused for edits.
 Open this directory in Android Studio with JDK 17, Android SDK 35 and Gradle 8.9. Sync then run or Build APK(s). Alternatively use installed Gradle 8.9: `gradle :app:assembleDebug`. No wrapper binary included. APK output: app/build/outputs/apk/debug/app-debug.apk. Not compiled in this environment.
 Download upstream ECC from https://github.com/affaan-m/ECC/archive/refs/heads/main.zip and select Import ECC ZIP in the app. This prototype imports reference Markdown; it does not run ECC hooks or perform autonomous coding. Respect upstream licenses before redistribution. This is an independent prototype, not an official ECC app.
 

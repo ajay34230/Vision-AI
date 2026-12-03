@@ -33,6 +33,10 @@ public class MemoryEstimateTest {
   ok(l.kvBytesPerToken==2L*2*8*(64+64),"hybrid only counts attention layers "+l);
   // Gemma-3-like explicit key/value length
   ok(shape(new W().s("general.architecture","gemma3").u("gemma3.block_count",26).u("gemma3.embedding_length",1152).u("gemma3.attention.head_count",4).u("gemma3.attention.head_count_kv",1).u("gemma3.attention.key_length",256).u("gemma3.attention.value_length",256).bytes()).kvBytesPerToken==26624,"gemma3 = measured 26624");
+  // Qwen3.5-like hybrid: 8 layers, interval 4 → layers 3 and 7 keep KV; explicit recurrent_layers overrides
+  ok(shape(new W().s("general.architecture","qwen35").u("qwen35.block_count",8).u("qwen35.embedding_length",1024).u("qwen35.attention.head_count",8).u("qwen35.attention.head_count_kv",2).u("qwen35.attention.key_length",256).u("qwen35.attention.value_length",256).u("qwen35.full_attention_interval",4).bytes()).kvBytesPerToken==2*2L*2*512,"qwen35 interval");
+  ok(shape(new W().s("general.architecture","qwen35").u("qwen35.block_count",8).u("qwen35.embedding_length",1024).u("qwen35.attention.head_count",8).u("qwen35.attention.head_count_kv",2).u("qwen35.attention.key_length",256).u("qwen35.attention.value_length",256).bytes()).kvBytesPerToken==2*2L*2*512,"qwen35 default interval 4");
+  ok(fails(new W().s("general.architecture","qwen35").u("qwen35.block_count",8).u("qwen35.attention.key_length",8).u("qwen35.attention.value_length",8).u("qwen35.attention.head_count_kv",1).u("qwen35.full_attention_interval",0).bytes()),"interval 0 rejected");
   ok(fails(new W().s("general.architecture","qwen2").bytes()),"missing block_count");
   ok(fails(new W().u("x.block_count",2).bytes()),"missing architecture");
   ok(shape(new W().s("general.architecture","mamba").u("mamba.block_count",2).bytes()).kvBytesPerToken==0,"recurrent model: no KV cache");

@@ -6,20 +6,25 @@ import java.util.*;
 
 /**
  * 05.04 / 05.13: what the bundled native runtime can actually load.
- * The architecture list is taken from the pinned llama.cpp revision's LLM_ARCH_NAMES (src/llama-arch.cpp at b6500),
- * minus encoder-only, embedding and diffusion architectures that cannot serve chat completion.
+ * The architecture list is taken from the pinned llama.cpp revision's LLM_ARCH_NAMES (src/llama-arch.cpp at b10000),
+ * minus encoder-only/encoder-decoder, embedding, diffusion, speculative-draft, OCR and unverified architectures that
+ * cannot serve this bridge's text chat completion.
  */
 public final class ModelCompat {
  private ModelCompat(){}
- public static final String RUNTIME="llama.cpp b6500 (a7a98e0f)";
+ public static final String RUNTIME="llama.cpp b10000 (47a39665)";
  static final Set<String> SUPPORTED=Collections.unmodifiableSet(new TreeSet<>(Arrays.asList(
-  "llama","llama4","deci","falcon","grok","gpt2","gptj","gptneox","mpt","baichuan","starcoder","refact","bloom","stablelm",
-  "qwen","qwen2","qwen2moe","qwen2vl","qwen3","qwen3moe","phi2","phi3","phimoe","plamo","plamo2","codeshell","orion",
-  "internlm2","minicpm","minicpm3","gemma","gemma2","gemma3","gemma3n","starcoder2","mamba","mamba2","jamba","falcon-h1",
-  "xverse","command-r","cohere2","dbrx","olmo","olmo2","olmoe","openelm","arctic","deepseek","deepseek2","chatglm","glm4",
-  "glm4moe","bitnet","jais","nemotron","nemotron_h","exaone","exaone4","rwkv6","rwkv6qwen2","rwkv7","arwkv7","granite",
-  "granitemoe","granitehybrid","chameleon","plm","bailingmoe","dots1","arcee","ernie4_5","ernie4_5-moe","hunyuan-moe",
-  "hunyuan-dense","smollm3","gpt-oss","lfm2","smallthinker","seed_oss")));
+  "llama","llama4","deci","falcon","grok","gpt2","gptj","gptneox","mpt","baichuan","starcoder","refact","bloom",
+  "stablelm","qwen","qwen2","qwen2moe","qwen2vl","qwen3","qwen3moe","qwen3next","qwen3vl","qwen3vlmoe","qwen35",
+  "qwen35moe","phi2","phi3","phimoe","plamo","plamo2","plamo3","codeshell","orion","internlm2","minicpm","minicpm3",
+  "gemma","gemma2","gemma3","gemma3n","gemma4","starcoder2","mamba","mamba2","jamba","falcon-h1","xverse","command-r",
+  "cohere2","cohere2moe","dbrx","olmo","olmo2","olmoe","openelm","arctic","deepseek","deepseek2","deepseek32",
+  "deepseek4","chatglm","glm4","glm4moe","glm-dsa","bitnet","jais","jais2","nemotron","nemotron_h","nemotron_h_moe",
+  "exaone","exaone4","exaone-moe","rwkv6","rwkv6qwen2","rwkv7","arwkv7","granite","granitemoe","granitehybrid",
+  "chameleon","plm","bailingmoe","bailingmoe2","dots1","arcee","afmoe","ernie4_5","ernie4_5-moe","hunyuan-moe",
+  "hunyuan-dense","hunyuan_vl","hy_v3","smollm3","gpt-oss","lfm2","lfm2moe","smallthinker","seed_oss","grovemoe",
+  "apertus","minimax-m2","cogvlm","pangu-embedded","mistral3","mistral4","mimo2","step35","maincoder","kimi-linear",
+  "mellum")));
  /** Architecture of each built-in model, from the upstream GGUF metadata (docs/engineering/MODEL_UPSTREAM_AUDIT.json). */
  static final Map<String,String> CATALOG_ARCH;
  static{
@@ -39,6 +44,8 @@ public final class ModelCompat {
   m.put("Qwen2.5-Coder-7B-Instruct-GGUF",new Shape("qwen2",28,57344,152064));
   m.put("DeepSeek-R1-Distill-Qwen-1.5B-GGUF",new Shape("qwen2",28,28672,151936));
   m.put("LFM2-1.2B-Instruct-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("Qwen3.5-0.8B-Instruct-GGUF",new Shape("qwen35",24,12288,248320));
+  m.put("Qwen3.5-2B-Instruct-GGUF",new Shape("qwen35",24,12288,248320));
   m.put("Gemma-3-1B-IT-GGUF",new Shape("gemma3",26,26624,262144));
   CATALOG_SHAPE=Collections.unmodifiableMap(m);
  }
@@ -76,7 +83,8 @@ public final class ModelCompat {
  /** Catalogue architecture, or null for custom models (read from the file instead). */
  public static String catalogArchitecture(ModelCatalog.Entry e){return e==null?null:CATALOG_ARCH.get(e.id);}
  /** True when a built-in model is known not to load on the bundled runtime. */
- public static boolean catalogUnsupported(ModelCatalog.Entry e){String a=catalogArchitecture(e);return a!=null&&!supported(a);}
+ public static boolean catalogUnsupported(ModelCatalog.Entry e){return unsupportedArch(catalogArchitecture(e));}
+ static boolean unsupportedArch(String a){return a!=null&&!supported(a);}
  public static String unsupportedMessage(String arch){return "This model uses the \""+arch+"\" architecture, which the bundled "+RUNTIME+" runtime cannot load. It needs a newer native runtime.";}
 
  /** Throws a clear error if the GGUF file's architecture cannot be served by the bundled runtime. */
@@ -104,7 +112,7 @@ public final class ModelCompat {
   }
   return null;
  }
- /** Memory-relevant model dimensions (05.15). kvBytesPerToken assumes the f16 K/V cache llama.cpp b6500 uses by default. */
+ /** Memory-relevant model dimensions (05.15). kvBytesPerToken assumes the f16 K/V cache llama.cpp uses by default. */
  public static final class Shape{
   public final String arch;public final int layers;public final long kvBytesPerToken;public final long vocab;
   Shape(String arch,int layers,long kvBytesPerToken,long vocab){this.arch=arch;this.layers=layers;this.kvBytesPerToken=kvBytesPerToken;this.vocab=vocab;}
@@ -133,7 +141,14 @@ public final class ModelCompat {
   long[] blocks=nums.get(arch+".block_count");if(blocks==null||blocks.length!=1||blocks[0]<=0||blocks[0]>1024)throw new IOException("GGUF file has no valid block_count");
   int layers=(int)blocks[0];long[] embd=nums.get(arch+".embedding_length");
   long perToken=0;
+  // Hybrid linear-attention models (Qwen3-Next/Qwen3.5): only every full_attention_interval-th layer of the main stack
+  // keeps a KV cache, unless attention.recurrent_layers lists them explicitly (llama.cpp b10000 models/qwen35.cpp).
+  long[] recurrent=nums.get(arch+".attention.recurrent_layers");
+  boolean interval=HYBRID_INTERVAL.contains(arch)||nums.containsKey(arch+".full_attention_interval");
+  long every=layer(nums.get(arch+".full_attention_interval"),0,4),nextn=layer(nums.get(arch+".nextn_predict_layers"),0,0);
+  if(every<=0)throw new IOException("Invalid full_attention_interval");
   for(int l=0;l<layers;l++){
+   if(recurrent!=null?l<recurrent.length&&recurrent[l]!=0:interval&&l<layers-nextn&&(l+1)%every!=0)continue;
    long hkv=layer(nums.get(arch+".attention.head_count_kv"),l,-1),heads=layer(nums.get(arch+".attention.head_count"),l,0);
    if(hkv<0)hkv=heads; // llama.cpp: head_count_kv defaults to head_count
    if(hkv==0)continue;  // recurrent / convolution layer without KV cache (e.g. LFM2)
@@ -144,9 +159,10 @@ public final class ModelCompat {
   }
   return new Shape(arch,layers,perToken,vocab);
  }
+ static final Set<String> HYBRID_INTERVAL=new HashSet<>(Arrays.asList("qwen3next","qwen35","qwen35moe"));
  private static long layer(long[] v,int l,long fallback){if(v==null)return fallback;return v.length==1?v[0]:l<v.length?v[l]:fallback;}
- private static boolean integer(int t){return t<=5||t==10||t==11;}
- private static long readInt(DataInput d,int t)throws IOException{switch(t){case 0:return d.readUnsignedByte();case 1:return d.readByte();case 2:return d.readUnsignedShort();case 3:return d.readShort();case 4:return d.readInt()&0xffffffffL;case 5:return d.readInt();default:return d.readLong();}}
+ private static boolean integer(int t){return t<=5||t==7||t==10||t==11;} // bool arrays carry per-layer flags
+ private static long readInt(DataInput d,int t)throws IOException{switch(t){case 0:case 7:return d.readUnsignedByte();case 1:return d.readByte();case 2:return d.readUnsignedShort();case 3:return d.readShort();case 4:return d.readInt()&0xffffffffL;case 5:return d.readInt();default:return d.readLong();}}
  public static Shape shape(File gguf)throws IOException{try(InputStream in=new BufferedInputStream(new FileInputStream(gguf),64*1024)){return shape(in);}}
 
  private static String string(DataInput d)throws IOException{long n=d.readLong();if(n<0||n>MAX_STRING)throw new IOException("Implausible GGUF string length");byte[] b=new byte[(int)n];d.readFully(b);return new String(b,StandardCharsets.UTF_8);}

@@ -15,7 +15,7 @@ ledger. Next micro-phases in order:
 Delete any helper that is still unused after its phase.
 
 ## Phase 05 status
-- 05.01–05.04, 05.13, 05.16, 05.20 DONE; host evidence for 05.21 recorded (device run still blocked). 05.14/05.15 DONE. 05.17–05.19 DONE (host-verified). Next unblocked: 05.05 newer llama.cpp for qwen35 (needs NDK build:
+- 05.01–05.04, 05.13, 05.16, 05.20 DONE; host evidence for 05.21 recorded (device run still blocked). 05.14/05.15 DONE. 05.17–05.19 DONE (host-verified). 05.05 DONE (b10000, host-verified incl. Qwen3.5). Reasoning blocks are stripped for agents/edits (`CompletionGuard.answerOnly`). Next: Phase 04 import screen (cancel control 04.04) + Phase 06 UI architecture; optional: collapse `<think>` in chat. (old note:
   try installing `ndk;27.2.12479018` + `cmake;3.22.1` here and run the native assemble).
 
 ## Carried follow-ups

@@ -1,5 +1,11 @@
 # TEST_REPORT.md
 
+## 2026-12-03 run (05.05 b10000, 05.14–05.19, reasoning blocks)
+29/29 JVM suites pass (MemoryEstimateTest 45, StreamingTest 38, TruncationTest 28, ModelCompatTest 34). Native ARM64
+debug APK assembled against llama.cpp b10000 (`libvision_llama.so` 11.0 MB). Host native run on b10000: 7 catalogue
+models ≤ 2B (incl. Qwen3.5 0.8B/2B) load, stream, cancel and answer; shapes match files (MODEL_COMPATIBILITY.md).
+Not run: on-device (B2); Qwen2.5-Coder 3B/7B inference (size).
+
 ## 2026-12-03 run (05.20 + host inference)
 26/26 JVM suites pass (new TruncationTest 19 checks). Native ARM64 debug APK assembled (8.2 MB, includes
 lib/arm64-v8a/libvision_llama.so 7.98 MB). Host native run (`scripts/host-native-test.sh`): Qwen2.5-Coder 0.5B/1.5B,

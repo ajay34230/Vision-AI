@@ -22,6 +22,15 @@ public class TruncationTest {
   String shown=EmbeddedEngine.forChat(cut);
   ok(shown.startsWith("partial\nlines")&&shown.contains("[Incomplete: stopped at the 256-token output limit"),"chat marks truncation");
   ok(fails(()->EmbeddedEngine.forChat(new EmbeddedEngine.Result("",256,1,true))).contains("whole output limit"),"empty truncated reply explained");
+  // Reasoning blocks never reach agents/edits.
+  ok(CompletionGuard.answerOnly("<think>\nplan\n</think>\n\ndef f(): pass").equals("def f(): pass"),"leading reasoning removed");
+  ok(CompletionGuard.answerOnly("<think>\n\n</think>\n\nx").equals("x"),"empty reasoning removed");
+  ok(CompletionGuard.answerOnly("  plain answer ").equals("plain answer"),"plain answer kept");
+  ok(CompletionGuard.answerOnly("a <think>b</think> c").equals("a <think>b</think> c"),"only a leading block is treated as reasoning");
+  ok(fails(()->CompletionGuard.answerOnly("<think>still thinking")).contains("only reasoning"),"unterminated reasoning refused");
+  ok(fails(()->CompletionGuard.answerOnly("<think>x</think>   ")).contains("empty answer"),"reasoning without answer refused");
+  String mc=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ModelClient.java")));
+  ok(mc.contains("CompletionGuard.answerOnly(EmbeddedEngine.requireFinished(")&&mc.contains("return CompletionGuard.answerOnly(text);"),"both complete() paths strip reasoning");
   // Engine passes the flag through unchanged.
   EmbeddedEngine engine=new EmbeddedEngine(new EmbeddedEngine.Backend(){
    public void load(String p){}public void unload(){}public void prepare(){}public void cancel(){}

@@ -1,11 +1,12 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Updated the on-device inference engine (llama.cpp b10000); Qwen3.5 0.8B and 2B can now be downloaded and run.
 - On-device replies stream as they are generated; a Stop button ends a reply without saving partial text; a loaded model can be unloaded to free memory.
 - Model Hub shows each model's estimated memory at your context size and uses the device's real (advertised) RAM; loading explains when memory is too low and what to change.
 - Local replies cut off by the output limit are shown marked as incomplete in chat; code edits refuse incomplete replies instead of applying them.
 - Model catalogue audited against Hugging Face: downloads pinned to commits, exact sizes, DeepSeek licence fixed.
-- Models the bundled runtime cannot load (Qwen3.5) are clearly labelled and not offered for download.
+- Models the bundled runtime cannot load are clearly labelled and not offered for download.
 - Model downloads continue in the background with a progress notification offering Pause and Cancel.
 - Downloads pause when the network no longer matches the policy and resume automatically; metered downloads require confirmation with the data size.
 - Downloads retry transient failures with bounded backoff and show measured speed and time remaining.
