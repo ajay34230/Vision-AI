@@ -30,3 +30,20 @@ pinned from `/resolve/main/` to commit SHAs.
 ## Verification status
 - Metadata/hash/size/revision: verified against upstream (JVM).
 - Native load/generation on device: BLOCKED (B2/B4).
+- Native load/generation on an x86_64 Linux host (`scripts/host-native-test.sh`, production JNI bridge + pinned
+  llama.cpp b6500, CPU, 2 threads, context 2048, output limit 256; models downloaded by the production `ModelDownloads`
+  from pinned revisions with exact size + SHA-256). Prompt: "Write a Python function that returns the sum of a list of
+  integers. Reply with code only." Host CPU speed is NOT a phone benchmark (05.21 on device remains blocked).
+
+| Model | Arch | Load ms | Output tokens | Complete | tok/s (incl. prefill) | Result |
+|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-0.5B-Instruct | qwen2 | 260 | 10 | yes | 21.2 | correct `sum(numbers)` |
+| Qwen2.5-Coder-1.5B-Instruct | qwen2 | 637 | 14 | yes | 14.1 | correct, fenced code |
+| Gemma-3-1B-IT | gemma3 | 399 | 81 | yes | 17.8 | correct loop version + docstring |
+| LFM2-1.2B-Instruct | lfm2 | 446 | 75 | yes | 26.4 | correct + extra prose |
+| DeepSeek-R1-Distill-Qwen-1.5B | qwen2 | 742 | 256 | **no** (output limit) | 12.9 | still inside `<think>`; reported as incomplete (05.20) |
+
+  Cancellation of a running generation was honoured for every model where it was requested in time (LFM2's run in the
+  second pass finished before the cancel; it cancelled correctly in the first pass). Reasoning models (DeepSeek-R1)
+  need a larger output limit (app default 1024) — the chat marks truncated replies; code edits refuse them.
+- Qwen3.5 not run: refused by `ModelCompat` (needs newer runtime, 05.05).

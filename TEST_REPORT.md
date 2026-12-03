@@ -1,5 +1,11 @@
 # TEST_REPORT.md
 
+## 2026-12-03 run (05.20 + host inference)
+26/26 JVM suites pass (new TruncationTest 19 checks). Native ARM64 debug APK assembled (8.2 MB, includes
+lib/arm64-v8a/libvision_llama.so 7.98 MB). Host native run (`scripts/host-native-test.sh`): Qwen2.5-Coder 0.5B/1.5B,
+Gemma-3-1B, LFM2-1.2B complete and correct; DeepSeek-R1-Distill-1.5B truncated at 256 tokens and reported as such.
+Not run: on-device inference (B2).
+
 ## 2026-12-03 run (Phase 02)
 22/22 suites pass. New TransferIntegrationTest 35 checks (real ModelDownloads/ModelImport → persisted records:
 migration, resume to INSTALLED with verified bytes, hash mismatch FAILED and visible after restart, cancel reset,

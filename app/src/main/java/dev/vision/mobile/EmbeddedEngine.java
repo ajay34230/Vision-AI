@@ -4,7 +4,7 @@ import java.io.*;
 public final class EmbeddedEngine {
  public static final String ENDPOINT="embedded://llama";
  public interface Backend {void load(String path)throws IOException;void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();}
- public static final class Result {public final String text;public final int tokens;public final long millis;public Result(String text,int tokens,long millis){this.text=text;this.tokens=tokens;this.millis=millis;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
+ public static final class Result {public final String text;public final int tokens;public final long millis;/** 05.20: output stopped at the token limit, not at end-of-generation. */public final boolean truncated;public Result(String text,int tokens,long millis){this(text,tokens,millis,false);}public Result(String text,int tokens,long millis,boolean truncated){this.text=text;this.tokens=tokens;this.millis=millis;this.truncated=truncated;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
  private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
  /** 05.16: the single source of inference limits; vision_llama.cpp enforces the same numbers (InferenceLimitsTest). */
@@ -18,6 +18,10 @@ public final class EmbeddedEngine {
   if(threads<MIN_THREADS||threads>MAX_THREADS)return "Threads must be "+MIN_THREADS+"–"+MAX_THREADS;
   return null;
  }
+ /** For code edits and agents: a truncated reply is never usable (same rule as provider finish_reason != stop). */
+ public static String requireFinished(Result r)throws IOException{if(r.truncated)throw new IOException("Local model stopped at the output limit ("+r.tokens+" tokens); nothing was applied. Increase maximum output tokens in inference settings.");if(r.text.trim().isEmpty())throw new IOException("Empty model response");return r.text;}
+ /** For chat: show what was generated, clearly marked when incomplete. */
+ public static String forChat(Result r)throws IOException{if(r.text.trim().isEmpty())throw new IOException(r.truncated?"Local model used the whole output limit without visible text (e.g. long reasoning); increase maximum output tokens":"Empty model response");return r.truncated?r.text+"\n\n[Incomplete: stopped at the "+r.tokens+"-token output limit. Increase maximum output tokens in settings for a full answer.]":r.text;}
  public synchronized int[] limits(){return new int[]{context,output,threads};}
  public synchronized void configure(int context,int output,int threads)throws IOException{idle();String why=invalidLimits(context,output,threads);if(why!=null)throw new IOException(why);this.context=context;this.output=output;this.threads=threads;}
  private void idle()throws IOException{if(running)throw new IOException("Local generation in progress");}

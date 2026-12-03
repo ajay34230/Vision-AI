@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Local replies cut off by the output limit are shown marked as incomplete in chat; code edits refuse incomplete replies instead of applying them.
 - Model catalogue audited against Hugging Face: downloads pinned to commits, exact sizes, DeepSeek licence fixed.
 - Models the bundled runtime cannot load (Qwen3.5) are clearly labelled and not offered for download.
 - Model downloads continue in the background with a progress notification offering Pause and Cancel.

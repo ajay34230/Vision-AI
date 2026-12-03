@@ -337,3 +337,12 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   a temperature the greedy sampler never used).
 - Settings dialog shows current values, offers Defaults, validates with the shared rules, and persists/restores the
   limits across restarts. 25/25 suites; Android compile OK.
+
+## 2026-12-03 — 05.20 honest truncation + host inference evidence
+- Native `nGenerate` no longer throws away output at the token limit: it returns `"<tokens> <1|0>\n<text>"`;
+  `NativeLlama.parse` validates the header strictly; `EmbeddedEngine.Result.truncated`.
+- Chat (`ModelClient.chat`, embedded) shows partial text with an explicit "[Incomplete: stopped at the N-token output
+  limit …]" notice; agents/code edits (`ModelClient.complete`) fail closed via `EmbeddedEngine.requireFinished`
+  ("nothing was applied"), mirroring `CompletionGuard` for providers. `TruncationTest` (19 checks); 26/26 suites.
+- Host run (x86_64, production JNI + b6500) of 5 catalogue models: 4 complete correct answers, DeepSeek-R1 reported as
+  truncated at 256 tokens instead of an error. Table in MODEL_COMPATIBILITY.md. `scripts/host-native-test.sh` committed.
