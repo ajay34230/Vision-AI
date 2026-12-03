@@ -37,7 +37,7 @@ public final class AgentEngine {
  public static synchronized void apply(Workspace w,Edit e)throws IOException{
   validate(w,e.path);String current=w.exists(e.path)?w.read(e.path):null;if(!Objects.equals(current,e.expected))throw new IOException("File changed since proposal; request a new edit");String prior=w.exists(JOURNAL)?w.read(JOURNAL):"# Vision development progress\n";
   if(prior.length()>100000)throw new IOException("Progress log full; archive it manually");
-  if(current!=null)w.write(".vision/backups/"+UUID.randomUUID()+"/"+e.path,current);
+  if(current!=null){String backup=".vision/backups/"+UUID.randomUUID()+"/"+e.path;if(backup.length()>512)throw new IOException("Backup path too long");w.write(backup,current);}
   w.write(e.path,e.content);w.write(JOURNAL,prior+"\n- "+new Date()+": approved edit `"+e.path.replace("\n"," ").replace("\r"," ").replace("`","'")+"`\n");
  }
 }

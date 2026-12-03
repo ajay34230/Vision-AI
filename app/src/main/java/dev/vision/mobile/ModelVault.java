@@ -25,8 +25,7 @@ public final class ModelVault {
   File dest=target(e);
   long bytes=e.bytes>0?e.bytes:ModelCatalog.MAX_CUSTOM_BYTES;
   long max=bytes+32L*1024*1024;
-  long existing=dest.isFile()?dest.length():0;
-  long needed=max+64L*1024*1024+existing;
+  long needed=max+64L*1024*1024;
   if(root.getUsableSpace()<needed)throw new IOException("Insufficient free storage for verified copy");
   copyVerified(in,dest,e.sha256,max,progress);
   return dest;

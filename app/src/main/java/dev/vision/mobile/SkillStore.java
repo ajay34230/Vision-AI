@@ -17,7 +17,7 @@ public final class SkillStore {
   try(ZipInputStream zip=new ZipInputStream(input)){ZipEntry e;byte[] buffer=new byte[8192];
    while((e=zip.getNextEntry())!=null){if(++entries>30000)throw new IOException("Too many entries");
     String name=e.getName(),path=name;int slash=name.indexOf('/');if(!resource(name)&&slash>=0)path=name.substring(slash+1);
-    boolean keep=!e.isDirectory()&&safe(name)&&resource(path);
+    boolean keep=!e.isDirectory()&&safe(name)&&safe(path)&&resource(path);
     ByteArrayOutputStream out=keep?new ByteArrayOutputStream():null;int n;
     // Drain even excluded entries through the same expansion budget, not ZipInputStream's implicit unbounded skip.
     while((n=zip.read(buffer))!=-1){expanded+=n;if(expanded>expandedLimit)throw new IOException("Archive expansion limit exceeded");if(keep){total+=n;if(out.size()+n>MAX_ENTRY||total>MAX_MARKDOWN)throw new IOException("Markdown import limit exceeded");out.write(buffer,0,n);}}
