@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Downloads retry transient failures with bounded backoff and show measured speed and time remaining.
 - Downloads and imports are now recorded in one persistent transfer repository (real progress, verified INSTALLED,
   persisted failures, crash recovery, migration of existing partial downloads).
 - Removed obsolete ImportBridge, Migration and Locks helpers.

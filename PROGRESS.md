@@ -277,3 +277,14 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   BackgroundPolicy, UploadExportSupport, ModelCatalogueAudit) are still not runtime-connected → Phases 03/04/05.
 - 02.17: new TransferIntegrationTest (35 checks) drives real ModelDownloads/ModelImport and asserts persisted records.
 - Tests: 22/22 JVM suites pass; `assembleDebug -PwithoutNative` compiles.
+
+## 2026-12-03 — Phase 03.09 / 03.15–03.17
+- 03.09 CONNECTED+TESTED: `TransferAdvanced.Retry` drives ModelDownloads — transient HTTP 408/429/5xx and I/O errors are
+  retried with exponential backoff (2 s → 30 s, ≤5 consecutive failures, reset on progress); permanent errors (4xx,
+  checksum, invalid range) fail immediately; pause/cancel interrupt the backoff wait. Retry notice shown in status.
+- 03.15/03.16 CONNECTED+TESTED: speed measured from bytes written per ≥1 s window (`TransferAdvanced.Metrics`, smoothed);
+  ETA only from a measured rate; nothing shown before a measurement.
+- 03.17: status line distinguishes Downloading / Verifying SHA-256 / Installed and verified (`ModelDownloads.describe`, used by Model Hub cards).
+- run() split into readable `transferChunk`; Content-Range length now also checked against the declared total.
+- Tests: TransferIntegrationTest 51 checks (retry then verified install, bounded retries, 404 not retried, live
+  rate/ETA on a throttled source). 22/22 suites; Android compile OK.

@@ -73,6 +73,45 @@ public class TransferIntegrationTest {
    // cancel of a failed transfer resets the record
    d.cancel(remote);check(repo.get(op.id).state==TransferRepository.State.READY,"cancel resets record");
 
+   // ---- 03.09 bounded retry: transient 503s are retried with backoff, then the download completes and verifies
+   ModelDownloads.retryBaseMs=1;ModelDownloads.retryMaxMs=5;
+   new ModelVault(models).remove(remote);
+   AtomicInteger calls=new AtomicInteger();
+   ModelDownloads flaky=new ModelDownloads(models,()->true,u->{int n=calls.incrementAndGet();if(n<=2)return new Fake(u,503,new byte[0],null);return new Fake(u,200,data,null);});
+   flaky.start(remote);idle(flaky);
+   check(calls.get()==3&&new File(models,remote.file).isFile(),"transient 503 retried then verified install: calls="+calls.get()+" "+flaky.snapshot(remote).error);
+   new ModelVault(models).remove(remote);calls.set(0);
+   ModelDownloads down=new ModelDownloads(models,()->true,u->{calls.incrementAndGet();return new Fake(u,503,new byte[0],null);});
+   down.start(remote);idle(down);
+   check(calls.get()==TransferAdvanced.Retry.maxAttempts()&&down.snapshot(remote).state==ModelDownloads.State.FAILED,"retries bounded: "+calls.get());
+   down.cancel(remote);calls.set(0);
+   ModelDownloads notFound=new ModelDownloads(models,()->true,u->{calls.incrementAndGet();return new Fake(u,404,new byte[0],null);});
+   notFound.start(remote);idle(notFound);
+   check(calls.get()==1&&notFound.snapshot(remote).error.contains("404"),"permanent HTTP error not retried");
+   notFound.cancel(remote);
+   // ---- 03.15/03.16 live measurement: speed and ETA appear only after real bytes flow for a full window
+   byte[] slowData=gguf(400_000,3);
+   ModelCatalog.Entry slowE=new ModelCatalog.Entry("slow-test","slow-test.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/slow-test.gguf",slowData.length,ModelCatalog.GIB,0,sha(slowData),"Apache-2.0","Q4_K_M");
+   ModelCatalog.addCustomEntry(slowE);
+   ModelDownloads timed=new ModelDownloads(models,()->true,u->new Fake(u,200,slowData,null){@Override public InputStream getInputStream(){return new InputStream(){int at;
+    public int read(){throw new UnsupportedOperationException();}
+    public int read(byte[] b,int o,int l){if(at>=slowData.length)return -1;try{Thread.sleep(40);}catch(InterruptedException ex){return -1;}int n=Math.min(Math.min(l,8000),slowData.length-at);System.arraycopy(slowData,at,b,o,n);at+=n;return n;}};}});
+   ModelDownloads.Snapshot first=null;timed.start(slowE);
+   ModelDownloads.Snapshot early=timed.snapshot(slowE);
+   check(early.rate<0&&early.eta<0,"no speed before a measurement window");
+   long until=System.currentTimeMillis()+4000;
+   while(System.currentTimeMillis()<until){ModelDownloads.Snapshot sn=timed.snapshot(slowE);if(sn.state==ModelDownloads.State.DOWNLOADING&&sn.rate>0){first=sn;break;}Thread.sleep(20);}
+   check(first!=null&&first.rate>50_000&&first.rate<1_000_000,"measured rate plausible for ~200 KB/s source: "+(first==null?"none":first.rate));
+   check(first.eta>=0&&first.eta<=10,"ETA from measured rate: "+first.eta);
+   check(ModelDownloads.describe(first).contains("/s")&&ModelDownloads.describe(first).contains("left"),"status shows speed and ETA");
+   idle(timed);check(timed.snapshot(slowE).state==ModelDownloads.State.INSTALLED,"slow download verified");
+
+   // ---- 03.15-03.17 status text uses only measured values
+   check(ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.DOWNLOADING,50_000_000,100_000_000,"",2_000_000,25,"")).equals("Downloading • 50.0 MB / 100.0 MB • 2.0 MB/s • 25 s left"),"measured speed/ETA line");
+   check(!ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.DOWNLOADING,0,100,"",-1,-1,"")).contains("/s"),"no speed shown before measurement");
+   check(ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.VERIFYING,100,100,"")).startsWith("Verifying SHA-256"),"verifying state distinct");
+   check(ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.PAUSED,10,100,"",-1,-1,"Retrying")).contains("\nRetrying"),"note shown");
+
    // ---- 03.18 process death: stale active states recovered once per process
    File other=dir.resolve("other").toFile();other.mkdirs();
    TransferRepository raw=new TransferRepository(new File(other,".transfers"));

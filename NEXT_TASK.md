@@ -6,8 +6,7 @@ Reread `CLAUDE_MASTER.md` before every micro-phase.
 Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,
 200/206/416 handling, Content-Range validation, truncation checks, Wi-Fi-only default + cellular opt-in, persisted
 ledger. Next micro-phases in order:
-1. 03.09 bounded retry with backoff — connect `TransferAdvanced.Retry` into ModelDownloads.run (transient HTTP/IO).
-2. 03.15/03.16 real speed + ETA — connect `TransferAdvanced.Metrics`, expose in `ModelDownloads.Snapshot`, show in UI.
+(03.09 retry and 03.15–03.17 speed/ETA/states are DONE.)
 3. 03.07 ETag/If-Range — persist ETag in the operation source, send If-Range, restart on change (`TransferSupport.Identity`).
 4. 03.13 data-usage confirmation before large cellular downloads (`TransferSupport.requiresDataConfirmation`).
 5. 03.14 pause (not fail) when the network violates policy; 03.01 queue; 03.19–03.21 foreground service + notifications.
