@@ -19,7 +19,8 @@ final class ImportDialog {
  private final ProgressBar bar;
  private final Button cancel,retry,close;
 
- ImportDialog(Activity activity,java.util.function.Consumer<View> paint,Runnable onCancel,Runnable onRetry){
+ ImportDialog(Activity activity,java.util.function.Consumer<View> paint,Runnable onCancel,Runnable onRetry){this(activity,"Import model",paint,onCancel,onRetry);}
+ ImportDialog(Activity activity,String title,java.util.function.Consumer<View> paint,Runnable onCancel,Runnable onRetry){
   float density=activity.getResources().getDisplayMetrics().density;
   int pad=Math.round(20*density),gap=Math.round(12*density),touch=Math.round(48*density);
   LinearLayout panel=new LinearLayout(activity);panel.setOrientation(LinearLayout.VERTICAL);panel.setPadding(pad,gap,pad,gap);
@@ -28,11 +29,11 @@ final class ImportDialog {
   LinearLayout.LayoutParams barLp=new LinearLayout.LayoutParams(-1,-2);barLp.topMargin=gap;barLp.bottomMargin=gap;panel.addView(bar,barLp);
   detail=new TextView(activity);detail.setTextSize(13);detail.setTag("muted");detail.setTextIsSelectable(true);detail.setLineSpacing(2*density,1f);panel.addView(detail);
   LinearLayout actions=new LinearLayout(activity);actions.setOrientation(LinearLayout.HORIZONTAL);actions.setPadding(0,gap,0,0);
-  cancel=button(activity,"Cancel import",touch,false);retry=button(activity,"Retry",touch,true);close=button(activity,"Close",touch,false);
+  cancel=button(activity,"Cancel",touch,false);retry=button(activity,"Retry",touch,true);close=button(activity,"Close",touch,false);
   for(Button b:new Button[]{cancel,retry,close}){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMarginEnd(gap/2);actions.addView(b,lp);}
   panel.addView(actions);
   ScrollView scroll=new ScrollView(activity);scroll.addView(panel);
-  dialog=new AlertDialog.Builder(activity).setTitle("Import model").setView(scroll).setCancelable(false).create();
+  dialog=new AlertDialog.Builder(activity).setTitle(title).setView(scroll).setCancelable(false).create();
   cancel.setOnClickListener(v->{cancel.setEnabled(false);cancel.setText("Cancelling…");onCancel.run();});
   retry.setOnClickListener(v->{dialog.dismiss();onRetry.run();});
   close.setOnClickListener(v->dialog.dismiss());

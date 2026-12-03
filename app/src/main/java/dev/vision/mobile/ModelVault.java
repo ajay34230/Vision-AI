@@ -101,11 +101,38 @@ public final class ModelVault {
  public boolean remove(ModelCatalog.Entry e)throws IOException{
   File f=target(e);
   synchronized(lock){
-   if(ACTIVE.contains(f.getPath()))throw new IOException("Import in progress for this model");
+   if(ACTIVE.contains(f.getPath()))throw new IOException("This model is busy (import or export in progress)");
    return Files.deleteIfExists(f.toPath());
   }
  }
 
+ /**
+  * 04.05: streams the installed copy to {@code out} (the stream is always closed), hashing while copying. The model
+  * is marked busy so it cannot be replaced or deleted mid-export. Throws if the installed copy no longer matches its
+  * SHA-256; the caller must then discard the destination. Returns the number of bytes written.
+  */
+ public long export(ModelCatalog.Entry e,OutputStream out,Progress progress,Cancel cancel)throws IOException{
+  try(OutputStream o=out){
+   if(o==null)throw new IOException("Cannot open export destination");
+   File f=target(e);
+   if(!ACTIVE.add(f.getPath()))throw new IOException("This model is busy (import or export in progress)");
+   try{
+    if(!f.isFile())throw new IOException("Model not installed");
+    long total=f.length(),done=0;Throttle throttle=new Throttle(progress,total);
+    java.security.MessageDigest md;try{md=java.security.MessageDigest.getInstance("SHA-256");}catch(java.security.NoSuchAlgorithmException x){throw new IOException(x);}
+    try(InputStream in=new FileInputStream(f)){
+     byte[] b=new byte[128*1024];int n;
+     while((n=in.read(b))!=-1){if(cancel!=null&&cancel.cancelled())throw new InterruptedIOException("Export cancelled");md.update(b,0,n);o.write(b,0,n);done+=n;throttle.update(done,false);}
+    }
+    o.flush();throttle.update(done,true);
+    if(progress!=null)progress.verifying();
+    StringBuilder hex=new StringBuilder();for(byte x:md.digest())hex.append(String.format(Locale.ROOT,"%02x",x&255));
+    if(!hex.toString().equals(e.sha256))throw new IOException("The installed copy no longer matches its SHA-256; the export was discarded. Download or import this model again.");
+    if(done!=total)throw new IOException("Installed file changed during export");
+    return done;
+   }finally{ACTIVE.remove(f.getPath());}
+  }
+ }
  public File install(ModelCatalog.Entry e,InputStream in)throws IOException{return install(e,in,null,-1,null);}
  public File install(ModelCatalog.Entry e,InputStream in,Progress progress)throws IOException{return install(e,in,progress,-1,null);}
 
@@ -125,7 +152,7 @@ public final class ModelVault {
    if(sourceSize>max)throw new IOException("Model file is larger than allowed for this entry");
    if(sourceSize>=0&&sourceSize<8)throw new IOException("File is too small to be a GGUF model");
    long expected=sourceSize>=0?sourceSize:(e.bytes>0?e.bytes:-1);
-   if(!ACTIVE.add(dest.getPath()))throw new IOException("This model is already being imported");
+   if(!ACTIVE.add(dest.getPath()))throw new IOException("This model is busy (import or export in progress)");
    File tmp=null;
    try{
     long free=space.usable(root);

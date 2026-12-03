@@ -63,11 +63,32 @@ public class ImportScreenTest {
   try{ModelImport.run(vault,e,false,new ByteArrayInputStream(data),data.length,wire(new ModelImport.Session(e,"a",data.length),()->stop[0]=true),()->stop[0],null);ok(false,"cancel");}catch(InterruptedIOException ex){ok(true,"");}
   ok(Arrays.equals(before,Files.readAllBytes(vault.target(e).toPath())),"previous copy unchanged");
 
+  // 04.05 export: exact bytes, SHA-256 checked while copying, busy while exporting, cancel, corruption detected.
+  ByteArrayOutputStream exported=new ByteArrayOutputStream();boolean[] closed={false},verified={false};
+  ModelImport.Session ex=new ModelImport.Session(e,"Download/screen.gguf",data.length,true);
+  long written=vault.export(e,new FilterOutputStream(exported){@Override public void close()throws IOException{closed[0]=true;super.close();}},wire(ex,()->verified[0]=true),()->false);
+  ex.installed(written);
+  ok(written==data.length&&Arrays.equals(exported.toByteArray(),data)&&closed[0]&&verified[0],"export writes identical bytes and closes the stream");
+  ok(ex.headline().equals("Exported and verified")&&ex.detail().startsWith("Model: ")&&ex.detail().contains("Destination: Download/screen.gguf"),"export texts");
+  String[] removeDuring={null};
+  vault.export(e,new OutputStream(){boolean tried;@Override public void write(int b){}@Override public void write(byte[] b,int o,int n){if(!tried){tried=true;try{vault.remove(e);}catch(IOException x){removeDuring[0]=x.getMessage();}}}},null,()->false);
+  ok(removeDuring[0]!=null&&removeDuring[0].contains("busy")&&vault.installed(e),"delete refused during export");
+  try{vault.export(e,new ByteArrayOutputStream(),null,()->true);ok(false,"cancel");}catch(InterruptedIOException x){ok(x.getMessage().contains("Export cancelled"),"export cancel");}
+  ModelImport.Session exc=new ModelImport.Session(e,"d",data.length,true);exc.failed(new InterruptedIOException("Export cancelled. The partial file was removed."));
+  ok(exc.headline().equals("Export cancelled")&&exc.detail().contains("partial file was removed")&&exc.detail().contains("installed model is unchanged"),"export cancel text");
+  byte[] corrupt=Files.readAllBytes(vault.target(e2).toPath());corrupt[corrupt.length-1]^=1;Files.write(vault.target(e2).toPath(),corrupt);
+  try{vault.export(e2,new ByteArrayOutputStream(),null,()->false);ok(false,"corruption");}catch(IOException x){ok(x.getMessage().contains("no longer matches"),"corrupted installed copy detected: "+x.getMessage());}
+  ModelCatalog.Entry e3=custom("absent",gguf(10,3));ModelCatalog.addCustomEntry(e3);
+  try{vault.export(e3,new ByteArrayOutputStream(),null,null);ok(false,"absent");}catch(IOException x){ok(x.getMessage().contains("not installed"),"export of missing model refused");}
+  try{vault.export(e,null,null,null);ok(false,"null out");}catch(IOException x){ok(true,"");}
+
   // Wiring in the app.
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
   ok(ui.contains("new ImportDialog(this,this::paint,()->importCancelled=true,()->retryImport(entry,uri,isPending))"),"dialog: cancel and retry wired");
   ok(ui.contains("session.progress(processed,total,System.currentTimeMillis())")&&ui.contains("session.verifying()")&&ui.contains("session.installed(result.bytes)")&&ui.contains("session.failed(e)"),"session follows real work");
   ok(ui.contains("ModelCatalog.addCustomEntry(entry);pendingCustom=entry;"),"retry re-registers withdrawn custom entry");
+  ok(ui.contains("vault().export(entry,getContentResolver().openOutputStream(uri,\"w\"),prog,()->exportCancelled)")&&ui.contains("DocumentsContract.deleteDocument(getContentResolver(),uri)"),"export wired; partial document deleted on failure");
+  ok(ui.contains("startActivityForResult(i,EXPORT_MODEL)")&&ui.contains("if(r==EXPORT_MODEL)")&&ui.contains("out.putString(\"export-target\",exportEntry.id)"),"export picker survives process death");
   String dlg=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ImportDialog.java")));
   ok(dlg.contains("setCancelable(false)")&&dlg.contains("s.canRetry()")&&dlg.contains("bar.setIndeterminate(pct<0&&s.canCancel())"),"dialog renders state");
   String vaultSrc=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ModelVault.java")));

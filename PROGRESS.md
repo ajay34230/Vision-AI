@@ -389,3 +389,19 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Removed now-unused `ModelImport.progressText`. `ImportScreenTest` 23 checks (state machine, real import, cancel during
   verification leaves no staging and keeps the previous copy byte-for-byte, retry). Android compile OK; on-screen
   check blocked (no device/KVM, B2).
+
+## 2026-12-03 — 04.05 model export, 04.06/04.07 project ZIP import, 04.08–04.11 review
+- 04.05: "Export installed weights" (installed models) → system save dialog → `ModelVault.export` streams the private
+  copy with progress, Cancel, SHA-256 computed while copying and compared with the catalogue; the model is marked busy
+  (no delete/replace mid-export); failed/cancelled exports delete the partial document (or say it could not). Process
+  death during the picker keeps the target. Same import screen in "Export model" mode.
+- 04.06/04.07: "Import project ZIP (preview first)": `ProjectTools.readArchive` validates without extracting (paths via
+  `permitted`: no traversal/absolute/hidden/secret/keystore files; ≤ 5000 entries, ≤ 500 text files, ≤ 1 MB each,
+  ≤ 24 MB text, 64 MB expansion cap, compression-ratio check; binaries skipped with reasons; GitHub wrapper folder
+  removed). A dialog lists counts, replaced files and skipped entries; `apply` writes through `Workspace.write`
+  (atomic per file, symlink-safe) and reports partial progress on error. ECC ZIP import (SkillStore) was already
+  in-memory and bounded.
+- 04.08–04.11: no upload feature exists. Outbound traffic is provider chat (per-request consent dialog naming the
+  endpoint, content and history count), read-only GitHub REST and pinned model downloads; responses are validated
+  (finish_reason, JSON, Content-Range/size/SHA-256). Nothing further to disable. ImportScreenTest 33, ProjectArchiveTest
+  15; 30/30 suites; Android compile OK.

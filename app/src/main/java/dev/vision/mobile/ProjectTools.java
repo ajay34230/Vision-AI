@@ -44,6 +44,65 @@ public final class ProjectTools {
  /** Strict virtual-origin routing. URI parsing decodes percent escapes once. */
  public static String route(String raw,String host){try{URI u=new URI(raw);if(!"https".equals(u.getScheme())||!host.equals(u.getHost())||u.getPort()!=-1||u.getRawUserInfo()!=null)return null;String p=u.getPath();if(p==null||!p.startsWith("/"))return null;p=p.substring(1);return permitted(p)&&mime(p)!=null?p:null;}catch(Exception e){return null;}}
  public static String url(String host,String path)throws IOException{if(!permitted(path)||mime(path)==null)throw new IOException("Invalid preview path");try{return new URI("https",host,"/"+path,null).toASCIIString();}catch(Exception e){throw new IOException(e);}}
+ // ---- 04.06/04.07: project ZIP import (preview first, then apply)
+ static final int IMPORT_MAX_FILES=500,IMPORT_MAX_ENTRIES=5000;
+ static final long IMPORT_MAX_TOTAL=24_000_000,IMPORT_MAX_EXPANDED=64_000_000,IMPORT_MAX_RATIO=200;
+ /** What an archive would add to the workspace. Nothing is written until {@link #apply}. */
+ public static final class ArchivePreview{
+  public final Map<String,String> files;public final List<String> skipped;public final long bytes;public final String strippedRoot;
+  ArchivePreview(Map<String,String> files,List<String> skipped,long bytes,String strippedRoot){this.files=Collections.unmodifiableMap(files);this.skipped=Collections.unmodifiableList(skipped);this.bytes=bytes;this.strippedRoot=strippedRoot;}
+  public List<String> overwrites(Workspace w){List<String> out=new ArrayList<>();for(String p:files.keySet()){try{if(w.exists(p))out.add(p);}catch(IOException ignored){}}return out;}
+  public String summary(Workspace w){int over=overwrites(w).size();return files.size()+" text files ("+(bytes+999)/1000+" KB) will be written to the project"+(over>0?"; "+over+" existing files will be replaced":"; no existing files are replaced")+(strippedRoot.isEmpty()?"":"; top folder \""+strippedRoot+"\" removed")+(skipped.isEmpty()?".":". Skipped "+skipped.size()+": "+String.join(", ",skipped.subList(0,Math.min(5,skipped.size())))+(skipped.size()>5?", …":""));}
+ }
+ /**
+  * Reads a ZIP without extracting anything: rejects traversal/absolute/hidden/secret paths ({@link #permitted}),
+  * duplicates, too many entries, oversize files, total expansion and suspicious compression ratios (archive bombs).
+  * Binary or non-UTF-8 files are skipped and listed. Symbolic-link entries can only become ordinary text files.
+  */
+ public static ArchivePreview readArchive(InputStream input)throws IOException{
+  Map<String,byte[]> raw=new LinkedHashMap<>();List<String> skipped=new ArrayList<>();long expanded=0;int entries=0;
+  try(ZipInputStream zip=new ZipInputStream(input)){
+   ZipEntry e;byte[] buf=new byte[8192];
+   while((e=zip.getNextEntry())!=null){
+    if(++entries>IMPORT_MAX_ENTRIES)throw new IOException("Archive has too many entries");
+    String name=e.getName();
+    ByteArrayOutputStream out=new ByteArrayOutputStream();long size=0;int n;boolean tooBig=false;
+    while((n=zip.read(buf))!=-1){expanded+=n;size+=n;if(expanded>IMPORT_MAX_EXPANDED)throw new IOException("Archive expands beyond "+IMPORT_MAX_EXPANDED/1_000_000+" MB; import refused");if(size>MAX_FILE)tooBig=true;else out.write(buf,0,n);}
+    long packed=e.getCompressedSize();
+    if(packed>0&&size/packed>IMPORT_MAX_RATIO&&size>8_000_000)throw new IOException("Suspicious compression ratio in "+name+"; import refused");
+    if(e.isDirectory())continue;
+    if(tooBig){skipped.add(name+" (over 1 MB)");continue;}
+    if(raw.containsKey(name))throw new IOException("Duplicate archive entry: "+name);
+    raw.put(name,out.toByteArray());
+   }
+  }
+  // GitHub-style archives wrap everything in one folder ("repo-main/"); remove it when all entries share it.
+  String root="";
+  if(!raw.isEmpty()){String first=raw.keySet().iterator().next();int slash=first.indexOf('/');
+   if(slash>0){String prefix=first.substring(0,slash+1);boolean all=true;for(String k:raw.keySet())if(!k.startsWith(prefix)||k.length()==prefix.length()){all=false;break;}if(all)root=prefix.substring(0,prefix.length()-1);}}
+  Map<String,String> files=new TreeMap<>();long total=0;
+  java.nio.charset.CharsetDecoder utf8=StandardCharsets.UTF_8.newDecoder();
+  for(Map.Entry<String,byte[]> en:raw.entrySet()){
+   String path=root.isEmpty()?en.getKey():en.getKey().substring(root.length()+1);
+   if(!permitted(path)){skipped.add(en.getKey()+" (unsafe or excluded path)");continue;}
+   String text;try{text=utf8.decode(java.nio.ByteBuffer.wrap(en.getValue())).toString();}catch(java.nio.charset.CharacterCodingException x){skipped.add(path+" (binary)");continue;}
+   if(text.indexOf('\0')>=0){skipped.add(path+" (binary)");continue;}
+   if(files.size()>=IMPORT_MAX_FILES)throw new IOException("Archive has more than "+IMPORT_MAX_FILES+" files");
+   total+=en.getValue().length;if(total>IMPORT_MAX_TOTAL)throw new IOException("Archive text exceeds "+IMPORT_MAX_TOTAL/1_000_000+" MB");
+   files.put(path,text);
+  }
+  if(files.isEmpty())throw new IOException("No importable text files in this archive"+(skipped.isEmpty()?"":" ("+skipped.size()+" skipped)"));
+  return new ArchivePreview(new TreeMap<>(files),skipped,total,root);
+ }
+ /** Writes each previewed file atomically through {@link Workspace#write}; stops at the first error and reports how far it got. */
+ public static int apply(Workspace w,ArchivePreview p)throws IOException{
+  int done=0;
+  for(Map.Entry<String,String> f:p.files.entrySet()){
+   try{w.write(f.getKey(),f.getValue());done++;}
+   catch(IOException ex){throw new IOException("Imported "+done+" of "+p.files.size()+" files; stopped at "+f.getKey()+": "+ex.getMessage(),ex);}
+  }
+  return done;
+ }
  public static void export(Snapshot s,OutputStream destination)throws IOException{try(ZipOutputStream zip=new ZipOutputStream(destination)){for(String p:s.paths()){zip.putNextEntry(new ZipEntry(p));try(InputStream in=s.open(p)){byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)zip.write(b,0,n);}zip.closeEntry();}}}
  private static final Pattern ATTR=Pattern.compile("(?is)\\b(?:src|href)\\s*=\\s*(['\"])(.*?)\\1");
  private static final Pattern CSS=Pattern.compile("(?is)url\\(\\s*(['\"]?)([^)'\"]+)\\1\\s*\\)");

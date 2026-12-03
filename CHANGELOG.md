@@ -1,6 +1,8 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Installed models can be exported to a file of your choice with progress and checksum verification.
+- Project ZIP files can be imported after a preview of exactly which files will be added or replaced; unsafe paths, binaries and oversized archives are refused or skipped.
 - Importing a model opens an import screen with real progress, speed, checksum verification, Cancel and Retry.
 - Updated the on-device inference engine (llama.cpp b10000); Qwen3.5 0.8B and 2B can now be downloaded and run.
 - On-device replies stream as they are generated; a Stop button ends a reply without saving partial text; a loaded model can be unloaded to free memory.

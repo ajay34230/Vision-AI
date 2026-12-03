@@ -112,8 +112,11 @@ public final class ModelImport {
  public static final class Session{
   public enum Phase{COPYING,VERIFYING,INSTALLED,FAILED,CANCELLED}
   public final String modelId,expectedSha,sourceName;public final long expectedBytes,sourceSize;
+  /** 04.05: the same screen shows an export (installed copy → user-chosen file). */
+  public final boolean export;
   private Phase phase=Phase.COPYING;private long processed,total=-1,started=-1,updated,installedBytes;private String error="";
-  public Session(ModelCatalog.Entry e,String sourceName,long sourceSize){modelId=e.id;expectedSha=e.sha256;expectedBytes=e.bytes;this.sourceName=sourceName==null||sourceName.isEmpty()?"selected file":sourceName;this.sourceSize=sourceSize;total=sourceSize>=0?sourceSize:(e.bytes>0?e.bytes:-1);}
+  public Session(ModelCatalog.Entry e,String sourceName,long sourceSize){this(e,sourceName,sourceSize,false);}
+  public Session(ModelCatalog.Entry e,String sourceName,long sourceSize,boolean export){this.export=export;modelId=e.id;expectedSha=e.sha256;expectedBytes=e.bytes;this.sourceName=sourceName==null||sourceName.isEmpty()?"selected file":sourceName;this.sourceSize=sourceSize;total=sourceSize>=0?sourceSize:(e.bytes>0?e.bytes:-1);}
   public synchronized void progress(long done,long total,long nowMs){if(phase!=Phase.COPYING)return;if(started<0)started=nowMs;processed=done;this.total=total;updated=nowMs;}
   public synchronized void verifying(){if(phase==Phase.COPYING)phase=Phase.VERIFYING;}
   public synchronized void installed(long bytes){phase=Phase.INSTALLED;installedBytes=bytes;processed=bytes;total=bytes;}
@@ -127,25 +130,25 @@ public final class ModelImport {
   public synchronized long rate(){long ms=updated-started;return started<0||ms<500?0:processed*1000/ms;}
   public synchronized String headline(){
    switch(phase){
-    case COPYING:return "Copying into private storage";
-    case VERIFYING:return "Verifying size and SHA-256";
-    case INSTALLED:return "Installed and verified";
-    case CANCELLED:return "Import cancelled";
-    default:return "Import failed";
+    case COPYING:return export?"Exporting a copy":"Copying into private storage";
+    case VERIFYING:return export?"Checking SHA-256 of the exported bytes":"Verifying size and SHA-256";
+    case INSTALLED:return export?"Exported and verified":"Installed and verified";
+    case CANCELLED:return export?"Export cancelled":"Import cancelled";
+    default:return export?"Export failed":"Import failed";
    }
   }
   public synchronized String detail(){
    StringBuilder b=new StringBuilder();
    b.append("Model: ").append(modelId).append('\n');
-   b.append("Source: ").append(sourceName).append(sourceSize>=0?" ("+mbText(sourceSize)+")":" (size not reported)").append('\n');
+   b.append(export?"Destination: ":"Source: ").append(sourceName).append(sourceSize>=0?" ("+mbText(sourceSize)+")":" (size not reported)").append('\n');
    b.append("Expected: ").append(expectedBytes>0?mbText(expectedBytes):"any size up to the custom limit").append(" • SHA-256 ").append(shortSha(expectedSha)).append('\n');
    switch(phase){
     case COPYING:{long r=rate();b.append(total>0?mbText(processed)+" of "+mbText(total)+" ("+percent()+"%)":mbText(processed)+" copied");
      if(r>0){b.append(" • ").append(mbText(r)).append("/s");if(total>processed)b.append(" • ~").append(Math.max(1,(total-processed)/r)).append(" s left");}break;}
-    case VERIFYING:b.append("All bytes copied; reading the private copy to check its SHA-256.");break;
-    case INSTALLED:b.append("Verified ").append(mbText(installedBytes)).append(" • SHA-256 ").append(shortSha(expectedSha)).append(" matches. Your original file was not changed.");break;
-    case CANCELLED:b.append("Nothing was installed. Any previously installed copy is unchanged.");break;
-    default:b.append(error).append("\nAny previously installed copy is unchanged.");
+    case VERIFYING:b.append(export?"All bytes written; comparing their SHA-256 with the catalogue.":"All bytes copied; reading the private copy to check its SHA-256.");break;
+    case INSTALLED:b.append(export?"Wrote ":"Verified ").append(mbText(installedBytes)).append(" • SHA-256 ").append(shortSha(expectedSha)).append(" matches.").append(export?" The installed model is unchanged.":" Your original file was not changed.");break;
+    case CANCELLED:b.append(export?error+"\nThe installed model is unchanged.":"Nothing was installed. Any previously installed copy is unchanged.");break;
+    default:b.append(error).append(export?"\nThe installed model is unchanged.":"\nAny previously installed copy is unchanged.");
    }
    return b.toString();
   }
