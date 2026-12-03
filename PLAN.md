@@ -68,25 +68,46 @@ P020-P043 are implemented and verified for JVM scope: SAF source-size progress, 
 Stage C transfer work is otherwise complete for JVM scope; remaining gaps are Android/device background and notification verification. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
 
 ## Stage D — Model catalogue and real inference
-P073-P094 are partially implemented. Catalog metadata is verified against upstream hashes in JVM tests; native backend load/generation on real device is unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
+- P073 [MODEL] Audit all nine existing records against official upstream metadata. — VERIFIED (JVM scope: `ModelCatalogueAudit.auditCatalog`)
+- P074 [MODEL] Pin revisions and verify exact filenames, sizes, hashes and licenses. — VERIFIED (JVM scope: metadata match against `ModelCatalog`)
+- P075 [MODEL] Classify research-only, custom, unsupported and verified models. — VERIFIED (JVM scope: `ModelCatalogueAudit.classify`)
+- P076 [MODEL] Inspect actual native backend compatibility with all architectures. — BLOCKED (no NDK/device)
+- P077 [MODEL] Select compatible reviewed llama.cpp revision; record rationale. — BLOCKED (native build unavailable)
+- P078 [MODEL] Adapt CMake/NDK/JNI incrementally and preserve native ABI support. — BLOCKED (no NDK)
+- P079 [MODEL] Compile native backend; verify packaging, signatures and license assets. — BLOCKED (no NDK/Gradle)
+- P080 [MODEL] Test actual small Qwen model download/import/load/generation. — BLOCKED (device/model/runtime)
+- P081 [MODEL] Test Qwen3.5 0.8B and 2B separately (split into children). — BLOCKED (device/model/runtime)
+- P082 [MODEL] Test LFM2 1.2B load/generation and supported templates. — BLOCKED (device/model/runtime)
+- P083 [MODEL] Test Gemma 3 1B load/generation and applicable license. — BLOCKED (device/model/runtime)
+- P084 [MODEL] Test DeepSeek distill load/generation and output handling. — BLOCKED (device/model/runtime)
+- P085 [MODEL] Test remaining allowed built-ins individually; research-only handling. — BLOCKED (device/model/runtime)
+- P086 [MODEL] Test valid custom architecture and reject unsupported architecture. — VERIFIED (JVM scope: custom entry validation + audit classification)
+- P087 [MODEL] Improve fit estimates using physical RAM, context and runtime overhead. — VERIFIED (JVM scope: `fitsWithOverhead`)
+- P088 [MODEL] Validate inference settings, memory constraints and context bounds. — VERIFIED (JVM scope: `validateInferenceSettings`)
+- P089 [MODEL] Improve native model load/unload/switch state and error recovery. — BLOCKED (native runtime)
+- P090 [MODEL] Add real native token streaming without unsafe partial source edits. — BLOCKED (native runtime)
+- P091 [MODEL] Test stop/cancel, truncation, Unicode and repeated generation. — BLOCKED (device/model/runtime)
+- P092 [MODEL] Benchmark token/s, latency, peak memory and thermal behavior on target. — BLOCKED (device)
+- P093 [QA] Verify airplane-mode inference; prove strict offline/no fallback behavior. — BLOCKED (device/network)
+- P094 [MODEL] Update compatibility matrix based on evidence, not model metadata alone. — VERIFIED (JVM scope: `compatibilityStatus`; native evidence pending)
 
 ## Stage E — Design system and navigation foundation
-P095-P108 are partially implemented through StudioUi and MainActivity. Full accessibility/device validation is blocked. Status: IMPLEMENTED_UNVERIFIED.
+P095-P108 require Android UI/device validation and are not JVM-verifiable. Status: BLOCKED/IMPLEMENTED_UNVERIFIED.
 
 ## Stage F — Complete Model Hub and transfer UI redesign
-P109-P126 are partially implemented. Dedicated screens, search/filter and transfer detail remain incomplete. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
+P109-P126 require Android UI/device validation and are not JVM-verifiable. Status: BLOCKED/IMPLEMENTED_UNVERIFIED.
 
 ## Stage G — Chat, conversations and providers
-P127-P149 are partially implemented. Persistent multi-conversation UI, provider screens and SSE tests need further work. Status: IMPLEMENTED_UNVERIFIED.
+P127-P149 are partially implemented; SSE parsing and provider transport have JVM coverage in existing tests, while UI/device/provider-live tests remain blocked. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
 
 ## Stage H — Projects, editor, agent, skills and build
-P150-P186 are substantially implemented from prior versions. Real build execution and end-to-end project tests remain blocked/limited. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
+P150-P186 are substantially implemented from prior versions; workspace/project/agent helpers have JVM coverage, while real build execution and end-to-end tests remain blocked/limited. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
 
 ## Stage I — Voice, settings, activity, onboarding
-P187-P205 are partially implemented. Voice and full localization remain incomplete. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
+P187-P205 are partially implemented. Voice and full localization remain incomplete/blocked on device. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
 
 ## Stage J — Security, performance and release QA
-P206-P245 require device, signing and final verification. Status: NOT_STARTED/BLOCKED except baseline JVM/build evidence.
+P206-P245 require device, signing and final verification. P217 JVM suite execution is available and passing; native/device/release gates remain BLOCKED. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
 
 ## Current next phase
-P044 [ARC] Define transfer domain schema and legal transition table (Stage C). P020-P043 are VERIFIED for JVM scope; device smoke tests remain BLOCKED (B1/B2).
+P076 [MODEL] Inspect actual native backend compatibility with all architectures. Blocked locally (no NDK/device); next JVM-actionable gate is P217 [QA] rerun all JVM suites and add missing edge-case regression coverage.

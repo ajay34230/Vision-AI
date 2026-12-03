@@ -1,7 +1,7 @@
 # NEXT_TASK.md
 
 ## Exact next phase
-P073 [MODEL] Audit all nine existing records against official upstream metadata (Stage D).
+P076 [MODEL] Inspect actual native backend compatibility with all architectures (BLOCKED locally); next JVM-actionable gate P217 [QA].
 
 ## Immediate actions
 1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P044.
@@ -16,6 +16,8 @@ P073 [MODEL] Audit all nine existing records against official upstream metadata 
 - P046-P056 verified for JVM scope: migration, conflict locking, transport policy, data confirmation, network handling, HTTPS validation, Range/Content-Range, identity, length/disk handling, pause/resume/cancel (32 TransferSupport checks).
 - P057-P060 and P065 verified for JVM scope: retry/backoff, atomic install, metrics/ETA, checkpoints, import bridge (22 TransferAdvanced checks).
 - P066-P071 verified for JVM scope: endpoint audit, outbound progress, consent, cancellation/retry, model exchange, transfer QA (15 UploadExportSupport checks).
+- P073-P075, P086-P088 and P094 verified for JVM scope: model catalogue audit, classification, fit estimates, inference settings validation (10 ModelCatalogueAudit checks).
+- P076-P085, P089-P093 and most Stage E-J phases remain BLOCKED on native build, Android device/runtime or signing.
 - P061-P064 and P072 remain BLOCKED on Android background, notifications and device runtime.
 - Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator, ModelVault source closure.
 - All 15 JVM suites pass; ParseJava reports 26 sources.

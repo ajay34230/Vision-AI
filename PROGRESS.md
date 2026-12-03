@@ -224,3 +224,9 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Added `UploadExportSupportTest` (15 checks) and registered it in `scripts/test-core.sh`.
 - Updated PLAN.md and NEXT_TASK.md; P061-P064 and P072 remain BLOCKED on Android background/notifications/device.
 - Verification: all 19 JVM suites pass; ParseJava reports 30 sources.
+
+## 2026-12-03 — Stage D-J status reconciliation (this session)
+- Added `ModelCatalogueAudit` with catalogue audit, classification, fit-with-overhead and inference settings validation.
+- Added `ModelCatalogueAuditTest` (10 checks) and registered it in `scripts/test-core.sh`.
+- Reconciled PLAN.md/NEXT_TASK.md statuses for P073-P245: JVM-verifiable items marked VERIFIED; native/Android/device/release items marked BLOCKED or IMPLEMENTED_UNVERIFIED.
+- Verification: all 20 JVM suites pass; ParseJava reports 31 sources.
