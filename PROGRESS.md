@@ -346,3 +346,11 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   ("nothing was applied"), mirroring `CompletionGuard` for providers. `TruncationTest` (19 checks); 26/26 suites.
 - Host run (x86_64, production JNI + b6500) of 5 catalogue models: 4 complete correct answers, DeepSeek-R1 reported as
   truncated at 256 tokens instead of an error. Table in MODEL_COMPATIBILITY.md. `scripts/host-native-test.sh` committed.
+
+## 2026-12-03 — 05.14 physical RAM + 05.15 KV-cache/runtime estimates
+- `ModelCatalog.physicalRam` (advertisedMem or rounded totalMem) replaces raw `totalMem` in the Model Hub and load gate.
+- `ModelCompat.shape` reads block_count, per-layer kv heads, key/value length and vocab from GGUF; catalogue shape table
+  re-verified against real files by `host-native-test.sh`. `estimateBytes`/`estimateText`/`memoryRefusal`;
+  `ModelCatalog.requiredAvailable` and context-aware `fits`/`recommend`. Model Hub shows the estimate breakdown per
+  model at the configured context; loading refuses when available RAM is below max(minimum, estimate) for the real file.
+- Removed unused `ModelCatalogueAudit.fitsWithOverhead`. `MemoryEstimateTest` 42 checks; 27/27 suites; Android compile OK.

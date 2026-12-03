@@ -8,8 +8,6 @@ public class ModelCatalogueAuditTest {
   check(ModelCatalogueAudit.classify(e)==ModelCatalogueAudit.Classification.VERIFIED,"verified classification");
   ModelCatalog.Entry research=ModelCatalog.entries().get(2);
   check(ModelCatalogueAudit.classify(research)==ModelCatalogueAudit.Classification.RESEARCH_ONLY,"research classification");
-  check(ModelCatalogueAudit.fitsWithOverhead(e, e.minRam, e.minAvailable+256L*1024*1024, e.bytes+512L*1024*1024, true),"fit with overhead");
-  check(!ModelCatalogueAudit.fitsWithOverhead(e, e.minRam, e.minAvailable, e.bytes+512L*1024*1024, true),"insufficient available");
   check(ModelCatalogueAudit.compatibilityStatus(e).contains("native-unverified"),"compatibility status");
   check(ModelCatalogueAudit.compatibilityLabel(e).contains("DEVICE UNTESTED"),"label does not overclaim");
   check(ModelCatalogueAudit.compatibilityLabel(research).contains("RESEARCH"),"research label");

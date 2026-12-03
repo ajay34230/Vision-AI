@@ -29,6 +29,48 @@ public final class ModelCompat {
   m.put("LFM2-1.2B-Instruct-GGUF","lfm2");m.put("Gemma-3-1B-IT-GGUF","gemma3");
   CATALOG_ARCH=Collections.unmodifiableMap(m);
  }
+ /** Parsed from the pinned GGUF files (scripts/host-native-test.sh re-checks this table against real downloads). */
+ static final Map<String,Shape> CATALOG_SHAPE;
+ static{
+  Map<String,Shape> m=new HashMap<>();
+  m.put("Qwen2.5-Coder-0.5B-Instruct-GGUF",new Shape("qwen2",24,12288,151936));
+  m.put("Qwen2.5-Coder-1.5B-Instruct-GGUF",new Shape("qwen2",28,28672,151936));
+  m.put("Qwen2.5-Coder-3B-Instruct-GGUF",new Shape("qwen2",36,36864,151936));
+  m.put("Qwen2.5-Coder-7B-Instruct-GGUF",new Shape("qwen2",28,57344,152064));
+  m.put("DeepSeek-R1-Distill-Qwen-1.5B-GGUF",new Shape("qwen2",28,28672,151936));
+  m.put("LFM2-1.2B-Instruct-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("Gemma-3-1B-IT-GGUF",new Shape("gemma3",26,26624,262144));
+  CATALOG_SHAPE=Collections.unmodifiableMap(m);
+ }
+ public static Shape catalogShape(ModelCatalog.Entry e){return e==null?null:CATALOG_SHAPE.get(e.id);}
+
+ /** Matches vision_llama.cpp (n_ubatch=128): the logits buffer dominates the compute buffer. */
+ static final int UBATCH=128;
+ /** Allocator, context state, sampler and JNI copies; measured compute buffers exceeded n_vocab*n_ubatch*4 by ~1 MiB. */
+ static final long RUNTIME_OVERHEAD=64L*1024*1024;
+ /** Estimated resident memory while generating: mapped weights + f16 KV cache at {@code context} + compute buffer + overhead. */
+ public static long estimateBytes(long weightBytes,Shape s,int context){
+  if(s==null||weightBytes<=0||context<=0)return -1;
+  return weightBytes+s.kvBytesPerToken*(long)context+s.vocab*UBATCH*4L+RUNTIME_OVERHEAD;
+ }
+ /** One-line breakdown for the UI. */
+ public static String estimateText(long weightBytes,Shape s,int context){
+  long total=estimateBytes(weightBytes,s,context);if(total<0)return "Memory estimate unavailable (model shape unknown)";
+  return String.format(Locale.ROOT,"Estimated RAM at %d-token context: %.2f GiB (weights %.2f + KV cache %.2f + runtime %.2f)",context,gib(total),gib(weightBytes),gib(s.kvBytesPerToken*(long)context),gib(s.vocab*UBATCH*4L+RUNTIME_OVERHEAD));
+ }
+ /**
+  * Load-time memory gate for any GGUF (catalogue or custom): null when available RAM covers both the catalogue minimum
+  * and the estimate for the real file at the configured context, otherwise a message that says what to change.
+  */
+ public static String memoryRefusal(long minAvailable,long weightBytes,Shape s,int context,long available){
+  long estimate=estimateBytes(weightBytes,s,context),need=Math.max(minAvailable,estimate);
+  if(available>=need)return null;
+  String why=estimate>=minAvailable?String.format(Locale.ROOT,"%s; Android reports %.2f GiB available",estimateText(weightBytes,s,context),gib(available))
+   :String.format(Locale.ROOT,"This model needs %.2f GiB available RAM; Android reports %.2f GiB",gib(need),gib(available));
+  return why+". Close other apps"+(estimate>=minAvailable&&context>EmbeddedEngine.MIN_CONTEXT?", lower the context size in inference settings":"")+" or choose a smaller model.";
+ }
+ private static double gib(long b){return b/(double)ModelCatalog.GIB;}
+
 
  public static boolean supported(String arch){return arch!=null&&SUPPORTED.contains(arch);}
  /** Catalogue architecture, or null for custom models (read from the file instead). */
@@ -62,6 +104,51 @@ public final class ModelCompat {
   }
   return null;
  }
+ /** Memory-relevant model dimensions (05.15). kvBytesPerToken assumes the f16 K/V cache llama.cpp b6500 uses by default. */
+ public static final class Shape{
+  public final String arch;public final int layers;public final long kvBytesPerToken;public final long vocab;
+  Shape(String arch,int layers,long kvBytesPerToken,long vocab){this.arch=arch;this.layers=layers;this.kvBytesPerToken=kvBytesPerToken;this.vocab=vocab;}
+  @Override public String toString(){return arch+" layers="+layers+" kvBytesPerToken="+kvBytesPerToken+" vocab="+vocab;}
+  @Override public boolean equals(Object o){if(!(o instanceof Shape))return false;Shape x=(Shape)o;return arch.equals(x.arch)&&layers==x.layers&&kvBytesPerToken==x.kvBytesPerToken&&vocab==x.vocab;}
+  @Override public int hashCode(){return Objects.hash(arch,layers,kvBytesPerToken,vocab);}
+ }
+ /** Reads every metadata pair (bounded) and derives KV-cache size per token and vocabulary size. */
+ public static Shape shape(InputStream in)throws IOException{
+  DataInput d=new LittleEndian(in);
+  byte[] magic=new byte[4];d.readFully(magic);
+  if(magic[0]!='G'||magic[1]!='G'||magic[2]!='U'||magic[3]!='F')throw new IOException("Not a GGUF file");
+  int version=d.readInt();if(version<2||version>3)throw new IOException("Unsupported GGUF version "+version);
+  d.readLong();long kv=d.readLong();if(kv<0||kv>MAX_KV)throw new IOException("Implausible GGUF metadata count");
+  Map<String,long[]> nums=new HashMap<>();String arch=null;long vocab=0;
+  for(long i=0;i<kv;i++){
+   String key=string(d);int type=d.readInt();
+   if(type==8){String v=string(d);if("general.architecture".equals(key))arch=v;continue;}
+   if(type==9){int t=d.readInt();long n=d.readLong();if(n<0||n>MAX_ARRAY)throw new IOException("Implausible GGUF array length");
+    if("tokenizer.ggml.tokens".equals(key))vocab=n;
+    if(integer(t)&&n<=4096){long[] v=new long[(int)n];for(int j=0;j<n;j++)v[j]=readInt(d,t);nums.put(key,v);}else for(long j=0;j<n;j++)skip(d,t);
+    continue;}
+   if(integer(type))nums.put(key,new long[]{readInt(d,type)});else skip(d,type);
+  }
+  if(arch==null)throw new IOException("GGUF file has no general.architecture");
+  long[] blocks=nums.get(arch+".block_count");if(blocks==null||blocks.length!=1||blocks[0]<=0||blocks[0]>1024)throw new IOException("GGUF file has no valid block_count");
+  int layers=(int)blocks[0];long[] embd=nums.get(arch+".embedding_length");
+  long perToken=0;
+  for(int l=0;l<layers;l++){
+   long hkv=layer(nums.get(arch+".attention.head_count_kv"),l,-1),heads=layer(nums.get(arch+".attention.head_count"),l,0);
+   if(hkv<0)hkv=heads; // llama.cpp: head_count_kv defaults to head_count
+   if(hkv==0)continue;  // recurrent / convolution layer without KV cache (e.g. LFM2)
+   long headDim=heads>0&&embd!=null?embd[0]/heads:0;
+   long k=layer(nums.get(arch+".attention.key_length"),0,headDim),v=layer(nums.get(arch+".attention.value_length"),0,headDim);
+   if(k<=0||v<=0)throw new IOException("Cannot determine attention head size");
+   perToken=Math.addExact(perToken,Math.multiplyExact(2L,Math.multiplyExact(hkv,k+v)));
+  }
+  return new Shape(arch,layers,perToken,vocab);
+ }
+ private static long layer(long[] v,int l,long fallback){if(v==null)return fallback;return v.length==1?v[0]:l<v.length?v[l]:fallback;}
+ private static boolean integer(int t){return t<=5||t==10||t==11;}
+ private static long readInt(DataInput d,int t)throws IOException{switch(t){case 0:return d.readUnsignedByte();case 1:return d.readByte();case 2:return d.readUnsignedShort();case 3:return d.readShort();case 4:return d.readInt()&0xffffffffL;case 5:return d.readInt();default:return d.readLong();}}
+ public static Shape shape(File gguf)throws IOException{try(InputStream in=new BufferedInputStream(new FileInputStream(gguf),64*1024)){return shape(in);}}
+
  private static String string(DataInput d)throws IOException{long n=d.readLong();if(n<0||n>MAX_STRING)throw new IOException("Implausible GGUF string length");byte[] b=new byte[(int)n];d.readFully(b);return new String(b,StandardCharsets.UTF_8);}
  private static void skip(DataInput d,int type)throws IOException{
   switch(type){

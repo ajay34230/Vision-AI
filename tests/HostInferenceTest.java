@@ -32,9 +32,13 @@ public class HostInferenceTest {
     if(op.state!=TransferRepository.State.INSTALLED||op.bytesVerified!=e.bytes)throw new AssertionError("ledger not INSTALLED/verified");
    }
    File f=vault.verified(e); // SHA-256 recomputed from disk
+   ModelCompat.Shape shape=ModelCompat.shape(f);
+   if(!shape.equals(ModelCompat.catalogShape(e)))throw new AssertionError(id+": catalogue shape "+ModelCompat.catalogShape(e)+" != file "+shape);
    long t0=System.nanoTime();engine.load(id,f);long loadMs=(System.nanoTime()-t0)/1_000_000;
    EmbeddedEngine.Result r=engine.complete(id,"Write a Python function that returns the sum of a list of integers. Reply with code only.");
    if(r.text.trim().isEmpty()||r.tokens<=0)throw new AssertionError(id+": empty generation");
+   long rss=rssBytes(),estimate=ModelCompat.estimateBytes(f.length(),shape,engine.limits()[0]);
+   System.out.println(id+String.format(Locale.ROOT,": RSS after generation %.0f MiB (%s), estimate %.0f MiB at context %d",rss/1048576.0,rssSplit(),estimate/1048576.0,engine.limits()[0]));
    double tps=r.millis>0?r.tokens*1000.0/r.millis:0;
    System.out.println(id+": load "+loadMs+" ms, "+r.stats()+(r.truncated?" [TRUNCATED at output limit]":" [complete]"));
    System.out.println("---\n"+r.text.trim()+"\n---");
@@ -50,4 +54,7 @@ public class HostInferenceTest {
   }
   System.out.println("\nHOST INFERENCE REPORT ("+ModelCompat.RUNTIME+", "+threads+" threads, "+System.getProperty("os.arch")+")\n"+report);
  }
+ /** Resident set of this JVM process (Linux); includes the JVM itself (~50–100 MiB). */
+ static long rssBytes()throws IOException{for(String l:java.nio.file.Files.readAllLines(java.nio.file.Paths.get("/proc/self/status")))if(l.startsWith("VmRSS:"))return Long.parseLong(l.replaceAll("[^0-9]",""))*1024;return -1;}
+ static String rssSplit()throws IOException{StringBuilder b=new StringBuilder();for(String l:java.nio.file.Files.readAllLines(java.nio.file.Paths.get("/proc/self/status")))if(l.startsWith("RssAnon:")||l.startsWith("RssFile:"))b.append(b.length()>0?", ":"").append(l.replaceAll("\\s+"," "));return b.toString();}
 }

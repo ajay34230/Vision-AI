@@ -15,9 +15,7 @@ ledger. Next micro-phases in order:
 Delete any helper that is still unused after its phase.
 
 ## Phase 05 status
-- 05.01–05.04, 05.13, 05.16, 05.20 DONE; host evidence for 05.21 recorded (device run still blocked). Next unblocked: 05.14/05.15 memory estimates incl. KV cache (connect
-  `ModelCatalogueAudit.fitsWithOverhead` or replace it), 05.16 unify inference limits Java/native
-  (`validateInferenceSettings` vs EmbeddedEngine.configure vs JNI), 05.05 newer llama.cpp for qwen35 (needs NDK build:
+- 05.01–05.04, 05.13, 05.16, 05.20 DONE; host evidence for 05.21 recorded (device run still blocked). 05.14/05.15 DONE. Next unblocked: 05.17 native streaming, 05.18 stop button in chat, 05.19 load/unload/switch, then 05.05 newer llama.cpp for qwen35 (needs NDK build:
   try installing `ndk;27.2.12479018` + `cmake;3.22.1` here and run the native assemble).
 
 ## Carried follow-ups

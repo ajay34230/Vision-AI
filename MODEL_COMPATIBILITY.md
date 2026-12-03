@@ -47,3 +47,27 @@ pinned from `/resolve/main/` to commit SHAs.
   second pass finished before the cancel; it cancelled correctly in the first pass). Reasoning models (DeepSeek-R1)
   need a larger output limit (app default 1024) — the chat marks truncated replies; code edits refuse them.
 - Qwen3.5 not run: refused by `ModelCompat` (needs newer runtime, 05.05).
+
+## Memory estimates (05.14 / 05.15)
+- Physical RAM = `MemoryInfo.advertisedMem` (API 34+) or `totalMem` rounded up to the marketed size when within 20 %
+  (an "8 GB" phone reports ~7.3 GiB usable). Used for the catalogue `minRam` check and recommendations.
+- Estimate = weights (file size, memory-mapped) + f16 KV cache (`kvBytesPerToken` × context) + compute buffer
+  (n_vocab × n_ubatch 128 × 4 B) + 64 MiB runtime. `kvBytesPerToken` = 2 B × Σ layers kv_heads × (key_len + value_len),
+  read from GGUF metadata (`ModelCompat.shape`); hybrid models (LFM2) count only attention layers.
+- Verified against llama.cpp's own allocation logs on host: KV sizes exact for all 5 runnable models (e.g. DeepSeek 56 MiB
+  at 2048, Gemma 8+44 MiB, LFM2 24 MiB); compute buffer within 1 MiB.
+- Available RAM must cover max(catalogue minAvailable, estimate at the configured context). Checked in the Model Hub
+  (fit label, recommendation) and again at load time using the real file (custom models included); the refusal says
+  whether to lower the context or pick a smaller model.
+- Caveat (host evidence, `RssAnon`/`RssFile`): when llama.cpp repacks weights for faster CPU kernels, the repacked copy
+  is anonymous memory while the original mapped pages stay as reclaimable page cache, so measured RSS reached
+  estimate + repack size (e.g. Qwen2.5-Coder-1.5B: estimate 1260 MiB, RSS 1843 MiB with 597 MiB repacked). Whether ARM64
+  phones repack depends on CPU features (dotprod/i8mm); on-device measurement is 05.21 (blocked, B2).
+
+| Model (context 2048) | Estimate MiB | Host RSS MiB | RssAnon MiB | Repacked MiB |
+|---|---|---|---|---|
+| Qwen2.5-Coder-0.5B | 631 | 616 | 127 | 28 |
+| Qwen2.5-Coder-1.5B | 1260 | 1843 | 757 | 597 |
+| Gemma-3-1B | 1013 | 1078 | 289 | 72 |
+| LFM2-1.2B | 817 | 1430 | 717 | 483 |
+| DeepSeek-R1-Distill-1.5B | 1211 | 1985 | 954 | 703 |

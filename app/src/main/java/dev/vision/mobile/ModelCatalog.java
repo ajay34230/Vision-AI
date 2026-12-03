@@ -121,8 +121,25 @@ public final class ModelCatalog {
  private static void tryLegacy(String data){for(String line2:data.split("\n")){String[] p=line2.split("\\|",-1);if(p.length<9)continue;try{Entry e=new Entry(p[0],p[1],p[2],p[3],Long.parseLong(p[4]),Long.parseLong(p[5]),Long.parseLong(p[6]),p[7],p[8]);if(validateCustom(e,CUSTOM)==null)CUSTOM.add(e);}catch(Exception ignored){}}}
  public static Entry find(String id){if(id==null)return null;for(Entry e:MODELS)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;for(Entry e:CUSTOM)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;return null;}
  public static String requirements(Entry e){return "ARM64 CPU • Android 8+ (Vision) • "+e.minRam/GIB+" GiB physical RAM • "+(e.minAvailable/(double)GIB)+" GiB available RAM • ~"+String.format(Locale.ROOT,"%.1f",(e.bytes+512L*1024*1024)/(double)GIB)+" GiB free storage • GPU not required (CPU backend)";}
- public static boolean fits(Entry e,long total,long available,long storage,boolean arm64){return arm64&&total>=e.minRam&&available>=e.minAvailable&&storage>=e.bytes+512L*1024*1024;}
- public static Entry recommend(long total,long available,long storage,boolean arm64){Entry best=null;for(Entry e:entries())if(!researchOnly(e)&&!ModelCompat.catalogUnsupported(e)&&e.bytes>0&&fits(e,total,available,storage,arm64)){if(best==null||e.bytes>best.bytes)best=e;}return best;}
+ public static boolean fits(Entry e,long total,long available,long storage,boolean arm64){return fits(e,total,available,storage,arm64,EmbeddedEngine.DEFAULT_CONTEXT);}
+ /** total = physical RAM ({@link #physicalRam}); available must cover both the published minimum and the runtime estimate at {@code context}. */
+ public static boolean fits(Entry e,long total,long available,long storage,boolean arm64,int context){return arm64&&total>=e.minRam&&available>=requiredAvailable(e,context)&&storage>=e.bytes+512L*1024*1024;}
+ /** Larger of the catalogue minimum and the 05.15 estimate (weights + KV cache at context + runtime); minimum only if the shape is unknown. */
+ public static long requiredAvailable(Entry e,int context){return Math.max(e.minAvailable,ModelCompat.estimateBytes(e.bytes,ModelCompat.catalogShape(e),context));}
+ private static final long[] MARKETED_GIB={1,2,3,4,6,8,10,12,16,18,20,24,32,48,64};
+ /**
+  * 05.14: physical RAM. ActivityManager.MemoryInfo.totalMem excludes kernel/firmware reservations (an "8 GB" phone
+  * reports ~7.3 GiB), so it would fail an 8 GiB requirement. Uses advertisedMem (API 34+) when present; otherwise
+  * rounds totalMem up to the next marketed size if it is within 20 % of it.
+  */
+ public static long physicalRam(long totalMem,long advertisedMem){
+  if(advertisedMem>0)return advertisedMem;
+  if(totalMem<=0)return 0;
+  for(long g:MARKETED_GIB){long size=g*GIB;if(size>=totalMem)return totalMem>=size*8/10?size:totalMem;}
+  return totalMem;
+ }
+ public static Entry recommend(long total,long available,long storage,boolean arm64){return recommend(total,available,storage,arm64,EmbeddedEngine.DEFAULT_CONTEXT);}
+ public static Entry recommend(long total,long available,long storage,boolean arm64,int context){Entry best=null;for(Entry e:entries())if(!researchOnly(e)&&!ModelCompat.catalogUnsupported(e)&&e.bytes>0&&fits(e,total,available,storage,arm64,context)){if(best==null||e.bytes>best.bytes)best=e;}return best;}
  public static String digestGguf(InputStream stream,long maxBytes)throws IOException {
   if(stream==null||maxBytes<8)throw new IOException("Invalid model input");
   try(InputStream in=stream){MessageDigest hash=MessageDigest.getInstance("SHA-256");byte[] header=new byte[8];int at=0;while(at<header.length){int n=in.read(header,at,header.length-at);if(n<=0)throw new IOException("Truncated GGUF header");at+=n;}

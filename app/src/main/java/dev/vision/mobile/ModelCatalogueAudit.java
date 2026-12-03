@@ -18,13 +18,6 @@ public final class ModelCatalogueAudit {
   return Classification.VERIFIED;
  }
 
- public static boolean fitsWithOverhead(ModelCatalog.Entry e, long totalRam, long availableRam, long storage, boolean arm64) {
-  if (e == null || !arm64) return false;
-  long storageNeed = e.bytes + 512L * 1024 * 1024;
-  long availableNeed = e.minAvailable + 256L * 1024 * 1024;
-  return totalRam >= e.minRam && availableRam >= availableNeed && storage >= storageNeed;
- }
-
  public static String compatibilityStatus(ModelCatalog.Entry e) {
   if (e == null) return "unsupported";
   if (ModelCatalog.researchOnly(e)) return "research-only";

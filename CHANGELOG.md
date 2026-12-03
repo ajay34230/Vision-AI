@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Model Hub shows each model's estimated memory at your context size and uses the device's real (advertised) RAM; loading explains when memory is too low and what to change.
 - Local replies cut off by the output limit are shown marked as incomplete in chat; code edits refuse incomplete replies instead of applying them.
 - Model catalogue audited against Hugging Face: downloads pinned to commits, exact sizes, DeepSeek licence fixed.
 - Models the bundled runtime cannot load (Qwen3.5) are clearly labelled and not offered for download.
