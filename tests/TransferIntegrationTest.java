@@ -162,6 +162,52 @@ public class TransferIntegrationTest {
    check("\"v1\"".equals(sentIfRange.get())||scenario.get()==4,"If-Range sent on mismatched resume");
    check(new File(models,etagE.file).isFile()&&Arrays.equals(Files.readAllBytes(new File(models,etagE.file).toPath()),v1),"mismatched 206 discarded; restart installs correct version: "+resumed.snapshot(etagE).error);
 
+   // ---- 03.14 policy violation pauses (never fails) and resumes automatically on an allowed network
+   byte[] pd=gguf(300_000,5);
+   ModelCatalog.Entry polE=new ModelCatalog.Entry("policy-test","policy-test.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/policy-test.gguf",pd.length,ModelCatalog.GIB,0,sha(pd),"Apache-2.0","Q4_K_M");
+   ModelCatalog.addCustomEntry(polE);
+   AtomicBoolean allowed=new AtomicBoolean(true);AtomicReference<String> rangeSeen=new AtomicReference<>();
+   CountDownLatch halfway=new CountDownLatch(1);
+   ModelDownloads pol=new ModelDownloads(models,allowed::get,u->new Fake(u,200,pd,null){
+    @Override public int getResponseCode(){String rg=getRequestProperty("Range");rangeSeen.set(rg);if(rg!=null)return 206;return 200;}
+    @Override public long getContentLengthLong(){String rg=getRequestProperty("Range");return rg==null?pd.length:pd.length-Long.parseLong(rg.substring(6,rg.length()-1));}
+    @Override public String getHeaderField(String n){String rg=getRequestProperty("Range");if(n.equals("Content-Range")&&rg!=null){long off=Long.parseLong(rg.substring(6,rg.length()-1));return "bytes "+off+"-"+(pd.length-1)+"/"+pd.length;}return null;}
+    @Override public InputStream getInputStream(){String rg=getRequestProperty("Range");int start=rg==null?0:Integer.parseInt(rg.substring(6,rg.length()-1));return new InputStream(){int at=start;
+     public int read(){throw new UnsupportedOperationException();}
+     public int read(byte[] b,int o,int l){if(at>=pd.length)return -1;if(at>=100_000&&rg==null){halfway.countDown();try{Thread.sleep(20);}catch(InterruptedException ex){return -1;}}int n=Math.min(Math.min(l,10_000),pd.length-at);System.arraycopy(pd,at,b,o,n);at+=n;return n;}};}});
+   pol.start(polE);
+   check(halfway.await(5,TimeUnit.SECONDS),"transfer under way");
+   allowed.set(false);           // e.g. Wi-Fi lost, cellular not permitted
+   pol.networkChanged();idle(pol);
+   ModelDownloads.Snapshot ps=pol.snapshot(polE);
+   check(ps.state==ModelDownloads.State.PAUSED&&ps.error.isEmpty(),"policy violation pauses, not fails: "+ps.state+" "+ps.error);
+   check(ps.note.equals(ModelDownloads.WAITING_NOTE)&&pol.waitingForNetwork(polE),"waiting-for-network note shown");
+   check(pol.transfers().get(ModelDownloads.opId(polE)).state==TransferRepository.State.PAUSED,"ledger PAUSED");
+   check(!pol.networkChanged(),"no resume while still disallowed");
+   allowed.set(true);
+   pol.resumeGate=x->false;   // e.g. now on metered data without confirmation
+   check(!pol.networkChanged()&&pol.waitingForNetwork(polE),"03.13 automatic resume blocked by gate");
+   pol.resumeGate=x->true;
+   check(pol.networkChanged(),"resumes automatically on allowed network");
+   idle(pol);
+   check(rangeSeen.get()!=null&&rangeSeen.get().startsWith("bytes="),"resume continued from partial: "+rangeSeen.get());
+   check(pol.snapshot(polE).state==ModelDownloads.State.INSTALLED,"policy-paused download completes verified: "+pol.snapshot(polE).error);
+   // user pause while waiting cancels the automatic resume
+   new ModelVault(models).remove(polE);Files.write(new File(models,polE.file+".download.part").toPath(),Arrays.copyOf(pd,50_000));
+   allowed.set(false);
+   fails(()->pol.start(polE),"start refused on disallowed network");
+   check(pol.remaining(polE)==pd.length-50_000,"remaining bytes for data-usage confirmation");
+   // user pause of a policy-paused transfer cancels the automatic resume
+   new File(models,polE.file+".download.part").delete();pol.cancel(polE);allowed.set(true);
+   pol.start(polE);long until2=System.currentTimeMillis()+5000;while(pol.snapshot(polE).bytes<120_000&&System.currentTimeMillis()<until2)Thread.sleep(10);
+   allowed.set(false);pol.networkChanged();idle(pol);
+   check(pol.waitingForNetwork(polE),"second policy pause waiting");
+   pol.pause(polE);
+   check(!pol.waitingForNetwork(polE)&&pol.snapshot(polE).note.isEmpty(),"user pause clears waiting state");
+   allowed.set(true);
+   check(!pol.networkChanged()&&!pol.busy()&&pol.snapshot(polE).state==ModelDownloads.State.PAUSED,"no automatic resume after user pause");
+   pol.cancel(polE);
+
    // ---- 03.18 process death: stale active states recovered once per process
    File other=dir.resolve("other").toFile();other.mkdirs();
    TransferRepository raw=new TransferRepository(new File(other,".transfers"));

@@ -37,17 +37,38 @@ final class ModelDownloads {
  private void known(ModelCatalog.Entry e)throws IOException{if(!ModelCatalog.entries().contains(e))throw new IOException("Unknown model");}
  synchronized boolean active(ModelCatalog.Entry e){return active==e;}
  synchronized boolean busy(){return active!=null;}
- synchronized Snapshot snapshot(ModelCatalog.Entry e){long n=partial(e).length();if(active==e){long r=rate;long eta=r>0&&total>0?new TransferAdvanced.Metrics(r,1000).etaSeconds(Math.max(0,total-n)):-1;return new Snapshot(phase,n,total,"",r,eta,note);}if(dest(e).isFile())return new Snapshot(State.INSTALLED,dest(e).length(),dest(e).length(),"");String error=errors.get(e.id);if(error==null){TransferRepository.Operation op=transfers.get(opId(e));if(op!=null&&op.state==TransferRepository.State.FAILED)error=op.lastErrorMessage.isEmpty()?"Transfer failed":op.lastErrorMessage;}return new Snapshot(error!=null?State.FAILED:n>0?State.PAUSED:State.READY,n,e.bytes,error==null?"":error);}
- synchronized void start(ModelCatalog.Entry e)throws IOException{known(e);if(!remote(e))throw new IOException("Local-only model: import the GGUF file instead of downloading");if(ModelCatalog.researchOnly(e))throw new IOException("Research-only model: review licence and use external source");if(active!=null)throw new IOException("Another model transfer is active");if(dest(e).isFile())throw new IOException("Model already installed");if(new ModelVault(root).importing(e))throw new IOException("This model is being imported; wait for the import to finish");if(!network.getAsBoolean())throw new IOException("Connect to an allowed network first (check download policy)");long reserve=e.bytes>0?Math.max(0,e.bytes-partial(e).length()):1024L*1024*1024;if(root.getUsableSpace()<reserve+512L*1024*1024)throw new IOException("Insufficient internal storage");TransferRepository.Operation op=ensureOp(e,TransferRepository.State.READY);if(op.state!=TransferRepository.State.DOWNLOADING)transfers.start(op.id);transfers.reconcile(op.id,partial(e).length());active=e;phase=State.DOWNLOADING;pause=false;cancel=false;total=e.bytes;errors.remove(e.id);ledgerAt=0;new Thread(()->run(e),"vision-model-download").start();}
- synchronized void pause(ModelCatalog.Entry e){if(active==e&&phase==State.DOWNLOADING){pause=true;phase=State.PAUSING;ledger(()->transfers.pause(opId(e)));}}
- synchronized void cancel(ModelCatalog.Entry e)throws IOException{known(e);if(active==e){cancel=true;phase=State.CANCELING;}else{Files.deleteIfExists(partial(e).toPath());errors.remove(e.id);TransferRepository.Operation op=transfers.get(opId(e));if(op!=null&&op.state!=TransferRepository.State.READY&&op.state!=TransferRepository.State.INSTALLED)ledger(()->transfers.cancel(op.id));}}
+ synchronized Snapshot snapshot(ModelCatalog.Entry e){long n=partial(e).length();if(active==e){long r=rate;long eta=r>0&&total>0?new TransferAdvanced.Metrics(r,1000).etaSeconds(Math.max(0,total-n)):-1;return new Snapshot(phase,n,total,"",r,eta,note);}if(dest(e).isFile())return new Snapshot(State.INSTALLED,dest(e).length(),dest(e).length(),"");String error=errors.get(e.id);if(error==null){TransferRepository.Operation op=transfers.get(opId(e));if(op!=null&&op.state==TransferRepository.State.FAILED)error=op.lastErrorMessage.isEmpty()?"Transfer failed":op.lastErrorMessage;}return new Snapshot(error!=null?State.FAILED:n>0?State.PAUSED:State.READY,n,e.bytes,error==null?"":error,-1,-1,pausedNotes.getOrDefault(e.id,""));}
+ synchronized void start(ModelCatalog.Entry e)throws IOException{known(e);if(!remote(e))throw new IOException("Local-only model: import the GGUF file instead of downloading");if(ModelCatalog.researchOnly(e))throw new IOException("Research-only model: review licence and use external source");if(active!=null)throw new IOException("Another model transfer is active");if(dest(e).isFile())throw new IOException("Model already installed");if(new ModelVault(root).importing(e))throw new IOException("This model is being imported; wait for the import to finish");if(!network.getAsBoolean())throw new IOException("Connect to an allowed network first (check download policy)");long reserve=e.bytes>0?Math.max(0,e.bytes-partial(e).length()):1024L*1024*1024;if(root.getUsableSpace()<reserve+512L*1024*1024)throw new IOException("Insufficient internal storage");TransferRepository.Operation op=ensureOp(e,TransferRepository.State.READY);if(op.state!=TransferRepository.State.DOWNLOADING)transfers.start(op.id);transfers.reconcile(op.id,partial(e).length());active=e;phase=State.DOWNLOADING;pause=false;cancel=false;total=e.bytes;errors.remove(e.id);pausedNotes.remove(e.id);if(waitingForNetwork==e)waitingForNetwork=null;ledgerAt=0;new Thread(()->run(e),"vision-model-download").start();}
+ synchronized void pause(ModelCatalog.Entry e){if(waitingForNetwork==e&&active!=e){waitingForNetwork=null;pausedNotes.remove(e.id);return;}if(active==e&&phase==State.DOWNLOADING){waitingForNetwork=null;pausedNotes.remove(e.id);pause=true;phase=State.PAUSING;ledger(()->transfers.pause(opId(e)));}}
+ synchronized void cancel(ModelCatalog.Entry e)throws IOException{known(e);if(waitingForNetwork==e)waitingForNetwork=null;pausedNotes.remove(e.id);if(active==e){cancel=true;phase=State.CANCELING;}else{Files.deleteIfExists(partial(e).toPath());errors.remove(e.id);TransferRepository.Operation op=transfers.get(opId(e));if(op!=null&&op.state!=TransferRepository.State.READY&&op.state!=TransferRepository.State.INSTALLED)ledger(()->transfers.cancel(op.id));}}
  static boolean trusted(URL u){String h=u.getHost().toLowerCase(Locale.ROOT);return "https".equals(u.getProtocol())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&(h.equals("huggingface.co")||h.endsWith(".huggingface.co")||h.equals("hf.co")||h.endsWith(".hf.co"));}
- private HttpURLConnection connect(URL u,long offset,String validator)throws IOException{for(int i=0;i<8;i++){if(!trusted(u))throw new IOException("Untrusted download host");if(pause||cancel||!network.getAsBoolean())throw new IOException("Transfer stopped or allowed network unavailable");HttpURLConnection c=opener.open(u);connection=c;c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(15000);c.setRequestProperty("Accept-Encoding","identity");if(offset>0){c.setRequestProperty("Range","bytes="+offset+"-");if(validator!=null&&!validator.isEmpty())c.setRequestProperty("If-Range",validator);}int code=c.getResponseCode();if(code==301||code==302||code==303||code==307||code==308){String loc=c.getHeaderField("Location");c.disconnect();if(loc==null)throw new IOException("Missing redirect location");u=new URL(u,loc);continue;}return c;}throw new IOException("Too many redirects");}
+ private HttpURLConnection connect(URL u,long offset,String validator)throws IOException{for(int i=0;i<8;i++){if(!trusted(u))throw new IOException("Untrusted download host");if(pause||cancel)throw new IOException("Transfer stopped");if(!network.getAsBoolean())throw new PolicyPause();HttpURLConnection c=opener.open(u);connection=c;c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(15000);c.setRequestProperty("Accept-Encoding","identity");if(offset>0){c.setRequestProperty("Range","bytes="+offset+"-");if(validator!=null&&!validator.isEmpty())c.setRequestProperty("If-Range",validator);}int code=c.getResponseCode();if(code==301||code==302||code==303||code==307||code==308){String loc=c.getHeaderField("Location");c.disconnect();if(loc==null)throw new IOException("Missing redirect location");u=new URL(u,loc);continue;}return c;}throw new IOException("Too many redirects");}
  static long rangeTotal(String value,long offset,long max)throws IOException{Matcher m=Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)").matcher(value==null?"":value);if(!m.matches())throw new IOException("Invalid Content-Range");try{long start=Long.parseLong(m.group(1)),end=Long.parseLong(m.group(2)),all=Long.parseLong(m.group(3));if(start!=offset||end<start||all<=end||all>max)throw new IOException("Unexpected resume range");return all;}catch(NumberFormatException ex){throw new IOException("Invalid range number",ex);}}
  /** 03.09: base/max backoff between automatic retries (tests shorten these). */
  static volatile long retryBaseMs=2000,retryMaxMs=30000;
  /** Thrown for HTTP status failures so retry classification sees the code. */
  /** The remote file changed under a resumable transfer; the partial was discarded and the transfer restarts from 0. */
+ /** 03.14: the active network no longer satisfies the download policy; the transfer pauses instead of failing. */
+ static final class PolicyPause extends IOException{PolicyPause(){super(TransferSupport.pauseReason(TransferSupport.NetworkChangeReason.POLICY_CHANGED));}}
+ /** Model paused automatically because of network policy; resumed by {@link #networkChanged()}. */
+ private ModelCatalog.Entry waitingForNetwork;
+ /** 03.13: decides whether an automatic resume may proceed (e.g. not on metered data without the user's confirmation). */
+ volatile java.util.function.Predicate<ModelCatalog.Entry> resumeGate=e->true;
+ private final Map<String,String> pausedNotes=new HashMap<>();
+ static final String WAITING_NOTE="Paused: waiting for Wi-Fi or an allowed network (resumes automatically)";
+ /** Bytes still to download for {@code e}, or -1 when the size is unknown. */
+ synchronized long remaining(ModelCatalog.Entry e){return e.bytes>0?Math.max(0,e.bytes-partial(e).length()):-1;}
+ synchronized boolean waitingForNetwork(ModelCatalog.Entry e){return waitingForNetwork==e;}
+ /**
+  * Called by the platform on every connectivity change. Pauses the active transfer when the policy is violated and
+  * resumes a policy-paused transfer once an allowed network is back. Returns true if it resumed a transfer.
+  */
+ synchronized boolean networkChanged(){
+  boolean ok=network.getAsBoolean();
+  if(active!=null&&!ok&&!pause&&!cancel){waitingForNetwork=active;pause=true;phase=State.PAUSING;pausedNotes.put(active.id,WAITING_NOTE);ledger(()->transfers.pause(opId(active)));HttpURLConnection c=connection;if(c!=null)c.disconnect();return false;}
+  if(active==null&&ok&&waitingForNetwork!=null&&resumeGate.test(waitingForNetwork)){ModelCatalog.Entry e=waitingForNetwork;waitingForNetwork=null;try{start(e);return true;}catch(IOException ex){errors.put(e.id,ex.getMessage());pausedNotes.remove(e.id);}}
+  return false;
+ }
  static final class RemoteChanged extends IOException{RemoteChanged(){super("Remote file changed; restarting download from the beginning");}}
  /** Strong ETag usable as an If-Range validator; weak or absent validators return "". */
  static String strongEtag(String v){if(v==null)return "";v=v.trim();if(v.startsWith("W/")||v.length()<2||v.length()>256||!v.startsWith("\"")||!v.endsWith("\"")||!v.matches("[\\x21-\\x7e]+"))return "";return v;}
@@ -78,9 +99,13 @@ final class ModelDownloads {
      note=changed.getMessage();continue;
     }catch(IOException ex){
      if(pause||cancel)return;
+     if(ex instanceof PolicyPause||!network.getAsBoolean()){
+      synchronized(this){if(!cancel){waitingForNetwork=e;pause=true;phase=State.PAUSING;pausedNotes.put(e.id,WAITING_NOTE);ledger(()->transfers.pause(opId(e)));}}
+      return;
+     }
      int code=ex instanceof HttpStatus?((HttpStatus)ex).code:0;
      failures++;
-     if(!network.getAsBoolean()||!TransferAdvanced.Retry.retryable(code,ex.getMessage())||failures>=TransferAdvanced.Retry.maxAttempts())throw ex;
+     if(!TransferAdvanced.Retry.retryable(code,ex.getMessage())||failures>=TransferAdvanced.Retry.maxAttempts())throw ex;
      long wait=TransferAdvanced.Retry.backoffMs(failures,retryBaseMs,retryMaxMs);
      note="Connection problem; retrying in "+Math.max(1,wait/1000)+" s (attempt "+(failures+1)+"/"+TransferAdvanced.Retry.maxAttempts()+")";
      sleepUnlessStopped(wait);note="";
@@ -128,7 +153,7 @@ final class ModelDownloads {
     out.setLength(offset);out.seek(offset);byte[] b=new byte[128*1024];long limit=offset+chunkBytes;
     long windowAt=System.currentTimeMillis(),windowBytes=pos;
     while(!pause&&!cancel){
-     if(!network.getAsBoolean())throw new IOException("Allowed network disconnected; retry to resume");
+     if(!network.getAsBoolean())throw new PolicyPause();
      int n=in.read(b);if(n<0)break;
      if(pos+n>limit)throw new IOException("Download exceeds declared length");
      out.write(b,0,n);pos+=n;

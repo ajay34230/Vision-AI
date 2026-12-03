@@ -8,8 +8,8 @@ Phase 03 — complete download manager. Already present in ModelDownloads: pause
 ledger. Next micro-phases in order:
 (03.09 retry and 03.15–03.17 speed/ETA/states are DONE.)
 (03.07 ETag/If-Range DONE; `TransferSupport.Identity` superseded → delete with the remaining unused helpers.)
-4. 03.13 data-usage confirmation before large cellular downloads (`TransferSupport.requiresDataConfirmation`).
-5. 03.14 pause (not fail) when the network violates policy; 03.01 queue; 03.19–03.21 foreground service + notifications.
+(03.13/03.14 DONE.)
+5. 03.01 queue; 03.19–03.21 foreground service + notification channel with pause/cancel actions; 03.22 tests.
 Delete any helper that is still unused after its phase.
 
 ## Carried follow-ups

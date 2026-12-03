@@ -293,3 +293,13 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - CONNECTED+TESTED: strong ETag from 200/206 persisted in the operation (`TransferRepository.updateIdentity`); resumes send
   `If-Range`; a 200 on resume rewrites from byte 0; a 206 carrying a different ETag is never spliced — partial discarded,
   restart from 0 (max 2 restarts); weak ETags are ignored. TransferIntegrationTest 64 checks.
+
+## 2026-12-03 — Phase 03.11–03.14
+- 03.11/03.12 (existing, now via `TransferSupport.policyAllows`): Wi-Fi/Ethernet allowed; cellular only with the opt-in switch.
+- 03.13 CONNECTED: before starting/resuming on a metered network, a dialog shows the remaining download size
+  (`ModelDownloads.remaining`) and requires "Use mobile data"; automatic resumes on metered data are blocked by
+  `resumeGate` unless confirmed (JVM-tested gate; dialog device-unverified).
+- 03.14 CONNECTED+TESTED: policy violation (Wi-Fi lost, cellular not allowed, toggle switched off) pauses instead of
+  failing (`PolicyPause`, ledger PAUSED, note "waiting for Wi-Fi…"); a platform `NetworkCallback` and the policy switch
+  call `networkChanged()`, which resumes from the partial when allowed. User pause cancels automatic resume.
+- TransferIntegrationTest 81 checks; Android compile OK. Device verification of NetworkCallback pending (B2).
