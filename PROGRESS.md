@@ -512,3 +512,12 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - 09.10 checkpoints already exist (`ProjectHistory`: save named checkpoint of selected files, list, restore with an
   automatic backup); now per project.
 - EditorTabsTest 16; 39/39 suites; Android compile OK.
+
+## 2026-12-03 — 11.03 model discovery
+- `ProviderTransport.models`: GET `…/models` derived from the validated chat endpoint (same scheme/host/port; local-only
+  still requires 127.0.0.1), no redirects, no proxy for local servers, 1 MB cap, 30 s read timeout. A strict scanner
+  reads only top-level `data[].id` (nested ids ignored, ≤500 ids). Providers page: "Find models on this server" asks
+  first (names the URL and whether the API key is sent), then lets you pick an id for the Model field. Errors use
+  `StudioUi.chatError`.
+- ProviderModelsTest 15 — includes a real loopback HTTP server (list, bearer header only when a key is set, HTTP 401,
+  redirect not followed). 40/40 suites; Android compile OK. Not tested against a real online provider (no credentials).

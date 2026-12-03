@@ -18,4 +18,37 @@ public final class ProviderTransport {
   finally{c.disconnect();}
  }
  static void readEvents(InputStream input,Event event)throws IOException{try(Reader r=new BufferedReader(new InputStreamReader(input,StandardCharsets.UTF_8))){StringBuilder line=new StringBuilder(),data=new StringBuilder();int n,total=0;while((n=r.read())!=-1){if(++total>2000000)throw new IOException("Stream too large");if(n=='\r')continue;if(n!='\n'){if(line.length()>=200000)throw new IOException("SSE line too large");line.append((char)n);continue;}String s=line.toString();line.setLength(0);if(s.isEmpty()){if(data.length()>0){String d=data.toString();data.setLength(0);if(d.equals("[DONE]"))return;event.accept(d);}}else if(s.startsWith("data:")){String value=s.substring(5);if(value.startsWith(" "))value=value.substring(1);if(data.length()>0)data.append('\n');data.append(value);}}if(data.length()>0){String d=data.toString();data.setLength(0);if(!d.equals("[DONE]"))event.accept(d);}}}
+ /** 11.03: the server's /models URL derived from a validated chat endpoint (same scheme, host and port). */
+ static String modelsUrl(String chatEndpoint,boolean localOnly)throws IOException{URL u=ProviderEndpoint.validate(chatEndpoint,localOnly);String p=u.getPath();String tail="/chat/completions";if(!p.endsWith(tail))throw new IOException("Model discovery needs an endpoint ending in /chat/completions");return new URL(u.getProtocol(),u.getHost(),u.getPort(),p.substring(0,p.length()-tail.length())+"/models").toString();}
+ /** 11.03: GET /models (OpenAI-compatible). No redirects; no proxy for local servers; 1 MB cap; ids only. */
+ public static java.util.List<String> models(String chatEndpoint,String key,boolean localOnly)throws IOException{
+  return fetchModels(new URL(modelsUrl(chatEndpoint,localOnly)),key,localOnly);
+ }
+ static java.util.List<String> fetchModels(URL url,String key,boolean localOnly)throws IOException{
+  HttpURLConnection c=(HttpURLConnection)(localOnly?url.openConnection(Proxy.NO_PROXY):url.openConnection());
+  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestMethod("GET");c.setRequestProperty("Accept","application/json");if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
+   int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("Provider returned HTTP "+code);
+   ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>1000000)throw new IOException("Response too large");out.write(buf,0,n);}}
+   return parseModelIds(out.toString("UTF-8"));
+  }finally{c.disconnect();}
+ }
+ /** Reads only {"data":[{"id":"..."}]}: ids of the objects directly inside the top-level "data" array (nested ids ignored). */
+ static java.util.List<String> parseModelIds(String json)throws IOException{
+  java.util.List<String> ids=new java.util.ArrayList<>();java.util.ArrayDeque<String> stack=new java.util.ArrayDeque<>();String lastKey=null;boolean expectValue=false;int i=0,n=json.length();
+  while(i<n){char ch=json.charAt(i);
+   if(ch=='"'){StringBuilder b=new StringBuilder();i++;while(i<n&&json.charAt(i)!='"'){char x=json.charAt(i);if(x=='\\'&&i+1<n){char e=json.charAt(++i);switch(e){case 'n':b.append('\n');break;case 't':b.append('\t');break;case 'u':if(i+4<n){b.append((char)Integer.parseInt(json.substring(i+1,i+5),16));i+=4;}break;default:b.append(e);}}else b.append(x);i++;}
+    if(i>=n)throw new IOException("Invalid model list");i++;String str=b.toString();
+    if(expectValue){if("id".equals(lastKey)&&stack.size()==3&&"{".equals(stack.peekFirst())&&isDataItem(stack)&&!str.isEmpty()&&str.length()<=200&&ids.size()<500)ids.add(str);expectValue=false;}
+    else{int k=i;while(k<n&&Character.isWhitespace(json.charAt(k)))k++;if(k<n&&json.charAt(k)==':'){lastKey=str;expectValue=true;i=k+1;}}
+    continue;}
+   if(ch=='{'||ch=='['){stack.push((ch=='{'?"{":"[")+(expectValue&&lastKey!=null?lastKey:""));expectValue=false;if(stack.size()>64)throw new IOException("Invalid model list");}
+   else if(ch=='}'||ch==']'){if(stack.isEmpty())throw new IOException("Invalid model list");stack.pop();expectValue=false;}
+   else if(ch==',')expectValue=false;
+   else if(!Character.isWhitespace(ch)&&expectValue){while(i<n&&",}] \n\r\t".indexOf(json.charAt(i))<0)i++;expectValue=false;continue;}
+   i++;}
+  if(!stack.isEmpty())throw new IOException("Invalid model list");
+  if(ids.isEmpty())throw new IOException("The server listed no models");
+  return ids;
+ }
+ private static boolean isDataItem(java.util.ArrayDeque<String> stack){java.util.Iterator<String> it=stack.iterator();it.next();String arr=it.next(),root=it.next();return arr.equals("[data")&&root.equals("{");}
 }
