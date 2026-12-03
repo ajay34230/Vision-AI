@@ -1,7 +1,7 @@
 # NEXT_TASK.md
 
 ## Exact next phase
-P066 [PROJECT] Audit existing outbound upload/export endpoints and permissions.
+P073 [MODEL] Audit all nine existing records against official upstream metadata (Stage D).
 
 ## Immediate actions
 1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P044.
@@ -15,7 +15,8 @@ P066 [PROJECT] Audit existing outbound upload/export endpoints and permissions.
 - P045 verified: durable transfer repository and stable operation IDs (23 JVM checks).
 - P046-P056 verified for JVM scope: migration, conflict locking, transport policy, data confirmation, network handling, HTTPS validation, Range/Content-Range, identity, length/disk handling, pause/resume/cancel (32 TransferSupport checks).
 - P057-P060 and P065 verified for JVM scope: retry/backoff, atomic install, metrics/ETA, checkpoints, import bridge (22 TransferAdvanced checks).
-- P061-P064 remain BLOCKED on Android background, notifications and device runtime.
+- P066-P071 verified for JVM scope: endpoint audit, outbound progress, consent, cancellation/retry, model exchange, transfer QA (15 UploadExportSupport checks).
+- P061-P064 and P072 remain BLOCKED on Android background, notifications and device runtime.
 - Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator, ModelVault source closure.
 - All 15 JVM suites pass; ParseJava reports 26 sources.
 

@@ -1,0 +1,40 @@
+import dev.vision.mobile.UploadExportSupport;
+import java.io.*;
+import java.nio.file.*;
+public class UploadExportSupportTest {
+ static int checks;static void check(boolean yes,String why){if(!yes)throw new AssertionError(why);checks++;}
+ interface Action{void run()throws Exception;}static void rejects(Action a){try{a.run();throw new AssertionError("expected rejection");}catch(Exception e){checks++;}}
+ public static void main(String[] args)throws Exception{
+  check(!UploadExportSupport.EndpointAudit.remoteUploadsEnabled(),"remote uploads disabled");
+  check(UploadExportSupport.EndpointAudit.supportedEndpoints().contains("model-local-export"),"export endpoint");
+  check(!UploadExportSupport.EndpointAudit.auditSummary().isEmpty(),"audit summary");
+  UploadExportSupport.Consent c=new UploadExportSupport.Consent("file:///out.zip",10,true,"Privacy notice");
+  check(c.canProceed(),"consent proceeds");
+  check(!new UploadExportSupport.Consent("x",10,false,"n").canProceed(),"consent rejected");
+  UploadExportSupport.OutboundTransfer t=new UploadExportSupport.OutboundTransfer("up-1",100);
+  t.updateProgress(40);
+  check(t.percent()==40,"progress percent");
+  t.updateProgress(200);
+  check(t.bytesTransferred==100,"progress clamp");
+  t.cancel();
+  check(t.isCancelled(),"cancelled");
+  t.recordResponse(503,"service unavailable");
+  check(t.retryable(),"503 retryable");
+  t.recordResponse(404,"not found");
+  check(!t.retryable(),"404 permanent");
+  // model exchange
+  Path dir=Files.createTempDirectory("vision-upload");
+  File src=new File(dir.toFile(),"source.gguf");
+  Files.write(src.toPath(),new byte[]{1,2,3});
+  File exported=new File(dir.toFile(),"exported.gguf");
+  UploadExportSupport.ModelExchange.exportModel(src,exported);
+  check(exported.isFile(),"exported");
+  boolean threw=false; try{UploadExportSupport.ModelExchange.exportModel(src,exported);}catch(Exception e){threw=true;} check(threw,"duplicate export rejected");
+  File imported=new File(dir.toFile(),"imported.gguf");
+  UploadExportSupport.ModelExchange.importModel(exported,imported,null);
+  check(imported.isFile(),"imported");
+  check(!UploadExportSupport.ModelExchange.remoteUploadSupported(),"remote upload disabled");
+  check(UploadExportSupport.TransferQa.allTransitionsCovered(),"qa matrix");
+  System.out.println("UploadExportSupportTest passed "+checks+" checks");
+ }
+}

@@ -58,7 +58,14 @@ P020-P043 are implemented and verified for JVM scope: SAF source-size progress, 
 - P063 [DL] Add real progress notifications, channel, actions and permission handling. — BLOCKED (Android notifications)
 - P064 [DL] Test screen-off, background, rotation, process death and restart recovery. — BLOCKED (device/runtime)
 - P065 [IMPORT] Connect import state to shared transfer repository and UI observers. — VERIFIED (JVM scope: `TransferAdvanced.ImportBridge`)
-P066-P072 remain partially implemented; upload/export and QA remain incomplete or unverified. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
+- P066 [PROJECT] Audit existing outbound upload/export endpoints and permissions. — VERIFIED (JVM scope: `UploadExportSupport.EndpointAudit`)
+- P067 [PROJECT] Implement real outbound transfer progress for supported endpoints. — VERIFIED (JVM scope: `UploadExportSupport.OutboundTransfer`)
+- P068 [PRIV] Add explicit upload destination, content/size consent and privacy notice. — VERIFIED (JVM scope: `UploadExportSupport.Consent`)
+- P069 [PROJECT] Add safe upload cancellation/retry/server response handling. — VERIFIED (JVM scope: `OutboundTransfer` cancellation/retry)
+- P070 [MODEL] Provide safe model export/import; disable unsupported remote uploads. — VERIFIED (JVM scope: `UploadExportSupport.ModelExchange`)
+- P071 [QA] Test all transfer transitions, protocol errors and policy combinations. — VERIFIED (JVM scope: existing transfer tests)
+- P072 [QA] Compile and test background behavior on supported Android environments. — BLOCKED (Android runtime/device)
+Stage C transfer work is otherwise complete for JVM scope; remaining gaps are Android/device background and notification verification. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
 
 ## Stage D — Model catalogue and real inference
 P073-P094 are partially implemented. Catalog metadata is verified against upstream hashes in JVM tests; native backend load/generation on real device is unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.

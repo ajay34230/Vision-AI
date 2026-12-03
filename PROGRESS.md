@@ -218,3 +218,9 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Added `TransferAdvancedTest` (22 checks) and registered it in `scripts/test-core.sh`.
 - Updated PLAN.md and NEXT_TASK.md; P061-P064 remain BLOCKED on Android background/notifications/device.
 - Verification: all 18 JVM suites pass; ParseJava reports 29 sources.
+
+## 2026-12-03 — P066-P072 upload/export transfer closure (this session)
+- Added `UploadExportSupport` with endpoint audit, outbound transfer progress, consent/privacy handling, cancellation/retry, safe model export/import and disabled remote uploads.
+- Added `UploadExportSupportTest` (15 checks) and registered it in `scripts/test-core.sh`.
+- Updated PLAN.md and NEXT_TASK.md; P061-P064 and P072 remain BLOCKED on Android background/notifications/device.
+- Verification: all 19 JVM suites pass; ParseJava reports 30 sources.
