@@ -136,7 +136,8 @@ public final class ModelVault {
     if(sourceSize>=0&&copied!=sourceSize)throw new IOException("Copied "+copied+" bytes but source reported "+sourceSize+" (truncated or changed source)");
     if(e.bytes>0&&copied!=e.bytes)throw new IOException("File is "+copied+" bytes; this model must be exactly "+e.bytes+" bytes");
     if(progress!=null)progress.verifying();
-    if(!e.sha256.equals(ModelCatalog.digestGguf(new FileInputStream(tmp),max)))throw new IOException("Model checksum mismatch");
+    if(!e.sha256.equals(ModelCatalog.digestGguf(cancellable(new FileInputStream(tmp),cancel),max)))throw new IOException("Model checksum mismatch");
+    if(cancel!=null&&cancel.cancelled())throw new InterruptedIOException("Import cancelled");
     commit(tmp,dest);
     return dest;
    }finally{
@@ -144,6 +145,15 @@ public final class ModelVault {
     ACTIVE.remove(dest.getPath());
    }
   }
+ }
+ /** 04.04: verification of a multi-GB file takes seconds, so it honours Cancel too. */
+ static InputStream cancellable(InputStream in,Cancel cancel){
+  if(cancel==null)return in;
+  return new FilterInputStream(in){
+   @Override public int read()throws IOException{check();return super.read();}
+   @Override public int read(byte[] b,int off,int len)throws IOException{check();return super.read(b,off,len);}
+   private void check()throws IOException{if(cancel.cancelled())throw new InterruptedIOException("Import cancelled");}
+  };
  }
  /** Catalogue sizes are exact (audited upstream, or the verified size of a custom import). */
  static long maxBytes(ModelCatalog.Entry e){return e.bytes>0?e.bytes:ModelCatalog.MAX_CUSTOM_BYTES;}

@@ -104,9 +104,53 @@ public final class ModelImport {
 
  private static boolean safeInstalled(ModelVault vault,ModelCatalog.Entry e){try{return vault.installed(e);}catch(IOException ex){return false;}}
 
- /** Human-readable progress line; indeterminate when the total is unknown. */
- public static String progressText(String id,long processed,long total){
-  if(total>0){int pct=(int)Math.min(100,processed*100L/total);return "Importing "+id+" • "+pct+"% ("+processed/1_000_000+" / "+total/1_000_000+" MB)";}
-  return "Importing "+id+" • "+processed/1_000_000+" MB copied (size unknown)";
+ /**
+  * 04.01–04.04: observable state of one import for the import screen. Thread-safe; the UI renders snapshots of it.
+  * Phases follow the real work: COPYING (bytes copied into private staging) → VERIFYING (size + SHA-256 of the staged
+  * copy) → INSTALLED, or FAILED / CANCELLED with the previous verified copy untouched.
+  */
+ public static final class Session{
+  public enum Phase{COPYING,VERIFYING,INSTALLED,FAILED,CANCELLED}
+  public final String modelId,expectedSha,sourceName;public final long expectedBytes,sourceSize;
+  private Phase phase=Phase.COPYING;private long processed,total=-1,started=-1,updated,installedBytes;private String error="";
+  public Session(ModelCatalog.Entry e,String sourceName,long sourceSize){modelId=e.id;expectedSha=e.sha256;expectedBytes=e.bytes;this.sourceName=sourceName==null||sourceName.isEmpty()?"selected file":sourceName;this.sourceSize=sourceSize;total=sourceSize>=0?sourceSize:(e.bytes>0?e.bytes:-1);}
+  public synchronized void progress(long done,long total,long nowMs){if(phase!=Phase.COPYING)return;if(started<0)started=nowMs;processed=done;this.total=total;updated=nowMs;}
+  public synchronized void verifying(){if(phase==Phase.COPYING)phase=Phase.VERIFYING;}
+  public synchronized void installed(long bytes){phase=Phase.INSTALLED;installedBytes=bytes;processed=bytes;total=bytes;}
+  public synchronized void failed(Throwable t){if(phase==Phase.INSTALLED)return;phase=t instanceof InterruptedIOException?Phase.CANCELLED:Phase.FAILED;error=t==null||t.getMessage()==null?"Import failed":t.getMessage();}
+  public synchronized Phase phase(){return phase;}
+  public synchronized boolean canCancel(){return phase==Phase.COPYING||phase==Phase.VERIFYING;}
+  public synchronized boolean canRetry(){return phase==Phase.FAILED||phase==Phase.CANCELLED;}
+  /** 0–100, or -1 while the size is unknown (indeterminate progress) or during verification. */
+  public synchronized int percent(){if(phase==Phase.INSTALLED)return 100;if(phase!=Phase.COPYING||total<=0)return -1;return (int)Math.min(100,processed*100/total);}
+  /** Measured bytes per second since the first progress update; 0 until measurable. */
+  public synchronized long rate(){long ms=updated-started;return started<0||ms<500?0:processed*1000/ms;}
+  public synchronized String headline(){
+   switch(phase){
+    case COPYING:return "Copying into private storage";
+    case VERIFYING:return "Verifying size and SHA-256";
+    case INSTALLED:return "Installed and verified";
+    case CANCELLED:return "Import cancelled";
+    default:return "Import failed";
+   }
+  }
+  public synchronized String detail(){
+   StringBuilder b=new StringBuilder();
+   b.append("Model: ").append(modelId).append('\n');
+   b.append("Source: ").append(sourceName).append(sourceSize>=0?" ("+mbText(sourceSize)+")":" (size not reported)").append('\n');
+   b.append("Expected: ").append(expectedBytes>0?mbText(expectedBytes):"any size up to the custom limit").append(" • SHA-256 ").append(shortSha(expectedSha)).append('\n');
+   switch(phase){
+    case COPYING:{long r=rate();b.append(total>0?mbText(processed)+" of "+mbText(total)+" ("+percent()+"%)":mbText(processed)+" copied");
+     if(r>0){b.append(" • ").append(mbText(r)).append("/s");if(total>processed)b.append(" • ~").append(Math.max(1,(total-processed)/r)).append(" s left");}break;}
+    case VERIFYING:b.append("All bytes copied; reading the private copy to check its SHA-256.");break;
+    case INSTALLED:b.append("Verified ").append(mbText(installedBytes)).append(" • SHA-256 ").append(shortSha(expectedSha)).append(" matches. Your original file was not changed.");break;
+    case CANCELLED:b.append("Nothing was installed. Any previously installed copy is unchanged.");break;
+    default:b.append(error).append("\nAny previously installed copy is unchanged.");
+   }
+   return b.toString();
+  }
+  static String shortSha(String sha){return sha==null||sha.length()<16?String.valueOf(sha):sha.substring(0,8)+"…"+sha.substring(sha.length()-8);}
+  static String mbText(long b){return b>=1_000_000_000?String.format(java.util.Locale.ROOT,"%.2f GB",b/1e9):String.format(java.util.Locale.ROOT,"%.1f MB",b/1e6);}
  }
+
 }

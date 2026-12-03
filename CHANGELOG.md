@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Importing a model opens an import screen with real progress, speed, checksum verification, Cancel and Retry.
 - Updated the on-device inference engine (llama.cpp b10000); Qwen3.5 0.8B and 2B can now be downloaded and run.
 - On-device replies stream as they are generated; a Stop button ends a reply without saving partial text; a loaded model can be unloaded to free memory.
 - Model Hub shows each model's estimated memory at your context size and uses the device's real (advertised) RAM; loading explains when memory is too low and what to change.

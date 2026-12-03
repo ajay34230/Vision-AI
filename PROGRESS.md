@@ -379,3 +379,13 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   corrected: earlier "VERIFIED (JVM scope)" entries described disconnected helpers, not app features.
 - Remaining helpers are all called from production code (Retry, Metrics, BackgroundPolicy, sha256, Policy,
   NetworkState, policyAllows, requiresDataConfirmation, pauseReason). 28/28 suites.
+
+## 2026-12-03 — 04.01–04.04 import screen
+- `ImportDialog` (new, separate from MainActivity) renders `ModelImport.Session`: source name/size from SAF, expected
+  size and SHA-256 (short form), real copy progress bar with measured speed and time left, a "Verifying size and
+  SHA-256" phase, and the verified result. Non-dismissable while working; Cancel works during copy and during SHA-256
+  verification (`ModelVault.cancellable`); Retry after failure/cancel (re-registers a withdrawn custom entry, maps a
+  lost SAF grant to "choose the file again"); Close when done.
+- Removed now-unused `ModelImport.progressText`. `ImportScreenTest` 23 checks (state machine, real import, cancel during
+  verification leaves no staging and keeps the previous copy byte-for-byte, retry). Android compile OK; on-screen
+  check blocked (no device/KVM, B2).

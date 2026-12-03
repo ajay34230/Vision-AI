@@ -106,8 +106,6 @@ public class ModelImportTest {
    seen.clear();
    fails(()->vault.install(big,new Big(5L*1024*1024),(p,tot)->seen.add(new long[]{p,tot}),5L*1024*1024,null),"checksum (known size)");
    check(seen.stream().allMatch(x->x[1]==5L*1024*1024),"known size uses source size as denominator");
-   check(ModelImport.progressText("m",50,-1).contains("size unknown"),"indeterminate text");
-   check(ModelImport.progressText("m",50_000_000,100_000_000).contains("50%"),"percentage text");
 
    // ---- 01.09 shared locking across vault instances
    CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);

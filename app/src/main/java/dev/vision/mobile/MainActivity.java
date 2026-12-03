@@ -225,18 +225,36 @@ public class MainActivity extends Activity {
  private void saveCustomModels(String serialized){getPreferences(MODE_PRIVATE).edit().putString("custom-models",serialized).apply();}
  /** Size reported by the Storage Access Framework, or -1 when the provider does not know it. */
  private long sourceSize(android.net.Uri uri){try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.SIZE},null,null,null)){if(c!=null&&c.moveToFirst()){int i=c.getColumnIndex(android.provider.OpenableColumns.SIZE);if(i>=0&&!c.isNull(i)){long n=c.getLong(i);return n>=0?n:-1;}}}catch(Exception ignored){}return -1;}
- private void verifyModel(ModelCatalog.Entry entry,android.net.Uri uri){if(busy||BatchAgent.running()||modelTransferActive(entry))return;busy=true;importCancelled=false;final boolean isPending=pendingCustom==entry;status.setText("Copying and verifying model bytes (SHA-256)…");new Thread(()->{
+ /** SAF display name, or null. */
+ private String sourceName(android.net.Uri uri){try(android.database.Cursor c=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))return c.getString(0);}catch(Exception ignored){}return null;}
+ /** 04.01–04.04: copy + verify with the import screen (progress, speed, verification, cancel, retry). */
+ private void verifyModel(ModelCatalog.Entry entry,android.net.Uri uri){if(busy||BatchAgent.running()||modelTransferActive(entry))return;busy=true;importCancelled=false;final boolean isPending=pendingCustom==entry;
+  ModelImport.Session session=new ModelImport.Session(entry,sourceName(uri),sourceSize(uri));
+  ImportDialog screen=new ImportDialog(this,this::paint,()->importCancelled=true,()->retryImport(entry,uri,isPending));
+  screen.show(session);status.setText("Importing "+entry.id+"…");
+  Runnable render=()->{if(!isFinishing()&&!isDestroyed()&&screen.showing())screen.render(session);};
+  new Thread(()->{
   try{
-   long size=sourceSize(uri);
-   ModelVault.Progress prog=(processed,total)->{String text=ModelImport.progressText(entry.id,processed,total);runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())status.setText(text);});};
-   ModelImport.Result result=ModelImport.run(vault(),entry,isPending,getContentResolver().openInputStream(uri),size,prog,()->importCancelled,this::saveCustomModels,downloader(this).transfers(),uri.toString());
+   ModelVault.Progress prog=new ModelVault.Progress(){
+    @Override public void update(long processed,long total){session.progress(processed,total,System.currentTimeMillis());runOnUiThread(render);}
+    @Override public void verifying(){session.verifying();runOnUiThread(render);}
+   };
+   InputStream in;try{in=getContentResolver().openInputStream(uri);}catch(SecurityException denied){throw new IOException("Vision can no longer read this file. Close and choose the file again.");}
+   ModelImport.Result result=ModelImport.run(vault(),entry,isPending,in,session.sourceSize,prog,()->importCancelled,this::saveCustomModels,downloader(this).transfers(),uri.toString());
    if(entry.id.equals(ModelClient.EMBEDDED.loaded()))ModelClient.EMBEDDED.unload(); // replaced weights: reload explicitly
-   runOnUiThread(()->{if(isPending)pendingCustom=null;busy=false;status.setText("Verified model installed ("+result.bytes/1000000+" MB). Select it in the library to load.");});
+   session.installed(result.bytes);
+   runOnUiThread(()->{if(isPending)pendingCustom=null;busy=false;render.run();status.setText("Verified model installed ("+result.bytes/1000000+" MB). Select it in the library to load.");});
   }catch(Exception e){
    // Existing verified weights are preserved by ModelImport/ModelVault; nothing is deleted here.
-   String msg=e instanceof java.io.InterruptedIOException?"Import cancelled; existing model unchanged":"Import failed: "+e.getMessage()+". Any previously installed copy is unchanged.";
-   runOnUiThread(()->{if(isPending)pendingCustom=null;busy=false;status.setText(msg);});
+   session.failed(e);
+   String msg=session.phase()==ModelImport.Session.Phase.CANCELLED?"Import cancelled; existing model unchanged":"Import failed: "+e.getMessage()+". Any previously installed copy is unchanged.";
+   runOnUiThread(()->{if(isPending)pendingCustom=null;busy=false;render.run();status.setText(msg);});
   }}).start();}
+ /** A failed custom import withdrew its pending registration; Retry registers it again before copying. */
+ private void retryImport(ModelCatalog.Entry entry,android.net.Uri uri,boolean wasPending){
+  if(wasPending&&ModelCatalog.find(entry.id)==null){try{ModelCatalog.addCustomEntry(entry);pendingCustom=entry;}catch(Exception ex){status.setText("Cannot retry: "+ex.getMessage());return;}}
+  verifyModel(entry,uri);
+ }
  /** 05.14: physical RAM (advertised on API 34+, otherwise totalMem rounded to the marketed size). */
  private static long physicalRam(ActivityManager.MemoryInfo m){return ModelCatalog.physicalRam(m.totalMem,Build.VERSION.SDK_INT>=34?m.advertisedMem:0);}
  /** 05.19: releases native weights, KV cache and context; refused while a reply is being generated. */
