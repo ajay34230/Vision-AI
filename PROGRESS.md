@@ -1,0 +1,118 @@
+# Phase 1–2 prototype
+- Native Java Android project scaffold created (API 26+, compile/target 35 provisional).
+- Android document picker imports upstream ECC ZIP; Markdown resources only, no scripts executed.
+- Selected resources form bounded copyable prompt context. No AI model connected yet.
+- Pure Java importer tests passed on synthetic ZIP. Android build and device testing blocked: SDK and Gradle unavailable; direct GitHub clone blocked by DNS. Actual ECC archive not bundled or tested. No upstream code copied.
+- Next: obtain actual ECC archive and license, verify real resource structure, improve import UX, connect inference, implement secure workspace/tool permissions, preview, builds, GitHub, opt-in monetization, release testing.
+
+# Phase 3 / workspace foundation — v0.2.0
+- Added opt-in HTTPS OpenAI-compatible chat completion client, session-only key and bounded response; not provider-tested.
+- Added private workspace text-file open/save/list and manual AI response transfer to editor. No automatic execution or editing.
+- Added GitHub Actions debug APK workflow; not executed. Direct GitHub access still fails DNS and no Android SDK/Gradle available locally.
+- Pure Java importer and workspace tests passed. Android UI, networking and build remain unverified.
+- Actual ECC archive still unavailable; no upstream files bundled. Next: real archive validation, agent tool loop with approvals, offline inference, model catalogue, preview, builds and monetization.
+
+## v0.3.0 — Guided agent engine
+- Added bounded planning and one-file proposals, keyword-ranked skill selection, explicit approval, backups and persistent edit journal.
+- Model output is not executed; provider calls require consent. No autonomous multi-file loop, compiler or offline inference yet.
+- JVM tests cover mock provider, path restrictions, proposal parsing, backups and journal. Android SDK unavailable; APK and live provider not tested.
+
+## v0.4.0 — Bounded multi-file agent
+- Added batch task planning and sequential generation for up to 12 explicitly approved relative paths. Prior completed source excerpts are limited to 12,000 characters. No model-generated paths or executable commands are accepted.
+- Added persistent task, plan, provider identity, file queue and next-index checkpoint. Original files and proposed contents are preserved in private `.vision/batches/` storage. Hash checks detect conflicting edits and make the write/checkpoint crash window recoverable. Progress report is `.vision/BATCH_PROGRESS.md`.
+- One retry for malformed file-block syntax; provider failures stop rather than repeatedly charging the user. Pause takes effect between requests or before applying staged writes; resume requires matching endpoint/model and user confirmation. Discard removes checkpoint, not completed changes.
+- Added 39 mock-provider batch assertions, including malformed reply, paused/staged resume, conflict detection, interrupted write recovery and scope restrictions. All prior JVM suites pass. Added reproducible test script and CI core tests.
+- Limitations: no automatic compilation or execution of generated projects; user supplies file paths/order; no whole-batch transaction or rollback UI; no actual ECC resources bundled; no live AI, Android runtime or APK build verification. Offline model engine and catalogue are next. Do not present this as a production-ready Android agent.
+
+## v0.5.0 — offline connection and curated model library
+- Implemented: ProviderEndpoint local-only validation, proxy-free loopback HTTP transport, no redirect/cloud fallback; all guided/batch/chat calls use chosen mode.
+- Implemented: Android network security config for loopback only; model library with two official Apache-2.0 Qwen GGUF entries and published SHA-256; streamed checksum verification through SAF; hardware heuristics (physical RAM, free RAM, internal storage, ARM64); browser download links and explicit user approval; local test prompt with wall time.
+- Tests: all previous 62 core checks and 33 new offline checks passed (95 total); all Android Java sources parsed for syntax; manifest and network config XML parsed. No Android type-check/build or device execution.
+- Decisions: external on-device runtime first because SDK/NDK and native build dependencies are unavailable; no automatic native executable downloads; no research-licensed 3B Qwen entry; no claim that any model works on specific phones. Browser handles model file download, storage and deletion. No managed storage or integrated llama.cpp yet. No ECC archive bundled.
+- Next: actual native runtime integration, managed model storage, Android build and physical-device validation, then preview/build/debug tooling and release features.
+
+## v0.6.0 — native inference source integration
+- Added C++ JNI bridge with pinned llama.cpp b6500 API, CPU-only model loading, per-request context, chat template/tokenization, bounded generation, abort callback and UTF-8 transfer. No network in embedded provider route; existing loopback and HTTPS routes remain.
+- Added private ModelVault import/reverify/delete; transactionally installs only checksum-matching catalogue weights. Added local model load/unload, context/output/thread settings, cancellation and elapsed-time/output-token statistics. Fail closed on context overflow or incomplete generation.
+- Added Android NDK/CMake/ARM64 build wiring and exact commit fetch/license script; CI workflow updated. Network dependency and APK compilation remain unverified because GitHub clone fails DNS and SDK/NDK/Gradle are absent here.
+- Tests: 31 new JVM checks with fake inference backend and synthetic GGUF; 126 total across six suites (95 prior + 31). No native or Android runtime tests; no ECC archive or model weights bundled. Native dependency source must be fetched during build. No claim of production readiness.
+- Decisions: CPU-only and conservative generation limits for first native prototype; no direct executable downloads; preserve external-server route. Next: real CI build, Android smoke tests and secure preview/build/test pipeline before further monetization.
+
+## v0.7.0 — Project tools
+- Implemented bounded selected-file snapshots, resource MIME allowlist, virtual HTTPS routing, heuristic static web reference checks and Android project layout checks.
+- Added restricted WebView preview with opt-in JavaScript, local-only policy, no native JS bridge and bounded console diagnostics; Android behavior unverified.
+- Added user-approved ZIP export through Storage Access Framework and a guided repair prompt handoff to the existing agent. No automatic code execution or automatic APK build.
+- Excluded hidden files, agent state, common credentials and build directories from snapshots; selection still requires manual secret review.
+- All seven JVM test suites pass; 60 new checks (186 cumulative reported checks), 14 Java files parsed. See TESTS.txt. Native build, real model inference, device preview, SAF export and original ECC import remain unverified.
+- Next: actual Android CI build, instrumented preview tests, safe build backend for generated projects, end-to-end compilation and debugging, then UI redesign and monetization.
+
+## v0.8.0 — Android build handoff
+- Added AndroidBuildKit: validated Java/Kotlin starter creation under a separate workspace folder, no overwrite, staged creation, project-scoped selected file export. Template uses AGP 8.7.3, Kotlin 2.0.21 (optional), SDK 35, JDK 17 and Gradle 8.9. These are fixed prototype versions, not a current Play Store eligibility guarantee.
+- Added manual build-kit export through SAF, including a fixed GitHub Actions workflow to assemble debug APK and bundle release AAB. It uses hosted runners, read-only contents permission, no persisted checkout credentials, no Gradle action cache, no automatic dispatch, no signing secrets. This is a reviewed source handoff, not a secure sandbox for hostile Gradle scripts. User must review all code and dependencies and use an isolated repository without secrets. No automatic upload, build execution, artifact retrieval or release signing.
+- Added local build log triage with limited excerpts, heuristic credential redaction and guided AI repair via existing diagnostics task. Redaction is incomplete; review before sharing. No automatic build retry or agent execution.
+- Tests: 62 new JVM assertions; eight suites pass (248 cumulative reported checks). Fixed initial test failure for Hindi combining marks. Parsed all 15 Android Java files and XML resources. Android SDK/NDK/Gradle unavailable; generated templates and CI workflow not actually built. Original ECC archive remains unbundled; native AI/device UI unverified.
+- Next: get an actual APK build from reviewed CI, run on-device smoke tests, implement isolated build execution or artifact retrieval only with explicit authorization, then improve UI and monetization.
+
+## v0.9.0 — GitHub build monitoring and local history
+- Added read-only GitHub REST integration for repository details, first-page workflow runs, job status, artifact listing and bounded individual job log retrieval. Session-only separate token; explicit online consent; fixed API host; no API credential sent to signed download host. Logs triaged locally, not automatically sent to an AI. Redirect hosts restricted to HTTPS Azure blob or githubusercontent subdomains; other hosts require browser fallback. Live API and Android UI not verified.
+- Added browser handoff to reviewed repositories, manual Actions dispatch, workflow run and artifact pages. Browser login and read permissions required for downloads. No automatic repository creation, clone, push, dispatch, or in-app artifact transfer; no actual user repository modified. GitHub Actions usage limits/costs may apply.
+- Added private named ZIP checkpoints for explicitly selected files, listing and inspection, conflict-checked one-file UTF-8 restoration with pre-restore backup, and confirmed deletion. Bounded to 30 checkpoints and previous snapshot size limits. Not a Git implementation; no branches/merges/whole-project rollback. Backup/restore is not a multi-file transaction.
+- Hardened the main app's own CI to manual-only, contents read-only and no persisted checkout credential. Reviewed builds still execute code and require isolation from secrets. No Android SDK, NDK or Gradle in current environment, so actual APK/AAB build is blocked; original ECC archive still not bundled.
+- Tests: nine JVM suites pass; 66 new GitHub/history checks; 314 cumulative reported checks using prior count convention. 17 Android Java files parsed for syntax only; XML/YAML parsed. No real-network test, device test or APK compilation.
+- Next: obtain an actual reviewed CI build; premium UI/navigation redesign and animations; then consent-aware AdMob integration and opt-in generated-app monetization.
+
+## v0.10.0 — Native studio UI
+
+- [x] Reorganized existing functionality into eight native UI pages with responsive navigation.
+- [x] Persistent light/dark palette, button feedback and brief page fade (respects animator setting).
+- [x] Status header with batch progress and latest-result shortcut.
+- [x] Source file browser, monospace editor, unsaved-text warning and overwrite review.
+- [x] Searchable/paginated ECC skill library.
+- [x] 10 host JVM suites passed, including 39 new display-helper checks. Parsed 18 Android Java sources and XML/YAML.
+- [ ] Compile Android resources and Java against SDK; run UI/rotation/insets/keyboard/accessibility acceptance tests.
+- [ ] Native inference and actual APK/AAB builds; actual ECC import.
+- [ ] Ads, generated-app monetization and release preparation.
+
+Decision: use dependency-free platform widgets, keep model dialog and single latest-result pane instead of claiming a streaming chat interface. No external repo changed. Android SDK/NDK/Gradle not available locally; UI implementation is not device-verified. Next: consent-aware ad placement infrastructure, generated app monetization options, then actual build and device test.
+
+## v0.11.0 — Monetization foundation
+- Added opt-in demo banner source with consent gating and lifecycle cleanup; only Home, online, foreground, non-busy, non-local mode. No automatic request loop, maximum three explicit requests per activity, two-minute interval, 60-second display limit. No production ads.
+- Standard build excludes the ad SDK. Optional debug build uses separate package suffix, Google sample IDs, legacy GMA 25.5.0 and UMP 4.0.0; release disabled for this variant. Manual CI job compiles without native inference if run by the developer. No SDK, consent, merged manifest, or actual APK verified locally.
+- Added generated-app monetization guide with ad-free default and opt-in publisher-owned IDs; syntax and prefix checks are not publisher verification. No code injection, live ads or revenue sharing. Deferred billing, rewarded/native ad placement, automated app monetization and payouts until real build and policy review.
+- 11 JVM suites pass, 33 new checks (386 cumulative reported). Parsed 21 Java sources; no Android API type checking. Prior core source preserved. No external repo changed; no APK generated; ECC archive and actual model execution remain unverified.
+- Next priority: actual Android CI build and device smoke tests, then integrate reviewed production monetization and generated-app test templates only after validation.
+
+## v0.12.0 — First APK readiness / targeted audit
+- [x] Rechecked build environment: Java present, Gradle/Android SDK/NDK absent; SDK download host resolution failed.
+- [x] Fixed stale guided-edit approvals and rejected control-character paths.
+- [x] Bounded total ECC ZIP expansion including excluded resources; rejected unsafe paths and duplicate resource names; accepted root-level resources.
+- [x] Added strict online completion termination guard (finish_reason=stop).
+- [x] Separated core and ARM64 native debug build jobs, with signature/artifact verification; added local build preflight script and device acceptance checklist.
+- [x] 12 JVM suites pass, 23 new checks; 22 Android Java files syntax-parsed, five XML and two workflow YAML parsed; shell syntax verified.
+- [ ] Actual Gradle compilation: blocked (Gradle 8.9 and SDK absent). CI workflow not executed; no repo modified or APK generated.
+- [ ] Device tests, real ECC archive import, provider interoperability, actual native inference, actual ads and full release/dependency audit.
+Decision: prioritize the core build separately from native and ads to isolate build failures. Keep production monetization deferred. No native runtime or actual ECC archive bundled. This is not a release-ready product. Next milestone: execute CI on a developer-owned repository, resolve build errors and install the first debug APK.
+
+## v0.13.0 — Premium native UI (user priority before compilation)
+- [x] Midnight/mint design system and updated light theme; vector launcher mark.
+- [x] Gradient dashboard, draft composer, four quick-start prompt templates, live configuration/status card, six workspace tiles.
+- [x] Phone bottom navigation with More menu; tablet side rail; selected-route state, in-session scroll restoration, reduced-motion-aware transitions and touch feedback.
+- [x] Grouped cards across agent, files, models, build, GitHub, skills and results. Agent mirrors latest output without claiming streaming or persistent conversation history.
+- [x] Searchable source explorer, editor statistics and unsaved-state display, exit confirmation for unsaved editor contents.
+- [x] Redesigned model library dialog with hardware and compatibility cards; existing verify/download/load/delete logic retained.
+- [x] 12 JVM suites passed; 91 UI helper checks, 52 new; Java and XML syntax validated. Core agent and provider files unchanged.
+- [ ] Android build, device UI rendering, screen reader/large text, actual inference, actual ads, ECC integration and Play release still unverified.
+Decision: no new UI dependencies; preserve explicit network/file approvals, avoid adding live ads, preserve existing build flavors. Next milestone: actual core APK build, install, device UI smoke test and fix rendering/interaction issues.
+
+## v0.14.0 — Sequential premium UX and conversation upgrade
+1. Added bounded private single-conversation history (24 successful turns, atomic persistence, full turn viewer, deletion and persistent storage opt-out). Previous turns are included only with user opt-in and a bounded context budget. No credentials stored in history by the application; text itself may contain secrets.
+2. Added optional SSE HTTP streaming, throttled partial display, strict completion termination and no automatic retry/fallback. Embedded inference remains non-streaming. Agent file edits still use completed non-streaming responses and existing approvals.
+3. Added lightweight syntax highlighting, visible line-number gutter, bounded editor display; highlighting is heuristic and disabled on very large files. Expand/collapse project folder tree and search, with unsaved-edit confirmation before opening files.
+4. Added real batch progress timeline based on saved files, not fabricated compilation completion. Three-step first-run onboarding and replay in Settings.
+5. Added Settings workspace, session-only recent activity centre, persistent English/Hindi selection for navigation and common labels, and system splash resources for Android 12+. Remaining technical messages/dialogs are English; not a complete translation or system notification centre.
+6. Added Wi-Fi-only managed official model downloads, DownloadManager progress/status, persisted download IDs, explicit cancel/remove and checksum-verified private import. Download is not verification; user must import and load separately. No cloud AI fallback, no production ads added.
+7. All 13 JVM test suites pass including 40 new PremiumCore checks, plus existing UI navigation tests updated. Java/XML/YAML and shell syntax checked. Native UI, Android API type checking, real streaming, DownloadManager and device behavior not verified. Android tooling remains unavailable; no APK generated, ECC archive not bundled, no GitHub repo modified.
+Decision: preserve current lightweight Java UI and existing secure file-edit/build workflows. Prioritize actual Android CI compile and device acceptance testing before release.
+
+## v0.15.0 — 2026-12-03
+Implemented external agent directory (9 entries), model hardware estimates, four catalog records (3 managed / 1 research-only external), selection-triggered download prompt, Wi-Fi-bound resumable HTTP downloader, pause/resume/cancel/retry, partial-file persistence, SHA-256 verification and atomic private install. Prior model-import path preserved including migration from legacy download records. 14 JVM suites pass; new ModelDownloadsTest 46 checks. No APK produced. Real network/Android/device tests still outstanding. No third-party apps or model weights bundled; external app execution and iPad native port not implemented.

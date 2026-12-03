@@ -1,0 +1,18 @@
+PASS: import allowlist, path rejection, selected context, context budget
+PASS: save/read, listing, traversal, absolute path, backslash, symlink rejection
+PASS: 13 agent checks
+PASS: 39 batch checks
+OfflineCoreTest passed 33 checks
+EmbeddedCoreTest: 31 checks passed (mock backend, synthetic GGUF)
+ProjectToolsTest: 60 checks passed
+AndroidBuildKitTest: 62 checks passed
+GithubHistoryTest: 66 checks passed (no live network)
+StudioUiTest: 92 checks passed (display logic only, not Android UI)
+MonetizationTest: 34 checks passed (no SDK or live ads)
+ReleaseAuditTest: 23 checks passed
+PremiumCoreTest: 40 checks passed
+ModelDownloadsTest passed 46 checks
+Java syntax parsed: 26 Android source files (not Android type checking)
+Parsed 7 Android XML and 2 workflow YAML files (syntax only).
+Shell script syntax checks passed.
+Download tests use injected HTTP responses and synthetic partial files. No actual model weights downloaded. Android SDK/NDK/Gradle unavailable; no APK, Android API type checking, on-device inference, Wi-Fi transport or UI execution verified.

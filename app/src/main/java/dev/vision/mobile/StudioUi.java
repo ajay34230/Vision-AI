@@ -1,0 +1,45 @@
+package dev.vision.mobile;
+
+import java.util.*;
+import java.util.regex.*;
+
+/** Platform-independent display helpers; never interprets model output as commands. */
+final class StudioUi {
+ static final int PAGE_SIZE=60;
+ static final String[] PAGES={"Home","Agent","Files","Models","Build","GitHub","Skills","Results","Settings"};
+ static final String[] PHONE_PAGES={"Home","Agent","Files","Models"};
+ static final String[] MORE_PAGES={"Build","GitHub","Skills","Results","Settings"};
+ static String glyph(String page){switch(page){case "Home":return "⌂";case "Agent":return "✦";case "Files":return "≡";case "Models":return "◇";case "Build":return "▣";case "GitHub":return "↗";case "Skills":return "▤";case "Results":return "✓";case "Settings":return "⚙";default:return "·";}}
+ static String replyPreview(String text){if(text==null||text.isEmpty())return "No output yet. Send a task or run an agent action.";int limit=6000;if(text.length()<=limit)return text;if(Character.isHighSurrogate(text.charAt(limit-1)))limit--;return text.substring(0,limit)+"\n\n… Open full output in Results.";}
+ static String providerLabel(boolean local,String endpoint,String model){String mode=local?"Local only":"Online provider";return endpoint.trim().isEmpty()||model.trim().isEmpty()?mode+" • not configured":mode+" • "+model.trim()+" (connection unverified)";}
+ static String editorInfo(String text,boolean dirty){int lines=1;for(int i=0;i<text.length();i++)if(text.charAt(i)=='\n')lines++;return lines+(lines==1?" line":" lines")+"  ·  "+text.length()+" chars  ·  "+(dirty?"Unsaved changes":"No unsaved changes");}
+ static final class Palette {
+  final int bg,surface,field,ink,muted,accent,onAccent,border,accentText,heroStart,heroEnd;
+  Palette(boolean dark){
+   bg=dark?0xff0c111d:0xfff2f5fb; surface=dark?0xff151e2e:0xffffffff;
+   field=dark?0xff101827:0xfff7f9fc; ink=dark?0xfff0f4fb:0xff142037;
+   muted=dark?0xffa7b6ca:0xff4b5d74; accent=dark?0xff87d9cb:0xff176b62;
+   onAccent=dark?0xff102923:0xffffffff; border=dark?0xff35435b:0xffc4cfdf;
+   accentText=dark?0xff9ee8da:0xff176b62;heroStart=dark?0xff25314b:0xffe1eef9;heroEnd=dark?0xff152b32:0xffe1f2ee;
+  }
+ }
+ static boolean wide(int widthDp){return widthDp>=720;}
+ static List<String> filter(Collection<String> paths,String query){
+  String needle=query==null?"":query.trim().toLowerCase(Locale.ROOT);
+  List<String> result=new ArrayList<>(); for(String path:paths)if(path.toLowerCase(Locale.ROOT).contains(needle))result.add(path);
+  Collections.sort(result);return result;
+ }
+ static List<String> page(List<String> matches,int offset){
+  int start=Math.max(0,Math.min(offset,matches.size()));return new ArrayList<>(matches.subList(start,Math.min(start+PAGE_SIZE,matches.size())));
+ }
+ private static final Pattern FILE=Pattern.compile("^File (\\d{1,2}) / (\\d{1,2}): .+$");
+ private static final Pattern DONE=Pattern.compile("^Batch completed: (\\d{1,2}) files\\. Not compiled or tested\\.$");
+ static int[] progress(String message){
+  Matcher m=FILE.matcher(message);if(m.matches()){int current=Integer.parseInt(m.group(1)),total=Integer.parseInt(m.group(2));if(current>=1&&current<=total&&total<=12)return new int[]{current-1,total};}
+  m=DONE.matcher(message);if(m.matches()){int total=Integer.parseInt(m.group(1));if(total>=1&&total<=12)return new int[]{total,total};}
+  return null;
+ }
+ static double luminance(int color){double r=channel((color>>16)&255),g=channel((color>>8)&255),b=channel(color&255);return .2126*r+.7152*g+.0722*b;}
+ private static double channel(int value){double s=value/255.0;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);}
+ static double contrast(int a,int b){double x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+}
