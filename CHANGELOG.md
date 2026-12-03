@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Team mode: a planner, designer, coder, expert coder and reviewer can each use a different model (on-device or online). Vision picks the right coder for the task, and the reviewer sends faulty work back until it passes, with a step-by-step report.
 - Providers: "Find models on this server" lists the models a local server or provider offers and fills in the one you pick.
 - Editor tabs: open several files at once; each keeps its unsaved changes, cursor and undo history.
 - Project explorer: search inside files and jump to the line, create new files, rename or move files and folders, and delete them.

@@ -521,3 +521,25 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   `StudioUi.chatError`.
 - ProviderModelsTest 15 — includes a real loopback HTTP server (list, bearer header only when a key is set, HTTP 401,
   redirect not followed). 40/40 suites; Android compile OK. Not tested against a real online provider (no credentials).
+
+## 2026-12-03 — Owner request: multi-model team with auto switching (Phase 10)
+Owner asked (2026-12-03): smartest agent; role models (planning, design, coding, complex coding, inspection) chosen
+automatically or manually, inspector returns work to the coder until it is right; more skills; settings consolidated;
+background work with progress and animations; image generation/animation; >10 tok/s with heavier models.
+- DONE `ModelRouter` (Android-free): roles Planner, Designer, Coder, Expert coder, Reviewer, each with a built-in role
+  skill prompt; per-role route (on-device model or provider model id; keys never stored), default model fallback.
+  Auto: designer only for UI/design tasks; expert coder for hard/bug/long tasks; a failed review always goes to the
+  expert coder with the findings; up to 3 reviews. Strict verdict parsing (reasoning blocks and markdown tolerated,
+  verdict must be in the first lines); echoed prompt sections trimmed. Result report lists every step (role, model,
+  outcome, time) and says plainly when the reviewer did not pass the work.
+- Agent page: "Team mode" — auto coding-role switch, per-role model assignment (default / installed on-device model /
+  model id on the current provider), Run, Stop. Before running it names every destination. Local-only mode refuses an
+  online role instead of falling back. On-device roles switch models (unload → memory check → verified load).
+- Host evidence (tests/HostTeamTest.java, llama.cpp b10000, 4-core x86 host, not a phone): planner Qwen2.5-Coder-0.5B
+  36 tok/s, coder Qwen2.5-Coder-1.5B 15.5 tok/s, reviewer Qwen3.5-0.8B; plan → code → review PASS in 1 round, 3 model
+  loads; generated is_palindrome ran and passed its asserts. The first host run found two bugs (reviewer `<think>`
+  block misread as FIX; small model echoing the fix prompt) — both fixed and covered by ModelRouterTest (26).
+- 41/41 suites; Android compile OK.
+- Not done / honest limits: phone speed unmeasured (B2) — >10 tok/s for 3B+ models on phones is not guaranteed and
+  depends on the SoC; image generation and animation generation need a separate engine (e.g. stable-diffusion.cpp,
+  ~1–2 GB models) — owner decision pending; background agent work with notification progress not yet built.
