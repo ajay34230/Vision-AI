@@ -549,3 +549,10 @@ background work with progress and animations; image generation/animation; >10 to
   web, Python, clean code, debugging, security, performance, testing, code review), each tied to roles and keywords.
   Every team step gets role defaults plus task-matched skills within a budget (900 chars; 500 for on-device models).
   Reviewer skill says to PASS correct work rather than invent issues. Listed on the Skills page. ModelRouterTest 44.
+
+## 2026-12-03 — Settings consolidation (12.10)
+- All options now live on Settings, grouped: existing Appearance/language/downloads/data items, plus "AI and privacy"
+  (Local-only AI, Team auto role selection, On-device performance, Team models per role, Providers and API key),
+  "Chat" (include history, stream replies, save replies) and "Editor" (autosave). The same switch objects are moved,
+  so listeners and saved preferences are unchanged. Providers keeps the endpoint/model/key fields and a note
+  pointing to Settings. StudioUiTest 140; 41/41 suites; Android compile OK.

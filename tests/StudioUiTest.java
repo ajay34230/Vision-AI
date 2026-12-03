@@ -3,7 +3,7 @@ import java.util.*;
 public final class StudioUiTest {
  private static int count;
  private static void ok(boolean value,String label){if(!value)throw new AssertionError(label);count++;}
- public static void main(String[] args){
+ public static void main(String[] args)throws Exception{
   ok(!StudioUi.wide(360),"phone");ok(!StudioUi.wide(719),"threshold below");ok(StudioUi.wide(720),"tablet threshold");ok(StudioUi.wide(1024),"tablet");
   ok(new HashSet<>(Arrays.asList(StudioUi.PAGES)).size()==StudioUi.PAGES.length,"unique routes");
   List<String> entries=Arrays.asList("skills/Web.md","agents/java.md","rules/WEB.md","agents/other.md");
@@ -38,6 +38,9 @@ public final class StudioUiTest {
   ok(StudioUi.chatError(new java.net.UnknownHostException("api.x")).contains("No internet"),"offline");ok(StudioUi.chatError(new java.io.IOException("Load the selected local model first")).contains("tap Load"),"load first");
   ok(StudioUi.chatError(new java.io.IOException("Embedded model requires local-only mode")).contains("Local-only"),"local-only");ok(StudioUi.chatError(new java.io.IOException("weird")).equals("weird"),"unknown error unchanged");
   ok(StudioUi.chatError(new NullPointerException()).equals("NullPointerException"),"no message");
+  {String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),java.nio.charset.StandardCharsets.UTF_8);
+  ok(ui.contains("consolidateSettings();\n  for(Map.Entry<String,LinearLayout> e:pages.entrySet())")&&ui.contains("moveTo(localMode);moveTo(teamAuto);")&&ui.contains("moveTo(rememberChat);moveTo(streamChat);moveTo(saveChat);")&&ui.contains("moveTo(autosave);"),"options consolidated into Settings");
+  ok(!ui.contains("button(\"Embedded inference settings\""),"inference settings only in Settings");}
   System.out.println("StudioUiTest: "+count+" checks passed (display logic only, not Android UI)");
  }
 }
