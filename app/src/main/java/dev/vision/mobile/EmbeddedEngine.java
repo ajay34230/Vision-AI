@@ -5,9 +5,21 @@ public final class EmbeddedEngine {
  public static final String ENDPOINT="embedded://llama";
  public interface Backend {void load(String path)throws IOException;void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();}
  public static final class Result {public final String text;public final int tokens;public final long millis;public Result(String text,int tokens,long millis){this.text=text;this.tokens=tokens;this.millis=millis;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
- private final Backend backend;private String loaded;private boolean running,cancelled;private int context=4096,output=1024,threads=2;private Result last;
+ private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
- public synchronized void configure(int context,int output,int threads)throws IOException{idle();if(context<512||context>8192||output<32||output>2048||output>=context||threads<1||threads>8)throw new IOException("Invalid context, output or thread limit");this.context=context;this.output=output;this.threads=threads;}
+ /** 05.16: the single source of inference limits; vision_llama.cpp enforces the same numbers (InferenceLimitsTest). */
+ public static final int MIN_CONTEXT=512,MAX_CONTEXT=8192,MIN_OUTPUT=32,MAX_OUTPUT=2048,MIN_THREADS=1,MAX_THREADS=8;
+ public static final int DEFAULT_CONTEXT=4096,DEFAULT_OUTPUT=1024,DEFAULT_THREADS=2;
+ /** Null when valid, otherwise a user-readable reason. */
+ public static String invalidLimits(int context,int output,int threads){
+  if(context<MIN_CONTEXT||context>MAX_CONTEXT)return "Context must be "+MIN_CONTEXT+"–"+MAX_CONTEXT+" tokens";
+  if(output<MIN_OUTPUT||output>MAX_OUTPUT)return "Output must be "+MIN_OUTPUT+"–"+MAX_OUTPUT+" tokens";
+  if(output>=context)return "Output must be smaller than the context";
+  if(threads<MIN_THREADS||threads>MAX_THREADS)return "Threads must be "+MIN_THREADS+"–"+MAX_THREADS;
+  return null;
+ }
+ public synchronized int[] limits(){return new int[]{context,output,threads};}
+ public synchronized void configure(int context,int output,int threads)throws IOException{idle();String why=invalidLimits(context,output,threads);if(why!=null)throw new IOException(why);this.context=context;this.output=output;this.threads=threads;}
  private void idle()throws IOException{if(running)throw new IOException("Local generation in progress");}
  public synchronized void load(String id,File file)throws IOException{idle();if(!file.isFile())throw new IOException("Model file missing");ModelCompat.requireSupported(file);loaded=null;last=null;backend.unload();backend.load(file.getAbsolutePath());loaded=id;}
  public synchronized void unload()throws IOException{idle();backend.unload();loaded=null;last=null;}

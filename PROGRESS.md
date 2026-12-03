@@ -330,3 +330,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - 05.04/05.13: `ModelCompat` reads `general.architecture` (bounded GGUF parser) and refuses architectures the pinned
   llama.cpp b6500 cannot load; Qwen3.5 (`qwen35`) is labelled "NEEDS NEWER NATIVE RUNTIME", not downloadable, never
   recommended. `ModelCompatTest` (16 checks). 24/24 suites; Android compile OK.
+
+## 2026-12-03 — 05.16 unified inference limits, 12.17 (part) persisted
+- `EmbeddedEngine` constants are the single Java source of limits; `InferenceLimitsTest` parses vision_llama.cpp and
+  fails if native limits drift. Removed `ModelCatalogueAudit.validateInferenceSettings` (dead, contradictory limits and
+  a temperature the greedy sampler never used).
+- Settings dialog shows current values, offers Defaults, validates with the shared rules, and persists/restores the
+  limits across restarts. 25/25 suites; Android compile OK.

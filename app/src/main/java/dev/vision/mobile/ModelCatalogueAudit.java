@@ -25,14 +25,6 @@ public final class ModelCatalogueAudit {
   return totalRam >= e.minRam && availableRam >= availableNeed && storage >= storageNeed;
  }
 
- public static List<String> validateInferenceSettings(int contextSize, int threads, double temperature) {
-  List<String> errors = new ArrayList<>();
-  if (contextSize < 128 || contextSize > 32768) errors.add("context size out of range");
-  if (threads < 1 || threads > 16) errors.add("thread count out of range");
-  if (temperature < 0 || temperature > 2 || Double.isNaN(temperature) || Double.isInfinite(temperature)) errors.add("temperature out of range");
-  return errors;
- }
-
  public static String compatibilityStatus(ModelCatalog.Entry e) {
   if (e == null) return "unsupported";
   if (ModelCatalog.researchOnly(e)) return "research-only";
