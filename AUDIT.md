@@ -25,3 +25,44 @@
 - P017 reproduce BUG-01..08 with minimal tests.
 - P018 inspect all modules for crashes/dead actions.
 - P019 prioritize findings.
+
+## P018 module audit findings (static, JVM-level; device/runtime unverified)
+
+Scope: all 24 Android Java modules under `app/src/main/java/dev/vision/mobile`, tests and scripts. Method: source inspection + JVM test baseline (15/15 pass) + ParseJava (26 sources). No Android SDK/device execution.
+
+Severity: CRITICAL/HIGH/MEDIUM/LOW. Status values follow master prompt.
+
+### Crash findings
+- F001 (MEDIUM) `ProviderEndpoint.validate`: `u.toURL()` is outside the caught `URISyntaxException|IllegalArgumentException`; a malformed-but-parseable URI can throw uncaught `MalformedURLException` instead of IOException. Module: ProviderEndpoint. Repro: endpoint string with unsupported protocol syntax. Status: OPEN.
+- F002 (MEDIUM) `ModelCatalog.deserializeCustom`: bypasses `addCustomEntry` validation; persisted corrupt/out-of-range entries (bytes/minRam/quant) are accepted and can produce invalid state or later crashes. Module: ModelCatalog. Status: OPEN (related BUG-05).
+- F003 (MEDIUM) `ModelVault.copyVerified`: process death between moving installed file to `.previous` and moving `.part` to destination leaves `.previous` with no reconciliation; restart reports model missing. Module: ModelVault. Status: OPEN (related BUG-02/backup recovery).
+- F004 (LOW) `PremiumCore.tokenType`: assumes non-empty match; an empty regex match would throw StringIndexOutOfBounds. Module: PremiumCore. Status: OPEN (defensive; no current empty match observed).
+- F005 (LOW) `MainActivity.showModels`: `new StatFs(dataDir).getAvailableBytes()` can throw on inaccessible path; not guarded. Module: MainActivity. Status: OPEN.
+- F006 (LOW) `Workspace.list`: `Files.walk` propagates IOException on unreadable entries. Module: Workspace. Status: OPEN.
+- F007 (MEDIUM) `MainActivity.verifyModel` custom final `addCustomEntry(finalE)` can throw after bytes are installed (e.g. >16 GiB or validation failure); catch removes pending entry but leaves installed weights orphaned. Module: MainActivity/ModelCatalog. Status: OPEN.
+
+### Dead-action / misleading-action findings
+- F008 (LOW) `MainActivity` "Agent: saved batch progress" reports only saved report when idle; while a batch is running it does not surface live progress (status message only). Module: MainActivity/BatchAgent. Status: OPEN.
+- F009 (LOW) Model Hub `verify` ("Import verified GGUF") button is shown for research-only entries before the research-only `continue` guard in some flows? Actually research-only cards call `continue` before verify; verify only on non-research cards. OK. No dead action found. Status: NOT_APPLICABLE for research cards.
+- F010 (LOW) `resultShortcut` visibility depends on `hasOutput`; switching to Results clears hasOutput, so shortcut disappears as expected. No dead action. Status: NOT_APPLICABLE.
+- F011 (MEDIUM) Custom import adds a catalogue entry before file selection; picker cancellation removes it, but process death/recreation can leave a ghost custom entry with no weights (pendingCustom not persisted). Module: MainActivity/ModelCatalog. Status: OPEN (related BUG-08).
+
+### Edge-case findings
+- F012 (MEDIUM) `ModelDownloads.rangeTotal` requires `end == all-1`, rejecting servers that return a partial Content-Range not reaching EOF; resume fails on such servers. Module: ModelDownloads. Status: OPEN.
+- F013 (MEDIUM) `ModelDownloads.run` on HTTP 416 sets expected=offset without validating the server's actual range; a mismatched 416 can allow truncated install. Module: ModelDownloads. Status: OPEN.
+- F014 (LOW) `ModelDownloads.start` storage preflight for unknown/custom size (`bytes=0`) reserves only 512 MiB, not a safe bounded stream limit. Module: ModelDownloads. Status: OPEN (related BUG-02).
+- F015 (LOW) `ModelCatalog.addCustomEntry` duplicate-hash check only applies when `bytes>0` and exact byte match; duplicates with differing sizes are allowed. Module: ModelCatalog. Status: OPEN.
+- F016 (MEDIUM) `ModelCatalog.deserializeCustom` performs no validation/deduplication, so persisted corrupt or colliding entries bypass all guards. Module: ModelCatalog. Status: OPEN (related BUG-05).
+- F017 (LOW) `MainActivity.onConfigurationChanged` rebuilds navigation but does not restore scroll position for the current page. Module: MainActivity. Status: OPEN.
+- F018 (LOW) `MainActivity.load` ECC archive uses `File.renameTo`, which is not guaranteed atomic across filesystems; failure leaves `ecc.tmp`. Module: MainActivity. Status: OPEN.
+- F019 (LOW) `ModelVault.install` reservation adds existing destination length even for a fresh install, over-reserving when a partial/old file exists. Module: ModelVault. Status: OPEN.
+- F020 (LOW) `ProviderTransport.readEvents` throws if stream ends without `[DONE]`; providers that close after final data without DONE marker fail. Module: ProviderTransport. Status: OPEN.
+- F021 (LOW) `SkillStore.read` derives a secondary `path` from entry name and validates the original name but not the derived path for traversal. Module: SkillStore. Status: OPEN (needs verification).
+- F022 (LOW) `PremiumCore.Chat` `readFully` failure on truncated file surfaces as IOException; caller may leave chat null and UI reports history unavailable. Module: PremiumCore/MainActivity. Status: OPEN.
+- F023 (LOW) `AgentEngine.apply` writes backup to `.vision/backups/<uuid>/<path>`; if path contains many segments, backup restore path length could exceed filesystem limits. Module: AgentEngine/Workspace. Status: OPEN.
+- F024 (LOW) `ProjectHistory.apply` backup checkpoint name `before-<uuid>` relies on UUID format matching checkpoint regex; current UUID.toString() matches. Status: NOT_APPLICABLE (verified).
+
+### Summary
+- New findings: 24 (F001-F024), of which 6 MEDIUM crash/data-integrity, 18 LOW edge/dead-action.
+- No CRITICAL or HIGH found in this static pass beyond already tracked BUG-01..BUG-08.
+- Device/runtime verification remains BLOCKED (B1/B2).

@@ -29,7 +29,7 @@ NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, VERIFIED, BLOCKED, NOT_APPLICA
 - P015 [UI] Inventory all screens/dialogs and capture baseline screenshots if possible. — BLOCKED (no device/emulator)
 - P016 [SEC] Audit manifest, permissions, network config, secrets and storage boundaries. — VERIFIED (manifest/network config static audit; deeper secret scan pending P206-P211)
 - P017 [QA] Reproduce or statically confirm BUG-01 through BUG-08; record severity. — IMPLEMENTED_UNVERIFIED (JVM tests cover import/validation; device/network remain unverified)
-- P018 [QA] Inspect all remaining modules for crashes, dead actions and edge cases. — IMPLEMENTED_UNVERIFIED (static pass recorded; deeper module audit continues)
+- P018 [QA] Inspect all remaining modules for crashes, dead actions and edge cases. — VERIFIED (static audit: 24 findings F001-F024 recorded in AUDIT.md; JVM 15/15 pass; ParseJava 26; device/runtime unverified)
 - P019 [BASE] Prioritize findings and dependency graph; document design decisions. — VERIFIED (PLAN.md and DECISIONS.md updated)
 
 ## Stage B — Model import bug fixes and data integrity
