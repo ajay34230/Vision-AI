@@ -413,3 +413,13 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   Back returns to Chat; the app opens on Chat. Output badge moved to Projects.
 - New Activity screen: saved model download/import history from the transfer ledger (newest first, state, bytes,
   time, error) plus this session's notices (replaces the Settings pop-up). StudioUiTest 121; Android compile OK.
+
+## 2026-12-03 — Phase 08 Model Hub screen
+- The "Offline model library" dialog is replaced by a Models page (`renderHub`): search box, tabs Available /
+  Installed / Transfers / Import, family chips (All, Qwen, Gemma, LFM, DeepSeek, Custom), collapsible device card,
+  compact model cards (ACTIVE badge, size, fit) with "Details & actions" for licence, estimates and
+  verify/load/unload/export/delete. Filtering lives in `ModelHub` (JVM-tested). Provider settings moved to their own
+  Providers tab under Models. The hub re-renders after load/unload/delete/import/export only while it is visible.
+- Compatibility badges are honest: "RUNS ON TEST HOST • PHONE UNTESTED" for the 7 host-verified ids
+  (`ModelCompat.HOST_VERIFIED`), otherwise "UPSTREAM-VERIFIED FILE • NOT RUN YET".
+- ModelHubTest 35; 31/31 suites; Android compile OK. Rendering on a device is unverified (B2).

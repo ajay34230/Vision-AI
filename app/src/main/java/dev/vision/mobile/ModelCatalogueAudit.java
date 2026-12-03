@@ -32,7 +32,7 @@ public final class ModelCatalogueAudit {
    case "research-only": return "RESEARCH LICENCE";
    case "custom-unverified": return "CUSTOM • YOUR CHECKSUM";
    case "runtime-unsupported": return "NEEDS NEWER NATIVE RUNTIME";
-   case "metadata-verified-native-unverified": return "UPSTREAM-VERIFIED FILE • DEVICE UNTESTED";
+   case "metadata-verified-native-unverified": return ModelCompat.hostVerified(e) ? "RUNS ON TEST HOST • PHONE UNTESTED" : "UPSTREAM-VERIFIED FILE • NOT RUN YET";
    default: return "UNSUPPORTED";
   }
  }

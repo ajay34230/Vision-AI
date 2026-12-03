@@ -49,6 +49,11 @@ public final class ModelCompat {
   m.put("Gemma-3-1B-IT-GGUF",new Shape("gemma3",26,26624,262144));
   CATALOG_SHAPE=Collections.unmodifiableMap(m);
  }
+ /** 08.08: catalogue models that loaded and answered correctly with the pinned runtime on the host harness (not on a phone). */
+ static final Set<String> HOST_VERIFIED=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+  "Qwen2.5-Coder-0.5B-Instruct-GGUF","Qwen2.5-Coder-1.5B-Instruct-GGUF","Qwen3.5-0.8B-Instruct-GGUF","Qwen3.5-2B-Instruct-GGUF",
+  "Gemma-3-1B-IT-GGUF","LFM2-1.2B-Instruct-GGUF","DeepSeek-R1-Distill-Qwen-1.5B-GGUF")));
+ public static boolean hostVerified(ModelCatalog.Entry e){return e!=null&&HOST_VERIFIED.contains(e.id);}
  public static Shape catalogShape(ModelCatalog.Entry e){return e==null?null:CATALOG_SHAPE.get(e.id);}
 
  /** Matches vision_llama.cpp (n_ubatch=128): the logits buffer dominates the compute buffer. */

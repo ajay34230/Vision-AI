@@ -15,7 +15,7 @@ ledger. Next micro-phases in order:
 Delete any helper that is still unused after its phase.
 
 ## Phase 05 status
-- 05.01–05.04, 05.13, 05.16, 05.20 DONE; host evidence for 05.21 recorded (device run still blocked). 05.14/05.15 DONE. 05.17–05.19 DONE (host-verified). 05.05 DONE (b10000, host-verified incl. Qwen3.5). Reasoning blocks are stripped for agents/edits (`CompletionGuard.answerOnly`). Phase 04 DONE (device checks pending). 06.08/06.10 DONE (5 destinations + Activity). Next: Phase 08 Model Hub as a full screen (replace dialog) extracted into its own class, then 06.01 further extraction, 07 chat; optional: collapse `<think>` in chat. (old note:
+- 05.01–05.04, 05.13, 05.16, 05.20 DONE; host evidence for 05.21 recorded (device run still blocked). 05.14/05.15 DONE. 05.17–05.19 DONE (host-verified). 05.05 DONE (b10000, host-verified incl. Qwen3.5). Reasoning blocks are stripped for agents/edits (`CompletionGuard.answerOnly`). Phase 04 DONE (device checks pending). 06.08/06.10 DONE (5 destinations + Activity). Phase 08 Model Hub screen DONE (page, tabs, search, family filter; device rendering unverified). Next: Phase 07 chat (multiple conversations, copy, regenerate, collapse `<think>`), then 06.01 further extraction; optional: collapse `<think>` in chat. (old note:
   try installing `ndk;27.2.12479018` + `cmake;3.22.1` here and run the native assemble).
 
 ## Carried follow-ups
