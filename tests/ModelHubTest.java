@@ -32,7 +32,7 @@ public class ModelHubTest {
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
   ok(!ui.contains("setTitle(\"Offline model library\")"),"oversized dialog replaced");
   ok(ui.contains("ModelHub.filter(ModelCatalog.entries(),hubTab,")&&ui.contains("private void renderHub()"),"screen renders filtered list");
-  ok(ui.contains("private void refreshHub(){if(\"Models\".equals(currentPage))renderHub();}")&&ui.split("refreshHub\\(\\);",-1).length>=8,"hub re-renders after load/unload/delete/import/export");
+  ok(ui.contains("private void refreshHub(){updateRoute();if(\"Models\".equals(currentPage))renderHub();}")&&ui.split("refreshHub\\(\\);",-1).length>=8,"hub re-renders after load/unload/delete/import/export");
   ok(ui.contains("button(\"Configure AI provider\",()->showPage(\"Providers\"))")&&StudioUi.sections("Models").length==2,"providers moved to their own page");
   ModelCatalog.clearCustomEntries();
   System.out.println("ModelHubTest passed "+checks);

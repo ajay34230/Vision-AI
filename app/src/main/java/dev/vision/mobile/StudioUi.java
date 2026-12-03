@@ -62,4 +62,14 @@ final class StudioUi {
  static double luminance(int color){double r=channel((color>>16)&255),g=channel((color>>8)&255),b=channel(color&255);return .2126*r+.7152*g+.0722*b;}
  private static double channel(int value){double s=value/255.0;return s<=.04045?s/12.92:Math.pow((s+.055)/1.055,2.4);}
  static double contrast(int a,int b){double x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+ /** 07.04/07.15: one honest line saying where the next chat message goes; uses the same route check as sending. */
+ static String routeLine(String endpoint,String model,boolean localOnly,String loaded){
+  String ep=endpoint==null?"":endpoint.trim(),m=model==null||model.trim().isEmpty()?"no model id":model.trim();
+  if(ep.isEmpty())return "No model selected • choose one to chat";
+  String blocked="";try{EmbeddedEngine.validateRoute(ep,localOnly);}catch(Exception ex){blocked=" • blocked: "+ex.getMessage();}
+  if(EmbeddedEngine.ENDPOINT.equals(ep))return "On-device • "+m+(m.equals(loaded)?" • loaded":" • not loaded")+(localOnly?" • local-only":"")+blocked;
+  String host;try{host=java.net.URI.create(ep).getHost();}catch(RuntimeException ex){host=null;}if(host==null)host=ep;
+  boolean loop=host.equals("localhost")||host.equals("127.0.0.1")||host.equals("::1")||host.equals("[::1]");
+  return (loop?"Local server • ":"Online provider • ")+host+" • "+m+(localOnly?" • local-only":"")+blocked;
+ }
 }

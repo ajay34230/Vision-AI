@@ -449,3 +449,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - After a reply, the status line shows measured numbers: on-device replies use the engine's token count and time
   (tok/s incl. prefill); provider replies show wall time and characters. Nothing is estimated.
 - ConversationsTest 42; 33/33 suites; Android compile OK.
+
+## 2026-12-03 — 07.04/07.15 chat route selector
+- Chat header shows one line saying where the next message goes — "On-device • id • loaded/not loaded",
+  "Local server • host • id" or "Online provider • host • id" — plus "local-only" and "blocked: …" from the same
+  `EmbeddedEngine.validateRoute` check used when sending (`StudioUi.routeLine`). Tapping it offers the on-device
+  model chooser, provider settings or the Model Hub. Updates on endpoint/model edits, load/unload and opening Chat.
+- StudioUiTest 130; 33/33 suites; Android compile OK.

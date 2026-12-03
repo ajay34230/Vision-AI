@@ -27,6 +27,12 @@ public final class StudioUiTest {
   ok(StudioUi.editorInfo("",false).equals("1 line  ·  0 chars  ·  No unsaved changes"),"empty editor");ok(StudioUi.editorInfo("a\nb\n",true).equals("3 lines  ·  4 chars  ·  Unsaved changes"),"dirty multiline editor");
   ok(StudioUi.providerLabel(false,"","coder").contains("not configured"),"missing endpoint");ok(StudioUi.providerLabel(true,"local"," ").contains("not configured"),"missing model");ok(StudioUi.providerLabel(true,"local","coder").contains("connection unverified"),"do not claim verified connection");ok(StudioUi.providerLabel(true,"local","coder").startsWith("Local only"),"local mode label");
   for(boolean dark:new boolean[]{true,false}){StudioUi.Palette p=new StudioUi.Palette(dark);for(int bg:new int[]{p.bg,p.surface,p.field,p.heroStart,p.heroEnd}){ok(StudioUi.contrast(p.accentText,bg)>=4.5,"accent text contrast");ok(StudioUi.contrast(p.ink,bg)>=4.5,"ink contrast on new surfaces");ok(StudioUi.contrast(p.muted,bg)>=4.5,"muted contrast on new surfaces");}}
+  ok(StudioUi.routeLine("","",false,null).startsWith("No model selected"),"route none");
+  ok(StudioUi.routeLine(EmbeddedEngine.ENDPOINT,"qwen",true,"qwen").equals("On-device • qwen • loaded • local-only"),"route embedded loaded");
+  ok(StudioUi.routeLine(EmbeddedEngine.ENDPOINT,"qwen",false,null).contains("not loaded")&&StudioUi.routeLine(EmbeddedEngine.ENDPOINT,"qwen",false,null).contains("blocked"),"embedded needs local-only");
+  ok(StudioUi.routeLine("https://api.example.com/v1/chat/completions","m",false,null).equals("Online provider • api.example.com • m"),"route online");
+  ok(StudioUi.routeLine("https://api.example.com/v1/chat/completions","m",true,null).contains("blocked"),"online blocked when local-only");
+  ok(StudioUi.routeLine("http://127.0.0.1:8080/v1/chat/completions","m",true,null).startsWith("Local server • 127.0.0.1"),"route local server");
   System.out.println("StudioUiTest: "+count+" checks passed (display logic only, not Android UI)");
  }
 }
