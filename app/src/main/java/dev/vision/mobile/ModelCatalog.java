@@ -36,7 +36,13 @@ public final class ModelCatalog {
  ));
  // researchOnly: only explicitly research-licensed models, not all non-Apache
  public static boolean researchOnly(Entry e){return e.license.equals("Qwen Research");}
- public static List<Entry> entries(){return MODELS;}
+ private static final List<Entry> CUSTOM=new ArrayList<>();
+ public static List<Entry> entries(){List<Entry> all=new ArrayList<>(MODELS);all.addAll(CUSTOM);return Collections.unmodifiableList(all);}
+ public static void addCustomEntry(Entry e){if(e==null||e.sha256==null||!e.sha256.matches("[0-9a-f]{64}"))throw new IllegalArgumentException("Invalid custom entry: SHA-256 must be 64 hex chars");CUSTOM.add(e);}
+ public static List<Entry> customEntries(){return Collections.unmodifiableList(new ArrayList<>(CUSTOM));}
+ public static void clearCustomEntries(){CUSTOM.clear();}
+ public static String serializeCustom(){StringBuilder sb=new StringBuilder();for(Entry e:CUSTOM){if(sb.length()>0)sb.append('\n');sb.append(e.id).append('|').append(e.file).append('|').append(e.page).append('|').append(e.download).append('|').append(e.bytes).append('|').append(e.minRam).append('|').append(e.minAvailable).append('|').append(e.sha256).append('|').append(e.license);}return sb.toString();}
+ public static void deserializeCustom(String data){CUSTOM.clear();if(data==null||data.isEmpty())return;for(String line2:data.split("\n")){String[] p=line2.split("\\|",-1);if(p.length<9)continue;try{long bytes=Long.parseLong(p[4]),minRam=Long.parseLong(p[5]),minAvailable=Long.parseLong(p[6]);CUSTOM.add(new Entry(p[0],p[1],p[2],p[3],bytes,minRam,minAvailable,p[7],p[8]));}catch(Exception ignored){}}}
  public static Entry find(String id){for(Entry e:MODELS)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;return null;}
  public static String requirements(Entry e){return "ARM64 CPU • Android 8+ (Vision) • "+e.minRam/GIB+" GiB physical RAM • "+(e.minAvailable/(double)GIB)+" GiB available RAM • ~"+String.format(Locale.ROOT,"%.1f",(e.bytes+512L*1024*1024)/(double)GIB)+" GiB free storage • GPU not required (CPU backend)";}
  public static boolean fits(Entry e,long total,long available,long storage,boolean arm64){return arm64&&total>=e.minRam&&available>=e.minAvailable&&storage>=e.bytes+512L*1024*1024;}

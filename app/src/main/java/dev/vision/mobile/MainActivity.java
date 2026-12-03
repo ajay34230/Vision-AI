@@ -38,7 +38,7 @@ public class MainActivity extends Activity {
   answer.addTextChangedListener(watcher(()->{hasOutput=answer.length()>0&&!currentPage.equals("Results");outputHint.setText(answer.length()>0?"Latest output • review before applying or sharing":"No output yet.");if(agentReply!=null)agentReply.setText(StudioUi.replyPreview(answer.getText().toString()));refreshNav();}));
   for(Map.Entry<String,LinearLayout> e:pages.entrySet())if(!e.getKey().equals("Home"))organizeSections(e.getValue());
   refreshDashboard();refreshEditorMeta();
-  layoutNavigation();setContentView(shell);showPage("Home");applyTheme();File saved=new File(getFilesDir(),"ecc.zip");if(saved.exists())load(saved);if(!getPreferences(MODE_PRIVATE).getBoolean("onboarded",false))shell.post(()->onboarding());
+  layoutNavigation();setContentView(shell);showPage("Home");applyTheme();File saved=new File(getFilesDir(),"ecc.zip");if(saved.exists())load(saved);ModelCatalog.deserializeCustom(getPreferences(MODE_PRIVATE).getString("custom-models",null));if(!getPreferences(MODE_PRIVATE).getBoolean("onboarded",false))shell.post(()->onboarding());
  }
  private int dp(float v){return Math.round(v*getResources().getDisplayMetrics().density);}
  private android.text.TextWatcher watcher(Runnable run){return new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int start,int count,int after){}public void onTextChanged(CharSequence s,int start,int before,int count){run.run();}public void afterTextChanged(android.text.Editable e){}};}
@@ -190,7 +190,28 @@ public class MainActivity extends Activity {
    Button verify=new Button(this);verify.setText("Import verified GGUF");verify.setOnClickListener(v->{if(busy||BatchAgent.running()||modelTransferActive(e))return;verifyEntry=e;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);});modelCard.addView(verify);
    Button load=new Button(this);load.setText("Select / use model");load.setOnClickListener(v->selectLocal(e));modelCard.addView(load);
    Button remove=new Button(this);remove.setText("Delete installed copy");remove.setOnClickListener(v->{if(busy||BatchAgent.running()||modelTransferActive(e))return;new AlertDialog.Builder(this).setTitle("Delete private model copy?").setMessage(e.id).setNegativeButton("Cancel",null).setPositiveButton("Delete",(d,w)->{if(busy||BatchAgent.running()||modelTransferActive(e))return;try{if(e.id.equals(ModelClient.EMBEDDED.loaded()))ModelClient.EMBEDDED.unload();vault().remove(e);status.setText("Private model copy removed");}catch(Exception ex){status.setText(ex.getMessage());}}).show();});modelCard.addView(remove);
-  }paint(panel);ScrollView sc=new ScrollView(this);sc.addView(panel);new AlertDialog.Builder(this).setTitle("Offline model library").setView(sc).setPositiveButton("Close",null).show();
+  }
+  group("Custom GGUF import");
+  Button customImport=action("Import custom GGUF with trusted checksum",()->{
+   if(busy||BatchAgent.running())return;
+   LinearLayout p=new LinearLayout(this);p.setOrientation(1);p.setPadding(dp(16),dp(12),dp(16),dp(12));
+   EditText idField=new EditText(this);idField.setHint("Model ID (e.g. my-model-1b)");p.addView(idField);
+   EditText shaField=new EditText(this);shaField.setHint("SHA-256 (64 hex chars)");p.addView(shaField);
+   EditText ramField=new EditText(this);ramField.setHint("Minimum RAM in GiB (e.g. 3)");ramField.setInputType(2);p.addView(ramField);
+   CheckBox license=new CheckBox(this);license.setText("I acknowledge the model licence and terms of use");p.addView(license);
+   new AlertDialog.Builder(this).setTitle("Import custom GGUF").setMessage("Provide a trusted SHA-256 checksum. The file is verified before installation and stored privately. Imported files are never executed as code.").setView(p).setNegativeButton("Cancel",null).setPositiveButton("Select file",(d,w)->{
+    if(busy||BatchAgent.running())return;
+    String id=idField.getText().toString().trim();String sha=shaField.getText().toString().trim().toLowerCase();String ram=ramField.getText().toString().trim();
+    if(id.isEmpty()||!sha.matches("[0-9a-f]{64}")||ram.isEmpty()||!license.isChecked()){status.setText("Invalid input: provide model ID, 64-hex SHA-256, RAM and licence acknowledgment");return;}
+    long minRam;try{minRam=Long.parseLong(ram)*ModelCatalog.GIB;}catch(NumberFormatException ex){status.setText("Invalid RAM value");return;}
+    String safeId=id.replaceAll("[^A-Za-z0-9._-]","_");
+    String file=safeId.toLowerCase()+".gguf";
+    ModelCatalog.Entry custom=new ModelCatalog.Entry(id+"-Custom-GGUF",file,"https://user-provided","file://"+file,0L,minRam,minRam/2,sha,"Custom");
+    try{ModelCatalog.addCustomEntry(custom);getPreferences(MODE_PRIVATE).edit().putString("custom-models",ModelCatalog.serializeCustom()).apply();verifyEntry=custom;Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.setType("*/*");i.addCategory(Intent.CATEGORY_OPENABLE);startActivityForResult(i,PICK_MODEL);}catch(Exception ex){status.setText("Custom import failed: "+ex.getMessage());}
+   }).show();
+  },false);
+  panel.addView(customImport);
+  paint(panel);ScrollView sc=new ScrollView(this);sc.addView(panel);new AlertDialog.Builder(this).setTitle("Offline model library").setView(sc).setPositiveButton("Close",null).show();
  }
  private ModelVault vault()throws IOException{return new ModelVault(new File(getFilesDir(),"models"));}
  private void verifyModel(ModelCatalog.Entry entry,android.net.Uri uri){if(busy||BatchAgent.running()||modelTransferActive(entry))return;busy=true;status.setText("Copying and verifying model bytes (SHA-256)…");new Thread(()->{try{if(entry.id.equals(ModelClient.EMBEDDED.loaded()))ModelClient.EMBEDDED.unload();vault().install(entry,getContentResolver().openInputStream(uri));runOnUiThread(()->{busy=false;status.setText("Verified model installed. Reopen library and select Load installed model.");});}catch(Exception e){runOnUiThread(()->{busy=false;status.setText("Import failed: "+e.getMessage());});}}).start();}

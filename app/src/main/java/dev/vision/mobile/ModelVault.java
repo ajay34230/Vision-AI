@@ -9,7 +9,7 @@ public final class ModelVault {
  public boolean installed(ModelCatalog.Entry e)throws IOException{return target(e).isFile();}
  public File verified(ModelCatalog.Entry e)throws IOException{File f=target(e);if(!f.isFile()||!ModelCatalog.verify(e,new FileInputStream(f)))throw new IOException("Model missing or checksum mismatch");return f;}
  public void remove(ModelCatalog.Entry e)throws IOException{Files.deleteIfExists(target(e).toPath());}
- public File install(ModelCatalog.Entry e,InputStream in)throws IOException{try(InputStream src=in){File dest=target(e);if(src==null)throw new IOException("No model data");if(root.getUsableSpace()<e.bytes+64L*1024*1024)throw new IOException("Insufficient free storage for verified copy");copyVerified(src,dest,e.sha256,e.bytes+32L*1024*1024);return dest;}}
+ public File install(ModelCatalog.Entry e,InputStream in)throws IOException{try(InputStream src=in){File dest=target(e);if(src==null)throw new IOException("No model data");long bytes=e.bytes>0?e.bytes:8L*1024*1024*1024;long max=bytes+32L*1024*1024;if(root.getUsableSpace()<bytes/4+64L*1024*1024)throw new IOException("Insufficient free storage for verified copy");copyVerified(src,dest,e.sha256,max);return dest;}}
  static void copyVerified(InputStream source,File dest,String expected,long max)throws IOException{
   File tmp=File.createTempFile("model-", ".part",dest.getParentFile());
   try{try(InputStream in=source;FileOutputStream out=new FileOutputStream(tmp)){byte[] b=new byte[128*1024];long total=0;int n;while((n=in.read(b))!=-1){if(n>max-total)throw new IOException("Model too large");out.write(b,0,n);total+=n;}out.getFD().sync();}
