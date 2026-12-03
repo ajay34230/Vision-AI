@@ -42,21 +42,6 @@ public class TransferSupportTest {
   check(!TransferSupport.Identity.same("e1","e2","r1","r1",10,10),"etag mismatch");
   check(!TransferSupport.Identity.same("e1","e1","r1","r2",10,10),"revision mismatch");
   check(!TransferSupport.Identity.same("e1","e1","r1","r1",10,11),"size mismatch");
-  // migration
-  File mroot=Files.createTempDirectory("vision-migrate").toFile();
-  Files.write(new File(mroot,"model.gguf.download.part").toPath(),new byte[]{1,2,3});
-  TransferRepository repo=new TransferRepository(new File(mroot,"repo"));
-  int migrated=TransferSupport.Migration.migratePartials(mroot,repo);
-  check(migrated==1,"migrated one partial");
-  check(repo.list().size()==1,"repository has operation");
-  check(repo.list().get(0).state==TransferRepository.State.PAUSED,"migrated state paused");
-  check(repo.list().get(0).bytesTransferred==3,"migrated bytes");
-  int migratedAgain=TransferSupport.Migration.migratePartials(mroot,repo);
-  check(migratedAgain==0,"migration idempotent");
-  // locks
-  TransferSupport.Locks locks=new TransferSupport.Locks();
-  try (var guard=locks.acquire("model-a",100)) { check(true,"lock acquired"); }
-  try (var guard=locks.acquire("model-a",100)) { check(true,"lock reacquired"); }
   // network pause reasons
   check(TransferSupport.pauseReason(TransferSupport.NetworkChangeReason.WIFI_LOST).contains("Wi-Fi"),"pause reason");
   System.out.println("TransferSupportTest passed "+checks+" checks");

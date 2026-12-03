@@ -111,51 +111,6 @@ public final class TransferSupport {
   }
  }
 
- public static final class Migration {
-  private Migration() {}
-  public static int migratePartials(File root, TransferRepository repo) throws IOException {
-   if (root == null || repo == null) throw new IOException("Migration requires root and repository");
-   int migrated = 0;
-   File[] files = root.listFiles();
-   if (files == null) return 0;
-   for (File file : files) {
-    if (!file.isFile() || !file.getName().endsWith(".download.part")) continue;
-    String partialName = file.getName();
-    String relativeName = partialName.substring(0, partialName.length() - ".download.part".length());
-    boolean exists = false;
-    for (TransferRepository.Operation op : repo.list()) {
-     if (partialName.equals(op.destination.partialPath)) { exists = true; break; }
-    }
-    if (exists) continue;
-    UUID id = UUID.nameUUIDFromBytes(partialName.getBytes(StandardCharsets.UTF_8));
-    TransferRepository.Source source = new TransferRepository.Source(
-      "legacy-partial", "file://" + file.getName(), 0, false, "", "", "", "wifi-only");
-    TransferRepository.Destination destination = new TransferRepository.Destination(
-      "models", relativeName, partialName, "");
-    TransferRepository.Metadata metadata = new TransferRepository.Metadata(0, 0, "legacy", "Unknown", false);
-    TransferRepository.Operation op = repo.create(id.toString(), TransferRepository.Kind.MODEL_DOWNLOAD, source, destination, metadata, TransferRepository.State.PAUSED);
-    repo.reconcile(op.id, file.length());
-    migrated++;
-   }
-   return migrated;
-  }
- }
-
- public static final class Locks {
-  private final ConcurrentHashMap<String, ReentrantLock> locks = new ConcurrentHashMap<>();
-  public AutoCloseable acquire(String key, long timeoutMs) throws IOException {
-   if (key == null || key.trim().isEmpty()) throw new IOException("Lock key is required");
-   ReentrantLock lock = locks.computeIfAbsent(key, k -> new ReentrantLock(true));
-   try {
-    if (!lock.tryLock(timeoutMs, TimeUnit.MILLISECONDS)) throw new IOException("Transfer already active for " + key);
-   } catch (InterruptedException e) {
-    Thread.currentThread().interrupt();
-    throw new IOException("Interrupted while waiting for transfer lock", e);
-   }
-   return lock::unlock;
-  }
- }
-
  public enum NetworkChangeReason { WIFI_LOST, METERED_NETWORK, AIRPLANE_MODE, POLICY_CHANGED }
 
  public static String pauseReason(NetworkChangeReason reason) {

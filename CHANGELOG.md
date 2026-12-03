@@ -1,6 +1,9 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Downloads and imports are now recorded in one persistent transfer repository (real progress, verified INSTALLED,
+  persisted failures, crash recovery, migration of existing partial downloads).
+- Removed obsolete ImportBridge, Migration and Locks helpers.
 - Fix (data loss): a failed model replacement import no longer deletes the existing verified model.
 - ModelVault: shared per-directory locking, staged + verified + atomic commit, exact SAF size check,
   incremental storage checks, no 16 GiB reservation for unknown sizes, throttled/indeterminate progress, safe recovery.

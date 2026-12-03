@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * so short-lived instances created by the UI cannot race each other.
  */
 public final class ModelVault {
- public interface Progress { /** total is -1 when the source size is unknown. */ void update(long processed,long total); }
+ public interface Progress { /** total is -1 when the source size is unknown. */ void update(long processed,long total); /** Copy finished; SHA-256 verification starts. */ default void verifying(){} }
  /** Polled during a copy; returning true aborts it without touching the installed copy. */
  public interface Cancel { boolean cancelled(); }
 
@@ -136,6 +136,7 @@ public final class ModelVault {
     tmp=new File(root,dest.getName()+"."+UUID.randomUUID().toString().replace("-","")+PART_SUFFIX);
     long copied=copy(source,tmp,max,progress,expected,cancel);
     if(sourceSize>=0&&copied!=sourceSize)throw new IOException("Copied "+copied+" bytes but source reported "+sourceSize+" (truncated or changed source)");
+    if(progress!=null)progress.verifying();
     if(!e.sha256.equals(ModelCatalog.digestGguf(new FileInputStream(tmp),max)))throw new IOException("Model checksum mismatch");
     commit(tmp,dest);
     return dest;

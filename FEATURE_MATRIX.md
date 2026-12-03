@@ -23,3 +23,4 @@ Requirement IDs: BASE, ARC, DATA, UI, CHAT, MODEL, DL, IMPORT, PROVIDER, AGENT, 
 | REL release | P009-P011,P232-P245 | BLOCKED | No local SDK; CI evidence exists |
 
 Counts this pass: applicable requirements 17; verified 0 at Android level; implemented-unverified 16; blocked 1 (REL local). Do not interpret JVM pass as Android verification.
+| TRANSFER ledger (downloads + imports) | Phase 02 | IMPLEMENTED_JVM_VERIFIED | Shared TransferRepository used by ModelDownloads/ModelImport; TransferIntegrationTest; device unverified |

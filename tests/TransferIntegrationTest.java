@@ -1,0 +1,134 @@
+package dev.vision.mobile;
+
+import java.io.*;
+import java.net.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.*;
+
+/**
+ * 02.17: exercises the runtime consumers (ModelDownloads, ModelImport) and asserts what they persist in the shared
+ * TransferRepository, instead of testing repository helpers in isolation.
+ */
+public class TransferIntegrationTest {
+ static int checks;
+ static void check(boolean yes,String why){if(!yes)throw new AssertionError(why);checks++;}
+ interface Body{void run()throws Exception;}
+ static void fails(Body b,String why){try{b.run();}catch(Exception e){checks++;return;}throw new AssertionError("expected failure: "+why);}
+ static void idle(ModelDownloads d)throws Exception{long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);while(d.busy()&&System.nanoTime()<end)Thread.sleep(5);check(!d.busy(),"worker finished");}
+ static class Fake extends HttpURLConnection{final int code;final byte[] data;final String range;
+  Fake(URL u,int c,byte[] b,String r){super(u);code=c;data=b;range=r;}
+  public void disconnect(){} public boolean usingProxy(){return false;} public void connect(){}
+  public int getResponseCode(){return code;} public long getContentLengthLong(){return data.length;}
+  public String getHeaderField(String n){return n.equals("Content-Range")?range:null;}
+  public InputStream getInputStream(){return new ByteArrayInputStream(data);}}
+ static byte[] gguf(int n,int seed){byte[] b=new byte[8+n];b[0]='G';b[1]='G';b[2]='U';b[3]='F';b[4]=3;Random r=new Random(seed);for(int i=8;i<b.length;i++)b[i]=(byte)r.nextInt();return b;}
+ static String sha(byte[] b)throws IOException{return ModelCatalog.digestGguf(new ByteArrayInputStream(b),Long.MAX_VALUE);}
+
+ public static void main(String[] args)throws Exception{
+  Path dir=Files.createTempDirectory("vision-transfer-int");
+  try{
+   ModelCatalog.clearCustomEntries();
+   File models=dir.resolve("models").toFile();models.mkdirs();
+   byte[] data=gguf(5000,1);
+   // A remote custom entry lets the test know the true hash of the served bytes.
+   ModelCatalog.Entry remote=new ModelCatalog.Entry("remote-test","remote-test.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/remote-test.gguf",data.length,ModelCatalog.GIB,0,sha(data),"Apache-2.0","Q4_K_M");
+   ModelCatalog.addCustomEntry(remote);
+
+   // ---- 02.06 migration: a pre-existing partial gets a resumable PAUSED record with its real size
+   File part=new File(models,remote.file+".download.part");Files.write(part.toPath(),Arrays.copyOf(data,100));
+   AtomicInteger mode=new AtomicInteger(0);
+   ModelDownloads.Opener opener=u->{int m=mode.get();
+    if(m==0){String want="bytes 100-"+(data.length-1)+"/"+data.length;return new Fake(u,206,Arrays.copyOfRange(data,100,data.length),want);}
+    if(m==1)return new Fake(u,200,gguf(5000,2),null); // wrong bytes: hash mismatch
+    return new Fake(u,503,new byte[0],null);};
+   ModelDownloads d=new ModelDownloads(models,()->true,opener);
+   TransferRepository repo=d.transfers();
+   check(repo==TransferRepository.shared(new File(models,".transfers")),"02.02 one shared repository per directory");
+   TransferRepository.Operation op=repo.get(ModelDownloads.opId(remote));
+   check(op!=null&&op.state==TransferRepository.State.PAUSED&&op.bytesTransferred==100,"02.06 partial migrated as PAUSED with real bytes");
+   check(op.kind==TransferRepository.Kind.MODEL_DOWNLOAD&&op.source.sha256.equals(remote.sha256)&&op.source.uri.equals(remote.download),"02.07 source identity persisted");
+
+   // ---- 02.03/02.11 resumed download is INSTALLED only after verification
+   d.start(remote);idle(d);
+   op=repo.get(ModelDownloads.opId(remote));
+   check(op.state==TransferRepository.State.INSTALLED,"download INSTALLED after verified install: "+op.state+" "+op.lastErrorMessage);
+   check(op.bytesTransferred==data.length&&op.bytesVerified==data.length,"real transferred/verified bytes recorded");
+   check(new File(models,remote.file).isFile()&&!part.exists(),"weights installed");
+   check(d.ledgerError()==null,"no ledger errors: "+d.ledgerError());
+   // persisted to disk: a fresh (non-shared) reader sees the same record
+   check(new TransferRepository(new File(models,".transfers")).get(op.id).state==TransferRepository.State.INSTALLED,"02.08 state persisted to disk");
+
+   // ---- failure is persisted and survives a restart
+   new ModelVault(models).remove(remote);
+   mode.set(1);d.start(remote);idle(d);
+   op=repo.get(ModelDownloads.opId(remote));
+   check(op.state==TransferRepository.State.FAILED&&op.lastErrorMessage.contains("SHA-256"),"02.11 hash mismatch recorded FAILED, not INSTALLED");
+   check(!new File(models,remote.file).exists(),"nothing installed after mismatch");
+   ModelDownloads reopened=new ModelDownloads(models,()->true,opener);
+   check(reopened.transfers().list().stream().filter(o->o.kind==TransferRepository.Kind.MODEL_DOWNLOAD&&o.destination.relativePath.equals(remote.file)).count()==1,"migration/restart idempotent: one record per model");
+   check(reopened.snapshot(remote).state==ModelDownloads.State.FAILED&&reopened.snapshot(remote).error.contains("SHA-256"),"failure visible after restart");
+   check(op.attemptCount>=1,"attempts counted");
+   // cancel of a failed transfer resets the record
+   d.cancel(remote);check(repo.get(op.id).state==TransferRepository.State.READY,"cancel resets record");
+
+   // ---- 03.18 process death: stale active states recovered once per process
+   File other=dir.resolve("other").toFile();other.mkdirs();
+   TransferRepository raw=new TransferRepository(new File(other,".transfers"));
+   TransferRepository.Source src=new TransferRepository.Source("https","https://huggingface.co/a",10,true,remote.sha256,"","","wifi-only");
+   TransferRepository.Destination dst=new TransferRepository.Destination("models","a.gguf","a.gguf.download.part","");
+   TransferRepository.Metadata md=new TransferRepository.Metadata(1,0,"x","q",true);
+   raw.create("dl",TransferRepository.Kind.MODEL_DOWNLOAD,src,dst,md);raw.start("dl");
+   raw.create("imp",TransferRepository.Kind.MODEL_IMPORT,src,dst,md);raw.start("imp");raw.beginVerification("imp");
+   TransferRepository after=TransferRepository.shared(new File(other,".transfers"));
+   check(after.recoverInterrupted()==2,"two stale records recovered");
+   check(after.get("dl").state==TransferRepository.State.PAUSED,"interrupted download resumable");
+   check(after.get("imp").state==TransferRepository.State.FAILED&&after.get("imp").lastErrorCode.equals("interrupted"),"interrupted import failed with reason");
+   check(after.recoverInterrupted()==0,"recovery runs once per process");
+
+   // ---- 02.10 corrupt store is set aside, not fatal
+   File bad=dir.resolve("bad").toFile();bad.mkdirs();Files.write(new File(bad,"transfers.json").toPath(),"{not json".getBytes());
+   TransferRepository fresh=new TransferRepository(bad);
+   check(fresh.list().isEmpty(),"corrupt store replaced by empty repository");
+   check(Arrays.stream(Objects.requireNonNull(bad.list())).anyMatch(n->n.startsWith("transfers.json.corrupt-")),"corrupt store kept for diagnosis");
+   // bounded history
+   for(int i=0;i<TransferRepository.MAX_FINISHED+20;i++){String id="f"+i;fresh.create(id,TransferRepository.Kind.MODEL_IMPORT,src,dst,md);fresh.start(id);fresh.beginVerification(id);fresh.markInstalled(id,"a.gguf");}
+   fresh.create("live",TransferRepository.Kind.MODEL_IMPORT,src,dst,md);
+   check(fresh.list().size()<=TransferRepository.MAX_FINISHED+1,"finished records bounded: "+fresh.list().size());
+   check(fresh.get("live")!=null&&fresh.get("f0")==null,"oldest finished records pruned first");
+
+   // ---- 02.04 imports recorded through ModelImport
+   ModelVault vault=new ModelVault(models);
+   byte[] local=gguf(3000,7);ModelCatalog.Entry custom=ModelCatalog.customFromInput("local-one",sha(local),"2");ModelCatalog.addCustomEntry(custom);
+   ModelImport.Result r=ModelImport.run(vault,custom,true,new ByteArrayInputStream(local),local.length,null,null,null,repo,"content://picker/doc");
+   TransferRepository.Operation imp=null;for(TransferRepository.Operation o:repo.list())if(o.kind==TransferRepository.Kind.MODEL_IMPORT&&o.destination.relativePath.equals(custom.file))imp=o;
+   check(imp!=null&&imp.state==TransferRepository.State.INSTALLED&&imp.bytesVerified==local.length,"import recorded INSTALLED with verified bytes");
+   check(imp.source.uri.equals("content://picker/doc")&&imp.source.expectedSize==local.length,"import source identity recorded");
+   check(r.entry.bytes==local.length,"catalogue committed");
+   byte[] wrong=gguf(3000,8);
+   fails(()->ModelImport.run(vault,r.entry,false,new ByteArrayInputStream(wrong),-1,null,null,null,repo,"content://picker/bad"),"mismatch");
+   TransferRepository.Operation badImp=repo.latest(TransferRepository.Kind.MODEL_IMPORT,custom.file);
+   check(badImp.state==TransferRepository.State.FAILED&&badImp.lastErrorMessage.contains("checksum"),"failed import recorded FAILED");
+   check(Arrays.equals(Files.readAllBytes(new File(models,custom.file).toPath()),local),"verified copy preserved");
+   fails(()->ModelImport.run(vault,r.entry,false,new ByteArrayInputStream(local),-1,null,()->true,null,repo,"content://picker/c"),"cancel");
+   check(repo.latest(TransferRepository.Kind.MODEL_IMPORT,custom.file).state==TransferRepository.State.READY,"cancelled import recorded as READY");
+
+   // ---- 02.05 shared per-model locking: a download cannot start while the same model is importing elsewhere
+   CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
+   InputStream slow=new InputStream(){int pos;@Override public int read(){throw new UnsupportedOperationException();}
+    @Override public int read(byte[] b,int o,int l){if(pos==8){entered.countDown();try{release.await(5,TimeUnit.SECONDS);}catch(InterruptedException ex){Thread.currentThread().interrupt();}}if(pos>=data.length)return -1;int n=Math.min(l,pos<8?8-pos:data.length-pos);System.arraycopy(data,pos,b,o,n);pos+=n;return n;}};
+   new ModelVault(models).remove(remote);
+   FutureTask<File> importing=new FutureTask<>(()->new ModelVault(models).install(remote,slow,null,data.length,null));new Thread(importing).start();
+   check(entered.await(5,TimeUnit.SECONDS),"import running");
+   mode.set(0);
+   fails(()->d.start(remote),"02.05 download refused while the same model is importing");
+   release.countDown();importing.get(5,TimeUnit.SECONDS);
+   check(!d.busy(),"downloader idle");
+   System.out.println("TransferIntegrationTest passed "+checks+" checks");
+  }finally{
+   ModelCatalog.clearCustomEntries();
+   try(java.util.stream.Stream<Path> all=Files.walk(dir)){all.sorted(Comparator.reverseOrder()).forEach(p->p.toFile().delete());}
+  }
+ }
+}

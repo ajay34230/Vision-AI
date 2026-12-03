@@ -1,5 +1,11 @@
 # TEST_REPORT.md
 
+## 2026-12-03 run (Phase 02)
+22/22 suites pass. New TransferIntegrationTest 35 checks (real ModelDownloads/ModelImport → persisted records:
+migration, resume to INSTALLED with verified bytes, hash mismatch FAILED and visible after restart, cancel reset,
+process-death recovery, corrupt store, bounded history, import INSTALLED/FAILED/READY, download refused during import).
+TransferSupportTest 25 and TransferAdvancedTest 21 after removing obsolete helpers. Android compile OK.
+
 ## 2026-12-03 run (Phase 01)
 Command: `bash scripts/test-core.sh` (host OpenJDK 21, `--release 17`). Result: 21/21 suites pass.
 New: ModelImportTest 73 checks — failed/truncated/invalid/cancelled replacement preserves original; source retained;

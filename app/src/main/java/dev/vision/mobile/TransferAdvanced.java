@@ -127,43 +127,6 @@ public final class TransferAdvanced {
   }
  }
 
- public static final class ImportBridge {
-  private ImportBridge() {}
-  public static TransferRepository.Operation register(TransferRepository repo, ModelCatalog.Entry entry, File partial) throws IOException {
-   if (repo == null || entry == null) throw new IOException("Repository and entry are required");
-   TransferRepository.Source source = new TransferRepository.Source(
-     "import", entry.download == null ? "" : entry.download, entry.bytes, entry.bytes > 0, entry.sha256, "", "", "wifi-only");
-   TransferRepository.Destination destination = new TransferRepository.Destination(
-     "models", entry.file, entry.file + ".download.part", "");
-   TransferRepository.Metadata metadata = new TransferRepository.Metadata(entry.minRam, entry.minAvailable, entry.license, entry.quant, false);
-   TransferRepository.Operation op = repo.create(null, TransferRepository.Kind.MODEL_IMPORT, source, destination, metadata);
-   if (partial != null && partial.isFile()) repo.reconcile(op.id, partial.length());
-   return op;
-  }
-  public static ModelCatalog.Entry complete(TransferRepository repo, String operationId, ModelCatalog.Entry entry, File installed, long actualBytes) throws IOException {
-   if (repo == null || operationId == null || entry == null || installed == null) throw new IOException("Import completion requires all values");
-   TransferRepository.Operation op = repo.get(operationId);
-   if (op == null) throw new IOException("Unknown transfer operation");
-   if (op.state == TransferRepository.State.INSTALLED) throw new IOException("Import already completed");
-   if (op.state == TransferRepository.State.READY || op.state == TransferRepository.State.PAUSED) repo.start(operationId);
-   if (repo.get(operationId).state != TransferRepository.State.VERIFYING) repo.beginVerification(operationId);
-   // 02.14: verify the installed bytes before anything is marked complete.
-   String why = null;
-   if (!installed.isFile()) why = "Installed file missing";
-   else if (actualBytes > 0 && installed.length() != actualBytes) why = "Installed size " + installed.length() + " does not match " + actualBytes;
-   else if (entry.sha256 == null || !entry.sha256.equalsIgnoreCase(AtomicInstall.sha256(installed))) why = "Installed file failed SHA-256 verification";
-   if (why != null) { repo.markFailed(operationId, "VERIFY_FAILED", why); throw new IOException(why); }
-   long size = installed.length();
-   ModelCatalog.Entry finalEntry = new ModelCatalog.Entry(entry.id, entry.file, entry.page, entry.download, size, entry.minRam, entry.minAvailable, entry.sha256, entry.license, entry.quant);
-   // 02.12: registration and INSTALLED state are committed together; registration is rolled back if the state write fails.
-   boolean registered = ModelCatalog.isCustom(entry);
-   if (registered) ModelCatalog.replaceCustomEntry(entry, finalEntry); else ModelCatalog.addCustomEntry(finalEntry);
-   try { repo.markInstalled(operationId, installed.getName()); }
-   catch (IOException | RuntimeException ex) { if (registered) ModelCatalog.replaceCustomEntry(finalEntry, entry); else ModelCatalog.removeCustomEntry(finalEntry); throw ex; }
-   return finalEntry;
-  }
- }
-
  public static final class BackgroundPolicy {
   private BackgroundPolicy() {}
   public static boolean supportsForegroundService() { return true; }

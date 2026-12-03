@@ -224,7 +224,7 @@ public class MainActivity extends Activity {
   try{
    long size=sourceSize(uri);
    ModelVault.Progress prog=(processed,total)->{String text=ModelImport.progressText(entry.id,processed,total);runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())status.setText(text);});};
-   ModelImport.Result result=ModelImport.run(vault(),entry,isPending,getContentResolver().openInputStream(uri),size,prog,()->importCancelled,this::saveCustomModels);
+   ModelImport.Result result=ModelImport.run(vault(),entry,isPending,getContentResolver().openInputStream(uri),size,prog,()->importCancelled,this::saveCustomModels,downloader(this).transfers(),uri.toString());
    if(entry.id.equals(ModelClient.EMBEDDED.loaded()))ModelClient.EMBEDDED.unload(); // replaced weights: reload explicitly
    runOnUiThread(()->{if(isPending)pendingCustom=null;busy=false;status.setText("Verified model installed ("+result.bytes/1000000+" MB). Select it in the library to load.");});
   }catch(Exception e){

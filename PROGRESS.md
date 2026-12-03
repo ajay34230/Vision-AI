@@ -258,3 +258,22 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   specification table for every state pair (`mismatches()`), instead of returning a hardcoded `true`.
 - 01.11 follow-up: `ModelExchange.importModel` copied-then-installed instead of moving the user's source file.
 - Still OPEN (02.01–02.12, 02.16–02.17): these helpers remain disconnected from MainActivity/ModelDownloads.
+
+## 2026-12-03 — Phase 02 complete (JVM + Android compile)
+- 02.02/02.09: `TransferRepository.shared(dir)` — one process-wide instance per directory, owned by the app's single
+  `ModelDownloads` (`models/.transfers/transfers.json`); MainActivity imports use the same instance.
+- 02.03: ModelDownloads records DOWNLOADING (throttled ≤1 write/s real byte progress), PAUSING/PAUSED, VERIFYING,
+  INSTALLED (only after SHA-256 + atomic move, with verified bytes), FAILED (with reason), READY on cancel.
+  Persisted failures are shown after restart.
+- 02.04/02.07: ModelImport records MODEL_IMPORT operations with source URI, size and SHA-256 (copy → VERIFYING →
+  INSTALLED after catalogue commit; FAILED on mismatch; READY on cancel).
+- 02.05: a download is refused while the same model is importing (ModelVault in-flight set).
+- 02.06: pre-existing `.download.part` files become PAUSED records with their real size (idempotent).
+- 02.08: store written with fsync before atomic rename. 02.10: corrupt store set aside; finished history bounded (200).
+- 02.11/02.12: INSTALLED only after verification; catalogue commit precedes INSTALLED.
+- 03.18 (part): stale active records after process death → downloads PAUSED, imports/verification FAILED("interrupted").
+- 02.16: removed obsolete `TransferAdvanced.ImportBridge`, `TransferSupport.Migration`, `TransferSupport.Locks`
+  (superseded by the integrated paths). Remaining helpers (Retry, Metrics, policy, Identity, Hosts, Checkpoint,
+  BackgroundPolicy, UploadExportSupport, ModelCatalogueAudit) are still not runtime-connected → Phases 03/04/05.
+- 02.17: new TransferIntegrationTest (35 checks) drives real ModelDownloads/ModelImport and asserts persisted records.
+- Tests: 22/22 JVM suites pass; `assembleDebug -PwithoutNative` compiles.

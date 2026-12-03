@@ -3,21 +3,25 @@
 Reread `CLAUDE_MASTER.md` before every micro-phase.
 
 ## Exact next phase
-Phase 02 — connect disconnected transfer modules. 02.13/02.14/02.15 are done. Next: 02.02–02.04
-(one app-owned TransferRepository, created once per process, consumed by ModelDownloads and ModelImport so that
-every download/import has a persisted operation with real progress), then 02.05–02.12, 02.16–02.17.
-Caller table: `docs/engineering/BASELINE_2026-12-03.md`.
+Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,
+200/206/416 handling, Content-Range validation, truncation checks, Wi-Fi-only default + cellular opt-in, persisted
+ledger. Next micro-phases in order:
+1. 03.09 bounded retry with backoff — connect `TransferAdvanced.Retry` into ModelDownloads.run (transient HTTP/IO).
+2. 03.15/03.16 real speed + ETA — connect `TransferAdvanced.Metrics`, expose in `ModelDownloads.Snapshot`, show in UI.
+3. 03.07 ETag/If-Range — persist ETag in the operation source, send If-Range, restart on change (`TransferSupport.Identity`).
+4. 03.13 data-usage confirmation before large cellular downloads (`TransferSupport.requiresDataConfirmation`).
+5. 03.14 pause (not fail) when the network violates policy; 03.01 queue; 03.19–03.21 foreground service + notifications.
+Delete any helper that is still unused after its phase.
 
-## Remaining Phase 01 follow-ups (UI-level, carried into Phase 04/08)
-- 04.04: explicit "Cancel import" control. Cancellation is implemented (`ModelVault.Cancel`, tested) and is
-  triggered when the Activity finishes; a visible button arrives with the dedicated import screen.
-- 01.19 device check: process death while the SAF picker is open (state saved in `onSaveInstanceState`) — needs a device.
+## Carried follow-ups
+- 04.04 visible "Cancel import" control (cancellation implemented and tested; UI arrives with the import screen).
+- 01.19 device check of process death during SAF picker.
 
 ## Commands
-- JVM: `bash scripts/test-core.sh` (host JDK 17+).
-- Syntax: `java scripts/ParseJava.java app/src/main/java`.
-- Android compile (cloud session): `ANDROID_HOME=/opt/android/sdk /opt/android/gradle-8.9/bin/gradle --no-daemon -PwithoutNative :app:assembleDebug`
-  (SDK must be reinstalled in a fresh container; see BUILD_LOG.md).
+- JVM: `bash scripts/test-core.sh`
+- Syntax: `java scripts/ParseJava.java app/src/main/java`
+- Android compile: `ANDROID_HOME=/opt/android/sdk /opt/android/gradle-8.9/bin/gradle --no-daemon -PwithoutNative :app:assembleDebug`
+  (reinstall SDK in a fresh container; see BUILD_LOG.md)
 
 ## Current branch
 `vision-completion`

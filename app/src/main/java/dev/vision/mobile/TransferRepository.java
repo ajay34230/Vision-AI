@@ -89,12 +89,37 @@ public final class TransferRepository {
  private static final long MAX_OPERATIONS = 10000;
  private static final Pattern HEX64 = Pattern.compile("[0-9a-f]{64}");
 
+ private static final Map<String, TransferRepository> SHARED = new HashMap<>();
+ /** Bound on retained finished (INSTALLED / idle READY) records; active and failed records are never pruned. */
+ static final int MAX_FINISHED = 200;
+
+ /**
+  * 02.02/02.09: the single process-wide repository for a directory. All writers share one instance (and one lock),
+  * so concurrent components cannot overwrite each other's records with stale copies.
+  */
+ public static TransferRepository shared(File root) throws IOException {
+  if (root == null) throw new IOException("Transfer repository root is required");
+  String key = root.getCanonicalPath();
+  synchronized (SHARED) {
+   TransferRepository repo = SHARED.get(key);
+   if (repo == null) { repo = new TransferRepository(root); SHARED.put(key, repo); }
+   return repo;
+  }
+ }
+
  public TransferRepository(File root) throws IOException {
   if (root == null) throw new IOException("Transfer repository root is required");
   this.root = root.getCanonicalFile();
   Files.createDirectories(this.root.toPath());
   this.store = new File(this.root, "transfers.json");
-  load();
+  try { load(); }
+  catch (IOException | RuntimeException corrupt) {
+   // 02.10: keep the unreadable store for diagnosis and start with an empty, valid repository.
+   operations.clear();
+   File aside = new File(this.root, "transfers.json.corrupt-" + System.currentTimeMillis());
+   Files.move(store.toPath(), aside.toPath(), StandardCopyOption.REPLACE_EXISTING);
+  }
+  Files.deleteIfExists(new File(this.root, "transfers.json.tmp").toPath());
  }
 
  public static boolean legalTransition(State from, State to) {
@@ -128,11 +153,51 @@ public final class TransferRepository {
   Operation operation = new Operation(id, kind, initialState, source, destination, metadata, 0, 0, now, now, 0, "", "");
   synchronized (lock) {
    if (operations.containsKey(id)) throw new IOException("Transfer operation already exists: " + id);
+   pruneLocked();
    if (operations.size() >= MAX_OPERATIONS) throw new IOException("Transfer repository is full");
    operations.put(id, operation);
    saveLocked();
   }
   return operation;
+ }
+
+ private void pruneLocked() {
+  int finished = 0;
+  for (Operation op : operations.values()) if (finishedRecord(op)) finished++;
+  Iterator<Map.Entry<String, Operation>> it = operations.entrySet().iterator(); // insertion order = oldest first
+  while (finished >= MAX_FINISHED && it.hasNext()) { if (finishedRecord(it.next().getValue())) { it.remove(); finished--; } }
+ }
+ private static boolean finishedRecord(Operation op) { return op.state == State.INSTALLED || (op.state == State.READY && op.bytesTransferred == 0); }
+
+ /** Newest operation of {@code kind} for a destination path, or null. */
+ public Operation latest(Kind kind, String relativePath) {
+  synchronized (lock) {
+   Operation found = null;
+   for (Operation op : operations.values()) if (op.kind == kind && op.destination.relativePath.equals(relativePath)) found = op;
+   return found;
+  }
+ }
+
+ /**
+  * 03.18: after process death no transfer thread is running, so active states are stale. Downloads become PAUSED
+  * (resumable), verification and imports become FAILED with a reason, cancellations complete. Returns records changed.
+  */
+ private boolean recovered;
+ public int recoverInterrupted() throws IOException {
+  synchronized (lock) {
+   if (recovered) return 0; // once per process: later callers may own live transfers
+   recovered = true;
+   int changed = 0; long now = System.currentTimeMillis();
+   for (Map.Entry<String, Operation> e : operations.entrySet()) {
+    Operation op = e.getValue(); Operation next = null;
+    if ((op.state == State.DOWNLOADING || op.state == State.PAUSING) && op.kind == Kind.MODEL_DOWNLOAD) next = op.withState(State.PAUSED);
+    else if (op.state == State.DOWNLOADING || op.state == State.PAUSING || op.state == State.VERIFYING) next = op.withState(State.FAILED).withError("interrupted", "Interrupted when the app stopped; retry to continue");
+    else if (op.state == State.CANCELING) next = op.withState(State.READY).withProgress(0, 0).clearError();
+    if (next != null) { e.setValue(next.withUpdatedAt(now)); changed++; }
+   }
+   if (changed > 0) saveLocked();
+   return changed;
+  }
  }
 
  public Operation get(String id) {
@@ -195,7 +260,7 @@ public final class TransferRepository {
    }
    Operation canceling = operations.get(id);
    if (!legalTransition(canceling.state, State.READY)) throw new IOException("Illegal transfer transition: " + canceling.state + " -> " + State.READY);
-   Operation ready = canceling.withState(State.READY).withUpdatedAt(System.currentTimeMillis()).clearError();
+   Operation ready = canceling.withState(State.READY).withProgress(0, 0).withUpdatedAt(System.currentTimeMillis()).clearError();
    operations.put(id, ready);
    saveLocked();
    return ready;
@@ -358,7 +423,8 @@ public final class TransferRepository {
   if (!operations.isEmpty()) b.append("\n ");
   b.append("]\n}\n");
   File tmp = new File(root, "transfers.json.tmp");
-  Files.write(tmp.toPath(), b.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING);
+  // 02.08: flush to disk before the atomic rename so a crash leaves either the old or the new complete store.
+  try (FileOutputStream out = new FileOutputStream(tmp)) { out.write(b.toString().getBytes(StandardCharsets.UTF_8)); out.getFD().sync(); }
   Files.move(tmp.toPath(), store.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
  }
 
