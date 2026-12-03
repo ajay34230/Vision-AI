@@ -53,6 +53,14 @@ public class ModelImportTest {
    ModelImport.run(vault,e,false,new ByteArrayInputStream(good),-1,null,null,null);
    check(installed.isFile()&&vaultDir.list().length==1,"replacement commit leaves single file");
 
+   // ---- 01.05 exact size: entries with a known size reject any other length before hashing
+   ModelCatalog.Entry sized=new ModelCatalog.Entry("sized",e.file.replace("custom-","sized-"),"u","u",good.length,ModelCatalog.GIB,0,"9".repeat(64),"Custom","Unknown");
+   ModelCatalog.addCustomEntry(sized);
+   fails(()->vault.install(sized,new ByteArrayInputStream(Arrays.copyOf(good,good.length-1))),"shorter than exact size");
+   fails(()->vault.install(sized,new ByteArrayInputStream(Arrays.copyOf(good,good.length+1))),"longer than exact size");
+   check(ModelVault.maxBytes(sized)==good.length,"max equals exact size");
+   ModelCatalog.removeCustomEntry(sized);
+
    // ---- 01.11 source file never moved or deleted
    File src=dir.resolve("user-source.gguf").toFile();Files.write(src.toPath(),good);
    ModelImport.run(vault,e,false,new FileInputStream(src),src.length(),null,null,null);

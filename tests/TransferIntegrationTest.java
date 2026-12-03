@@ -106,6 +106,13 @@ public class TransferIntegrationTest {
    check(ModelDownloads.describe(first).contains("/s")&&ModelDownloads.describe(first).contains("left"),"status shows speed and ETA");
    idle(timed);check(timed.snapshot(slowE).state==ModelDownloads.State.INSTALLED,"slow download verified");
 
+   // ---- 03.04 a server size that differs from the pinned catalogue size is rejected without retry
+   new ModelVault(models).remove(remote);calls.set(0);
+   ModelDownloads resized=new ModelDownloads(models,()->true,u->{calls.incrementAndGet();return new Fake(u,200,Arrays.copyOf(data,data.length-10),null);});
+   resized.start(remote);idle(resized);
+   check(calls.get()==1&&resized.snapshot(remote).error.contains("pinned catalogue size"),"size drift rejected: "+resized.snapshot(remote).error);
+   resized.cancel(remote);
+
    // ---- 03.15-03.17 status text uses only measured values
    check(ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.DOWNLOADING,50_000_000,100_000_000,"",2_000_000,25,"")).equals("Downloading • 50.0 MB / 100.0 MB • 2.0 MB/s • 25 s left"),"measured speed/ETA line");
    check(!ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.DOWNLOADING,0,100,"",-1,-1,"")).contains("/s"),"no speed shown before measurement");

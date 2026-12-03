@@ -321,3 +321,12 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   finishes, fails, is cancelled or paused, and when an allowed network returns (respecting the metered gate).
   Snapshot state QUEUED with position; cancel removes from queue. Model Hub: "Add to queue" / "Queued" /
   "Remove from queue". TransferIntegrationTest 95 checks; Android compile OK.
+
+## 2026-12-03 — 03.04 + 05.01–05.04 + 05.13 (catalogue audit and runtime compatibility)
+- `scripts/audit-catalog.py` fetches independent upstream metadata; all 9 SHA-256 match. Fixed 5 inexact sizes (2 wrong
+  by 39–82 MB), DeepSeek licence → MIT, pinned every download to its audited commit. `CatalogPinTest` (55 checks).
+- Sizes are now exact: ModelVault and ModelDownloads reject any other length (no +32 MiB tolerance).
+- 05.02: removed `ModelCatalogueAudit.auditCatalog/metadataMatches` (compared the catalogue with itself).
+- 05.04/05.13: `ModelCompat` reads `general.architecture` (bounded GGUF parser) and refuses architectures the pinned
+  llama.cpp b6500 cannot load; Qwen3.5 (`qwen35`) is labelled "NEEDS NEWER NATIVE RUNTIME", not downloadable, never
+  recommended. `ModelCompatTest` (16 checks). 24/24 suites; Android compile OK.

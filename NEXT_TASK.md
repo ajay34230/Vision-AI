@@ -14,6 +14,12 @@ ledger. Next micro-phases in order:
 6. Delete still-unused helpers: TransferSupport.Hosts/Ranges/Lengths/Identity, TransferAdvanced.Checkpoint/AtomicInstall (if unused).
 Delete any helper that is still unused after its phase.
 
+## Phase 05 status
+- 05.01–05.04, 05.13 DONE (JVM). Next unblocked: 05.14/05.15 memory estimates incl. KV cache (connect
+  `ModelCatalogueAudit.fitsWithOverhead` or replace it), 05.16 unify inference limits Java/native
+  (`validateInferenceSettings` vs EmbeddedEngine.configure vs JNI), 05.05 newer llama.cpp for qwen35 (needs NDK build:
+  try installing `ndk;27.2.12479018` + `cmake;3.22.1` here and run the native assemble).
+
 ## Carried follow-ups
 - 04.04 visible "Cancel import" control (cancellation implemented and tested; UI arrives with the import screen).
 - 01.19 device check of process death during SAF picker.

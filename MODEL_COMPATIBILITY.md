@@ -1,11 +1,32 @@
 # MODEL_COMPATIBILITY.md
 
-## Catalog
-- 9 built-in catalog records from v0.16.0 work.
-- Custom GGUF import supported with user-provided SHA-256 and license acknowledgment.
+## Upstream audit (2026-12-03, `scripts/audit-catalog.py` → `docs/engineering/MODEL_UPSTREAM_AUDIT.json`)
+Source: public Hugging Face API, independent of the app. Enforced by `CatalogPinTest` (download pinned to the audited
+commit, exact size, LFS SHA-256, architecture).
+
+| Model | Arch | Pinned revision | Exact bytes | SHA-256 | Licence | Loads on bundled llama.cpp b6500 |
+|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-0.5B-Instruct-GGUF | qwen2 | `ebb2015119` | 491,400,064 | match | Apache-2.0 | expected (arch present; device-unverified) |
+| Qwen2.5-Coder-1.5B-Instruct-GGUF | qwen2 | `f86cb2c1fa` | 1,117,320,768 | match | Apache-2.0 | expected (arch present; device-unverified) |
+| Qwen2.5-Coder-3B-Instruct-GGUF | qwen2 | `f74adce6aa` | 2,104,932,800 | match | see card | expected (arch present; device-unverified) |
+| Qwen2.5-Coder-7B-Instruct-GGUF | qwen2 | `13fb94bfda` | 4,683,073,536 | match | Apache-2.0 | expected (arch present; device-unverified) |
+| Qwen3.5-0.8B-Instruct-GGUF | qwen35 | `6ab461498e` | 532,517,120 | match | Apache-2.0 | NO — arch missing; download disabled |
+| Qwen3.5-2B-Instruct-GGUF | qwen35 | `f6d5376be1` | 1,280,835,840 | match | Apache-2.0 | NO — arch missing; download disabled |
+| LFM2-1.2B-Instruct-GGUF | lfm2 | `5399e76c64` | 730,893,248 | match | see card | expected (arch present; device-unverified) |
+| Gemma-3-1B-IT-GGUF | gemma3 | `f9c28bcd85` | 806,058,240 | match | Gemma | expected (arch present; device-unverified) |
+| DeepSeek-R1-Distill-Qwen-1.5B-GGUF | qwen2 | `13473bfed1` | 1,066,227,008 | match | MIT (base model) | expected (arch present; device-unverified) |
+
+Corrections made by the audit: Gemma-3-1B size (845,150,208 → 806,058,240), DeepSeek size (1,147,818,496 →
+1,066,227,008), Qwen2.5-Coder sizes made exact, DeepSeek licence Apache-2.0 → MIT (deepseek-ai card), all downloads
+pinned from `/resolve/main/` to commit SHAs.
+
+## Runtime compatibility
+- Bundled runtime: llama.cpp b6500 (a7a98e0f). Supported generative architectures: `ModelCompat.SUPPORTED`
+  (from LLM_ARCH_NAMES at that tag, excluding encoder-only/embedding/diffusion).
+- Every load goes through `EmbeddedEngine.load` → `ModelCompat.requireSupported` (reads `general.architecture` from the
+  GGUF header); unsupported or unknown architectures are refused before the native backend is touched.
+- Qwen3.5 (`qwen35`) needs a newer llama.cpp → Phase 05.05 (select and review newer revision, NDK build, device test).
 
 ## Verification status
-- Metadata/hash: JVM tests pass.
-- Download/import: JVM/unit logic only.
-- Native load/generation: BLOCKED (no NDK/device).
-- Compatibility matrix by architecture and device: pending.
+- Metadata/hash/size/revision: verified against upstream (JVM).
+- Native load/generation on device: BLOCKED (B2/B4).

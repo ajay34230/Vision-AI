@@ -14,7 +14,7 @@ public class OfflineCoreTest {
   ModelCatalog.Entry roomy=ModelCatalog.recommend(6*g,4*g,5*g,true);
   check(roomy!=null&&ModelCatalog.fits(roomy,6*g,4*g,5*g,true),"6GB roomy");
   ModelCatalog.Entry tight=ModelCatalog.recommend(6*g,1*g,5*g,true);
-  check(tight!=null&&tight.bytes<=roomy.bytes,"available RAM matters");
+  check(roomy!=null&&(tight==null||tight.bytes<=roomy.bytes),"available RAM matters (nothing loadable fits 1 GiB free)");
   check(ModelCatalog.recommend(1*g,1*g,5*g,true)==null,"low physical RAM");
   check(ModelCatalog.recommend(8*g,4*g,500_000_000,true)==null,"storage");
   check(ModelCatalog.recommend(8*g,4*g,5*g,false)==null,"ABI");

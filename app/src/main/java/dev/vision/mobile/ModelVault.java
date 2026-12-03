@@ -24,8 +24,6 @@ public final class ModelVault {
  private static final java.util.regex.Pattern STAGING=java.util.regex.Pattern.compile("(.+)\\.[0-9a-f]{32}\\.vimport");
  /** Free space that must remain during and after a copy so the OS and app stay usable. */
  static final long RESERVE_BYTES=64L*1024*1024;
- /** Tolerance above the catalogue size for entries whose exact size is not pinned. */
- static final long SIZE_TOLERANCE=32L*1024*1024;
  static final long SPACE_CHECK_INTERVAL=32L*1024*1024;
  static final long PROGRESS_INTERVAL_MS=150; // ~6-7 UI updates per second
 
@@ -136,6 +134,7 @@ public final class ModelVault {
     tmp=new File(root,dest.getName()+"."+UUID.randomUUID().toString().replace("-","")+PART_SUFFIX);
     long copied=copy(source,tmp,max,progress,expected,cancel);
     if(sourceSize>=0&&copied!=sourceSize)throw new IOException("Copied "+copied+" bytes but source reported "+sourceSize+" (truncated or changed source)");
+    if(e.bytes>0&&copied!=e.bytes)throw new IOException("File is "+copied+" bytes; this model must be exactly "+e.bytes+" bytes");
     if(progress!=null)progress.verifying();
     if(!e.sha256.equals(ModelCatalog.digestGguf(new FileInputStream(tmp),max)))throw new IOException("Model checksum mismatch");
     commit(tmp,dest);
@@ -146,7 +145,8 @@ public final class ModelVault {
    }
   }
  }
- static long maxBytes(ModelCatalog.Entry e){return e.bytes>0?e.bytes+SIZE_TOLERANCE:ModelCatalog.MAX_CUSTOM_BYTES;}
+ /** Catalogue sizes are exact (audited upstream, or the verified size of a custom import). */
+ static long maxBytes(ModelCatalog.Entry e){return e.bytes>0?e.bytes:ModelCatalog.MAX_CUSTOM_BYTES;}
  private static long mb(long b){return b/1_000_000;}
 
  private long copy(InputStream in,File tmp,long max,Progress progress,long progressTotal,Cancel cancel)throws IOException{

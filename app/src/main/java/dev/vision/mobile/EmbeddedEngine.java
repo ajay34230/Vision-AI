@@ -9,7 +9,7 @@ public final class EmbeddedEngine {
  public EmbeddedEngine(Backend backend){this.backend=backend;}
  public synchronized void configure(int context,int output,int threads)throws IOException{idle();if(context<512||context>8192||output<32||output>2048||output>=context||threads<1||threads>8)throw new IOException("Invalid context, output or thread limit");this.context=context;this.output=output;this.threads=threads;}
  private void idle()throws IOException{if(running)throw new IOException("Local generation in progress");}
- public synchronized void load(String id,File file)throws IOException{idle();if(!file.isFile())throw new IOException("Model file missing");loaded=null;last=null;backend.unload();backend.load(file.getAbsolutePath());loaded=id;}
+ public synchronized void load(String id,File file)throws IOException{idle();if(!file.isFile())throw new IOException("Model file missing");ModelCompat.requireSupported(file);loaded=null;last=null;backend.unload();backend.load(file.getAbsolutePath());loaded=id;}
  public synchronized void unload()throws IOException{idle();backend.unload();loaded=null;last=null;}
  public synchronized String loaded(){return loaded;}
  public synchronized Result last(){return last;}

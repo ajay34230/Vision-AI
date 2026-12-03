@@ -2,7 +2,10 @@ package dev.vision.mobile;
 
 import java.util.*;
 
-/** Pure-Java audit helpers for Stage D model catalogue metadata and fit estimates. */
+/**
+ * Model classification and compatibility labels. Upstream metadata verification lives in scripts/audit-catalog.py +
+ * CatalogPinTest (independent Hugging Face API data), not here.
+ */
 public final class ModelCatalogueAudit {
  private ModelCatalogueAudit() {}
 
@@ -13,30 +16,6 @@ public final class ModelCatalogueAudit {
   if (ModelCatalog.researchOnly(e)) return Classification.RESEARCH_ONLY;
   if (e.id.endsWith("-Custom-GGUF")) return Classification.CUSTOM;
   return Classification.VERIFIED;
- }
-
- public static boolean metadataMatches(ModelCatalog.Entry actual, ModelCatalog.Entry expected) {
-  if (actual == null || expected == null) return false;
-  return Objects.equals(actual.id, expected.id)
-    && Objects.equals(actual.file, expected.file)
-    && Objects.equals(actual.sha256, expected.sha256)
-    && actual.bytes == expected.bytes
-    && actual.minRam == expected.minRam
-    && actual.minAvailable == expected.minAvailable
-    && Objects.equals(actual.license, expected.license)
-    && Objects.equals(actual.quant, expected.quant);
- }
-
- public static List<String> auditCatalog(List<ModelCatalog.Entry> actual) {
-  List<String> findings = new ArrayList<>();
-  List<ModelCatalog.Entry> expected = ModelCatalog.entries();
-  if (actual == null || actual.size() != expected.size()) findings.add("catalog size mismatch: expected " + expected.size() + " got " + (actual == null ? "null" : actual.size()));
-  if (actual != null) {
-   for (int i = 0; i < Math.min(actual.size(), expected.size()); i++) {
-    if (!metadataMatches(actual.get(i), expected.get(i))) findings.add("metadata mismatch at index " + i + ": " + (actual.get(i) == null ? "null" : actual.get(i).id));
-   }
-  }
-  return findings;
  }
 
  public static boolean fitsWithOverhead(ModelCatalog.Entry e, long totalRam, long availableRam, long storage, boolean arm64) {
@@ -57,7 +36,19 @@ public final class ModelCatalogueAudit {
  public static String compatibilityStatus(ModelCatalog.Entry e) {
   if (e == null) return "unsupported";
   if (ModelCatalog.researchOnly(e)) return "research-only";
+  if (ModelCompat.catalogUnsupported(e)) return "runtime-unsupported";
   if (classify(e) == Classification.CUSTOM) return "custom-unverified";
   return "metadata-verified-native-unverified";
+ }
+
+ /** 08.08: user-facing label that separates upstream-verified files from untested runtime compatibility. */
+ public static String compatibilityLabel(ModelCatalog.Entry e) {
+  switch (compatibilityStatus(e)) {
+   case "research-only": return "RESEARCH LICENCE";
+   case "custom-unverified": return "CUSTOM • YOUR CHECKSUM";
+   case "runtime-unsupported": return "NEEDS NEWER NATIVE RUNTIME";
+   case "metadata-verified-native-unverified": return "UPSTREAM-VERIFIED FILE • DEVICE UNTESTED";
+   default: return "UNSUPPORTED";
+  }
  }
 }
