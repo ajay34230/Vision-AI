@@ -22,30 +22,6 @@ public class TransferAdvancedTest {
   check(m.rateBytesPerSecond()==500,"rate");
   check(m.etaSeconds(1000)==2,"eta");
   check(new TransferAdvanced.Metrics(10,0).rateBytesPerSecond()==0,"zero elapsed");
-  // checkpoint
-  Path dir=Files.createTempDirectory("vision-checkpoint");
-  File cpFile=new File(dir.toFile(),"cp.json");
-  TransferAdvanced.Checkpoint cp=new TransferAdvanced.Checkpoint("op-1",42,100,"etag","rev",123);
-  TransferAdvanced.Checkpoint.save(cpFile,cp);
-  TransferAdvanced.Checkpoint loaded=TransferAdvanced.Checkpoint.load(cpFile);
-  check(loaded!=null && loaded.operationId.equals("op-1") && loaded.bytesTransferred==42,"checkpoint round trip");
-  check(TransferAdvanced.Checkpoint.load(new File(dir.toFile(),"missing.json"))==null,"missing checkpoint");
-  // atomic install
-  File partial=new File(dir.toFile(),"model.part");
-  Files.write(partial.toPath(),new byte[]{1,2,3});
-  File dest=new File(dir.toFile(),"model.gguf");
-  String hash="039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81"; // sha256 of 1,2,3? verify computed
-  // compute actual
-  // We'll use mismatch to test cleanup? Instead test success with null expected
-  rejects(()->TransferAdvanced.AtomicInstall.install(partial,dest,null));
-  rejects(()->TransferAdvanced.AtomicInstall.install(partial,dest,""));
-  check(partial.isFile()&&!dest.exists(),"02.13 missing checksum refused without side effects");
-  File installed=TransferAdvanced.AtomicInstall.install(partial,dest,hash);
-  check(installed==dest && dest.isFile() && !partial.exists(),"atomic install");
-  Files.write(partial.toPath(),new byte[]{9});
-  File dest2=new File(dir.toFile(),"model2.gguf");
-  rejects(()->TransferAdvanced.AtomicInstall.install(partial,dest2,"0000000000000000000000000000000000000000000000000000000000000000"));
-  check(!partial.exists(),"mismatch cleanup");
   // background policy
   check(TransferAdvanced.BackgroundPolicy.supportsForegroundService(),"foreground service support");
   check(!TransferAdvanced.BackgroundPolicy.notificationChannelId().isEmpty(),"channel id");

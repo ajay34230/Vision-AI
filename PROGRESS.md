@@ -372,3 +372,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - `fetch-llama.sh` pin, `ModelCompat.RUNTIME`/`SUPPORTED` regenerated (111 archs), Qwen3.5 shapes (hybrid KV layers),
   host harness accepts `LLAMA_SRC`. Host run: all 7 catalogue models ≤ 2B load, stream, cancel and answer correctly.
   ModelCompatTest now checks every catalogue entry is loadable and the gate still refuses unknown architectures.
+
+## 2026-12-03 — 03.22 cleanup of disconnected transfer helpers
+- Deleted `UploadExportSupport` (never called by the app) and its test, `TransferSupport.Hosts/Ranges/Lengths/Identity`
+  and `TransferAdvanced.Checkpoint/AtomicInstall` (superseded by ModelDownloads/ModelVault). PLAN.md P063/P065–P070
+  corrected: earlier "VERIFIED (JVM scope)" entries described disconnected helpers, not app features.
+- Remaining helpers are all called from production code (Retry, Metrics, BackgroundPolicy, sha256, Policy,
+  NetworkState, policyAllows, requiresDataConfirmation, pauseReason). 28/28 suites.

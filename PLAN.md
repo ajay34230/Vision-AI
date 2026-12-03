@@ -55,14 +55,14 @@ P020-P043 are implemented and verified for JVM scope: SAF source-size progress, 
 - P060 [DL] Persist transfer checkpoints and recovery metadata across restarts. — VERIFIED (JVM scope: `TransferAdvanced.Checkpoint`)
 - P061 [DL] Choose compliant background job/foreground mechanism for supported APIs. — BLOCKED (Android background execution; documented `BackgroundPolicy`)
 - P062 [DL] Integrate user-initiated background execution and lifecycle-safe ownership. — BLOCKED (Android lifecycle/device)
-- P063 [DL] Add real progress notifications, channel, actions and permission handling. — BLOCKED (Android notifications)
+- P063 [DL] Add real progress notifications, channel, actions and permission handling. — IMPLEMENTED (03.19–03.21: `TransferService` dataSync foreground service, channel, Pause/Cancel actions, POST_NOTIFICATIONS request); device behaviour UNVERIFIED (B2)
 - P064 [DL] Test screen-off, background, rotation, process death and restart recovery. — BLOCKED (device/runtime)
-- P065 [IMPORT] Connect import state to shared transfer repository and UI observers. — VERIFIED (JVM scope: `TransferAdvanced.ImportBridge`)
-- P066 [PROJECT] Audit existing outbound upload/export endpoints and permissions. — VERIFIED (JVM scope: `UploadExportSupport.EndpointAudit`)
-- P067 [PROJECT] Implement real outbound transfer progress for supported endpoints. — VERIFIED (JVM scope: `UploadExportSupport.OutboundTransfer`)
-- P068 [PRIV] Add explicit upload destination, content/size consent and privacy notice. — VERIFIED (JVM scope: `UploadExportSupport.Consent`)
-- P069 [PROJECT] Add safe upload cancellation/retry/server response handling. — VERIFIED (JVM scope: `OutboundTransfer` cancellation/retry)
-- P070 [MODEL] Provide safe model export/import; disable unsupported remote uploads. — VERIFIED (JVM scope: `UploadExportSupport.ModelExchange`)
+- P065 [IMPORT] Connect import state to shared transfer repository and UI observers. — VERIFIED (`ModelImport.Ledger` used by MainActivity imports; TransferIntegrationTest). `ImportBridge` was a disconnected helper and was removed
+- P066 [PROJECT] Audit existing outbound upload/export endpoints and permissions. — DONE as audit: the app's only outbound endpoints are provider chat (ProviderTransport), read-only GitHub REST and model downloads; there is no upload. `UploadExportSupport` was never called by the app and was deleted (2026-12-03)
+- P067 [PROJECT] Implement real outbound transfer progress for supported endpoints. — NOT APPLICABLE today (no upload feature). Previous "VERIFIED" referred to a disconnected helper (deleted)
+- P068 [PRIV] Add explicit upload destination, content/size consent and privacy notice. — NOT APPLICABLE today; provider sends already require the per-request "Send conversation?" consent dialog. Disconnected helper deleted
+- P069 [PROJECT] Add safe upload cancellation/retry/server response handling. — NOT APPLICABLE today (no upload). Disconnected helper deleted
+- P070 [MODEL] Provide safe model export/import; disable unsupported remote uploads. — PARTIAL: import is real (ModelImport, SAF, staged + verified); model export is NOT implemented; no remote upload exists. Disconnected `ModelExchange` deleted
 - P071 [QA] Test all transfer transitions, protocol errors and policy combinations. — VERIFIED (JVM scope: existing transfer tests)
 - P072 [QA] Compile and test background behavior on supported Android environments. — BLOCKED (Android runtime/device)
 Stage C transfer work is otherwise complete for JVM scope; remaining gaps are Android/device background and notification verification. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
