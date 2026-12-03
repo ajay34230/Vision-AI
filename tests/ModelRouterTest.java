@@ -39,6 +39,14 @@ public class ModelRouterTest {
   try{new ModelRouter(null).run("x",null,null,1,(role,route,p)->"x",null,null);ok(false,"no model");}catch(IOException e){ok(e.getMessage().contains("No model for Planner"),"no model message");}
   try{r.run("x",null,null,1,(role,route,p)->" ",null,null);ok(false,"empty");}catch(IOException e){ok(e.getMessage().contains("empty reply"),"empty reply");}
   try{r.run("  ",null,null,1,(role,route,p)->"x",null,null);ok(false,"blank task");}catch(IOException e){ok(true,"blank task");}
+  // Built-in skills: role defaults + keyword matches within budget; on-device steps get a smaller budget.
+  List<String> ids=new ArrayList<>();for(BuiltinSkills.Skill k:BuiltinSkills.pick(ModelRouter.Role.EXPERT,"fix the crash in my android activity",2000))ids.add(k.id);
+  ok(ids.get(0).equals("android")&&ids.contains("debugging")&&ids.contains("clean-code")&&!ids.contains("ui-design"),"skills picked "+ids);
+  ok(BuiltinSkills.pick(ModelRouter.Role.DESIGNER,"design a login screen",2000).get(0).id.equals("ui-design"),"designer skill");
+  ok(BuiltinSkills.guidance(ModelRouter.Role.CODER,"x",0).isEmpty()&&BuiltinSkills.guidance(ModelRouter.Role.CODER,"python script",400).length()<=420,"budget respected");
+  for(BuiltinSkills.Skill k:BuiltinSkills.ALL_SKILLS)ok(!k.roles.isEmpty()&&k.text.length()<400,"skill short: "+k.id);
+  String[] seen=new String[1];new ModelRouter(local).run("python script",null,null,1,(role,route,p)->{if(role==ModelRouter.Role.CODER)seen[0]=p;return role==ModelRouter.Role.REVIEWER?"VERDICT: PASS":"ok";},null,null);
+  ok(seen[0].contains("Guidelines:")&&seen[0].contains("Python:")&&seen[0].indexOf("Guidelines:")<seen[0].indexOf("Request:"),"guidance in prompt");
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),java.nio.charset.StandardCharsets.UTF_8);
   ok(ui.contains("r.run(t,refs,forced,3,")&&ui.contains("ensureLoaded(")&&ui.contains("teamAssign("),"team mode wired");
   System.out.println("ModelRouterTest passed "+checks);

@@ -543,3 +543,9 @@ background work with progress and animations; image generation/animation; >10 to
 - Not done / honest limits: phone speed unmeasured (B2) — >10 tok/s for 3B+ models on phones is not guaranteed and
   depends on the SoC; image generation and animation generation need a separate engine (e.g. stable-diffusion.cpp,
   ~1–2 GB models) — owner decision pending; background agent work with notification progress not yet built.
+
+## 2026-12-03 — Built-in skill packs
+- `BuiltinSkills`: 14 short original skill packs (planning, requirements, UI design, motion, accessibility, Android,
+  web, Python, clean code, debugging, security, performance, testing, code review), each tied to roles and keywords.
+  Every team step gets role defaults plus task-matched skills within a budget (900 chars; 500 for on-device models).
+  Reviewer skill says to PASS correct work rather than invent issues. Listed on the Skills page. ModelRouterTest 44.

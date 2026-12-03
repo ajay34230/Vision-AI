@@ -3,7 +3,7 @@
 Reread `CLAUDE_MASTER.md` before every micro-phase.
 
 ## Owner priorities (2026-12-03)
-Team mode DONE (see PROGRESS). Next in order: (1) built-in skill packs selectable per role; (2) Settings consolidation — move every option (inference, autosave, chat, team, providers' local-only, appearance) into categorised Settings; (3) background agent/team work in TransferService-style foreground service with notification progress; (4) restrained progress animations; (5) speed: expose threads/batch/flash-attention/KV-quant options and measure; (6) image generation — needs owner decision on engine size.
+Team mode DONE (see PROGRESS). Skill packs DONE. Next in order: (2) Settings consolidation — move every option (inference, autosave, chat, team, providers' local-only, appearance) into categorised Settings; (3) background agent/team work in TransferService-style foreground service with notification progress; (4) restrained progress animations; (5) speed: expose threads/batch/flash-attention/KV-quant options and measure; (6) image generation — needs owner decision on engine size.
 
 ## Exact next phase
 Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,

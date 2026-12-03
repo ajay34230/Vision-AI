@@ -45,6 +45,9 @@ final class ModelRouter {
 
  private final EnumMap<Role,Route> routes=new EnumMap<>(Role.class);private Route fallback;
  ModelRouter(Route fallback){this.fallback=fallback;}
+ /** Characters of built-in skill guidance per step (0 = none). Small for on-device models. */
+ private int skillBudget=900;private String currentTask="";
+ void skillBudget(int chars){skillBudget=Math.max(0,chars);}
  void setFallback(Route r){fallback=r;}
  void assign(Role role,Route route){if(route==null)routes.remove(role);else routes.put(role,route);}
  Route assigned(Role role){return routes.get(role);}
@@ -70,7 +73,7 @@ final class ModelRouter {
   */
  Result run(String task,String context,Role forced,int maxRounds,Caller caller,Consumer<String> progress,BooleanSupplier stopped)throws IOException{
   if(task==null||task.trim().isEmpty())throw new IOException("Describe the task first");
-  int rounds=Math.max(1,Math.min(4,maxRounds));List<Step> steps=new ArrayList<>();String ctx=context==null||context.isEmpty()?"":"\n\nProject context (reference only):\n"+context;
+  currentTask=task;int rounds=Math.max(1,Math.min(4,maxRounds));List<Step> steps=new ArrayList<>();String ctx=context==null||context.isEmpty()?"":"\n\nProject context (reference only):\n"+context;
   String plan=step(Role.PLANNER,"Request:\n"+task+ctx,caller,steps,progress,stopped);
   String design="";if(needsDesign(task))design=step(Role.DESIGNER,"Request:\n"+task+"\n\nPlan:\n"+plan,caller,steps,progress,stopped);
   Role coder=forced!=null?forced:codingRole(task);
@@ -90,7 +93,8 @@ final class ModelRouter {
   Route r=route(role);if(r==null||r.endpoint.isEmpty()||r.model.isEmpty())throw new IOException("No model for "+role.label+". Choose a default model or assign one in Team settings.");
   if(progress!=null)progress.accept(role.label+" working on "+r+"…");
   long t0=System.currentTimeMillis();String out;
-  try{out=caller.call(role,r,"You are the "+role.label+" in a software team. "+role.skill+"\n\n"+body);}
+  String guide=BuiltinSkills.guidance(role,currentTask,r.embedded()?Math.min(skillBudget,500):skillBudget);
+  try{out=caller.call(role,r,"You are the "+role.label+" in a software team. "+role.skill+(guide.isEmpty()?"":"\n"+guide)+"\n\n"+body);}
   catch(IOException ex){steps.add(new Step(role,r.toString(),"failed: "+ex.getMessage(),System.currentTimeMillis()-t0));throw ex;}
   if(out==null||out.trim().isEmpty()){steps.add(new Step(role,r.toString(),"empty reply",System.currentTimeMillis()-t0));throw new IOException(role.label+" returned an empty reply");}
   String clean=role==Role.REVIEWER?stripThink(out).trim():trimEcho(out);if(clean.isEmpty()){steps.add(new Step(role,r.toString(),"empty reply",System.currentTimeMillis()-t0));throw new IOException(role.label+" returned an empty reply");}
