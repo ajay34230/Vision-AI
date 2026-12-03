@@ -461,3 +461,11 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - `StudioUi.chatError` maps real failure types/messages (offline, timeout, refused connection, model not loaded,
   local-only required, bad provider settings, HTTP 401/403/404/429/5xx, no SSE, oversized reply, output limit) to a
   next step, always followed by the original message; unknown errors are shown unchanged. StudioUiTest 138.
+
+## 2026-12-03 — 07.10 attachments
+- "Attach file" adds up to 3 text/code files to the next message, from the project or from the device (opened
+  read-only via the system picker). `ChatAttachments` accepts only strict UTF-8 without NUL bytes, ≤200 KB per file,
+  ≤60,000 characters total (≤8,000 for on-device models, whose context is small). Attached files show as removable
+  chips; the send dialog names how many are included. Files are embedded in a fence longer than any backtick run in
+  them, so the saved message, history and Regenerate keep them intact; user bubbles render them as code blocks.
+  ChatFormat now supports longer fences. ChatAttachmentsTest 16; 35/35 suites; Android compile OK.

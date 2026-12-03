@@ -36,9 +36,10 @@ final class ChatFormat {
   for(int i=0;i<lines.length;i++){
    String line=lines[i],trim=line.trim();
    if(trim.startsWith("```")){
-    flush(out,text);String lang=trim.substring(3).trim();if(!lang.matches("[A-Za-z0-9_+#.-]{0,24}"))lang="";
+    int n=0;while(n<trim.length()&&trim.charAt(n)=='`')n++;String fence=trim.substring(0,n);
+    flush(out,text);String lang=trim.substring(n).trim();if(!lang.matches("[A-Za-z0-9_+#.-]{0,24}"))lang="";
     StringBuilder code=new StringBuilder();boolean closed=false;int j=i+1;
-    for(;j<lines.length;j++){if(lines[j].trim().equals("```")){closed=true;break;}if(code.length()>0)code.append('\n');code.append(lines[j]);}
+    for(;j<lines.length;j++){if(lines[j].trim().equals(fence)){closed=true;break;}if(j>i+1)code.append('\n');code.append(lines[j]);}
     out.add(new Block(Kind.CODE,code.toString(),lang,!closed));i=j;continue;
    }
    if(text.length()>0)text.append('\n');text.append(line);
