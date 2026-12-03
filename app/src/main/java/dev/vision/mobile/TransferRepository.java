@@ -117,11 +117,15 @@ public final class TransferRepository {
  }
 
  public Operation create(String requestedId, Kind kind, Source source, Destination destination, Metadata metadata) throws IOException {
+  return create(requestedId, kind, source, destination, metadata, State.READY);
+ }
+ public Operation create(String requestedId, Kind kind, Source source, Destination destination, Metadata metadata, State initialState) throws IOException {
   validate(kind, source, destination, metadata);
+  if (initialState == null || (initialState != State.READY && initialState != State.PAUSED && initialState != State.FAILED)) throw new IOException("Unsupported initial transfer state");
   String id = (requestedId == null || requestedId.trim().isEmpty()) ? UUID.randomUUID().toString() : requestedId.trim();
   if (!id.matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")) throw new IOException("Invalid transfer operation id");
   long now = System.currentTimeMillis();
-  Operation operation = new Operation(id, kind, State.READY, source, destination, metadata, 0, 0, now, now, 0, "", "");
+  Operation operation = new Operation(id, kind, initialState, source, destination, metadata, 0, 0, now, now, 0, "", "");
   synchronized (lock) {
    if (operations.containsKey(id)) throw new IOException("Transfer operation already exists: " + id);
    if (operations.size() >= MAX_OPERATIONS) throw new IOException("Transfer repository is full");

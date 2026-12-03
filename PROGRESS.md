@@ -204,3 +204,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Added `TransferRepositoryTest` (23 checks) and registered it in `scripts/test-core.sh`.
 - Updated PLAN.md and NEXT_TASK.md; next phase is P046.
 - Verification: all 16 JVM suites pass including new test; ParseJava reports 27 sources.
+
+## 2026-12-03 — P046-P056 transfer support closure (this session)
+- Added `TransferSupport` with migration, per-model locks, transport policy, data-usage confirmation, HTTPS host/redirect validation, Range/Content-Range validation, ETag/revision identity checks, length/truncation/disk-space validation and network pause reasons.
+- Extended `TransferRepository.create` with an initial-state parameter for migrated/paused operations.
+- Added `TransferSupportTest` (32 checks) and registered it in `scripts/test-core.sh`.
+- Updated PLAN.md and NEXT_TASK.md; next phase is P057.
+- Verification: all 17 JVM suites pass; ParseJava reports 28 sources.

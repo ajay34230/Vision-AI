@@ -1,7 +1,7 @@
 # NEXT_TASK.md
 
 ## Exact next phase
-P046 [DL] Migrate existing partial files and legacy DownloadManager records safely.
+P057 [DL] Implement bounded retry/backoff and retryable vs permanent failures.
 
 ## Immediate actions
 1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P044.
@@ -13,6 +13,7 @@ P046 [DL] Migrate existing partial files and legacy DownloadManager records safe
 - P020-P043 verified for JVM scope; P042-P043 device smoke tests remain BLOCKED.
 - P044 verified: transfer domain schema and transition table documented.
 - P045 verified: durable transfer repository and stable operation IDs (23 JVM checks).
+- P046-P056 verified for JVM scope: migration, conflict locking, transport policy, data confirmation, network handling, HTTPS validation, Range/Content-Range, identity, length/disk handling, pause/resume/cancel (32 TransferSupport checks).
 - Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator, ModelVault source closure.
 - All 15 JVM suites pass; ParseJava reports 26 sources.
 

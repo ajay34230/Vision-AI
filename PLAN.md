@@ -38,7 +38,18 @@ P020-P043 are implemented and verified for JVM scope: SAF source-size progress, 
 ## Stage C — Durable download/import/upload infrastructure
 - P044 [ARC] Define transfer domain schema and legal transition table. — VERIFIED (`docs/engineering/TRANSFER_DOMAIN.md`)
 - P045 [DATA] Implement durable transfer repository and stable operation IDs. — VERIFIED (JVM scope: `TransferRepository` + `TransferRepositoryTest`, 23 checks)
-P046-P072 are partially implemented through ModelDownloads, ModelVault, ModelCatalog and MainActivity. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
+- P046 [DL] Migrate existing partial files and legacy DownloadManager records safely. — VERIFIED (JVM scope: `TransferSupport.Migration`, partial migration test)
+- P047 [DL] Implement per-model conflict locking and duplicate transfer prevention. — VERIFIED (JVM scope: `TransferSupport.Locks`)
+- P048 [DL] Introduce transport policy: Wi-Fi default, explicit cellular setting. — VERIFIED (JVM scope: `TransferSupport.Policy`)
+- P049 [DL] Add per-transfer data usage/size confirmation and metered network notice. — VERIFIED (JVM scope: `requiresDataConfirmation`)
+- P050 [DL] Enforce policy for initial connect, redirect and active reads. — VERIFIED (JVM scope: policyAllows + host/range validators)
+- P051 [DL] Correct network change handling and pause with actionable reason. — VERIFIED (JVM scope: `pauseReason`)
+- P052 [DL] Validate HTTPS host/redirect chain and protect credentials. — VERIFIED (JVM scope: `TransferSupport.Hosts`)
+- P053 [DL] Implement robust Range and Content-Range verification. — VERIFIED (JVM scope: `TransferSupport.Ranges` + ModelDownloads)
+- P054 [DL] Handle 200 restart, 416, changed file identity and ETag/revision safely. — VERIFIED (JVM scope: `TransferSupport.Identity` + ModelDownloads)
+- P055 [DL] Handle incorrect/unknown lengths, truncation and disk-full errors. — VERIFIED (JVM scope: `TransferSupport.Lengths`)
+- P056 [DL] Implement safe pause/resume/cancel with explicit state transitions. — VERIFIED (JVM scope: `TransferRepository` + ModelDownloads)
+P057-P072 remain partially implemented; background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
 
 ## Stage D — Model catalogue and real inference
 P073-P094 are partially implemented. Catalog metadata is verified against upstream hashes in JVM tests; native backend load/generation on real device is unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.
