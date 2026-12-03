@@ -53,6 +53,9 @@ public class ConversationsTest {
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),java.nio.charset.StandardCharsets.UTF_8);
   for(String w:new String[]{"new Conversations(new File(getFilesDir(),\"chats\"),new File(getFilesDir(),\"chat-v1.bin\"))","convos.select(i.id)","convos.create()","convos.rename(i.id,","convos.archive(i.id,!i.archived)","convos.delete(i.id)","convos.list(arch.isChecked(),query)","target.replaceLast(user,reply)","else target.add(user,reply);if(convos!=null)convos.touched(convId,user)","copyText(\"Reply\",t.reply)","()->regenerateChat()","final PremiumCore.Chat target=chat;"})
    ok(ui.contains(w),"wired: "+w);
+  // 07.12 drafts per conversation; 07.14 measured stats.
+  ok(ui.contains("if(!id.equals(openChatId))switchDraft(id);")&&ui.contains("protected void onPause(){foreground=false;saveDraft();")&&ui.contains("edit().remove(\"draft:\"+i.id)"),"drafts saved on switch/pause, removed on delete");
+  ok(ui.contains("chatLive.setText(\"Response complete • \"+stats+warning)")&&ui.contains("chatStats(EmbeddedEngine.ENDPOINT.equals(ep),started,reply)"),"generation stats shown");
   ok(!ui.contains("chat.add(user,reply)"),"reply saved to the conversation captured at send time");
   System.out.println("ConversationsTest passed "+checks);
  }

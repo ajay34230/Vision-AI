@@ -442,3 +442,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   and spaced asterisks stay literal; underscores untouched). Chat bubbles render reasoning collapsed behind
   "Show reasoning", code in a monospace, horizontally scrollable, token-coloured box with "Copy code", text with spans.
   Nothing is linked or executed. ChatFormatTest 21; 33/33 suites; Android compile OK. Device rendering unverified.
+
+## 2026-12-03 — 07.12 drafts + 07.14 generation stats
+- Unsent composer text is saved per conversation (private prefs, ≤20,000 chars) when switching conversations and on
+  pause, restored when the conversation is reopened, removed when it is sent or the conversation is deleted.
+- After a reply, the status line shows measured numbers: on-device replies use the engine's token count and time
+  (tok/s incl. prefill); provider replies show wall time and characters. Nothing is estimated.
+- ConversationsTest 42; 33/33 suites; Android compile OK.

@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Unsent messages are kept as a draft per conversation. After each reply Vision shows measured speed (on-device tokens per second) or response time.
 - Chat replies are formatted: headings, lists, bold/italic, inline code, highlighted code blocks with Copy code, and model reasoning collapsed behind "Show reasoning".
 - Chat keeps multiple private conversations: create, search (titles and messages), rename, archive and delete. Your existing chat history is kept as the first conversation. Replies can be copied, and the last reply can be regenerated.
 - Model Hub is now a full page with search, Available/Installed/Transfers/Import tabs and family filters; model cards stay compact with details on demand. Provider settings have their own tab.
