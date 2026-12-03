@@ -59,6 +59,10 @@ final class ModelDownloads {
  /** Bytes still to download for {@code e}, or -1 when the size is unknown. */
  synchronized long remaining(ModelCatalog.Entry e){return e.bytes>0?Math.max(0,e.bytes-partial(e).length()):-1;}
  synchronized boolean waitingForNetwork(ModelCatalog.Entry e){return waitingForNetwork==e;}
+ /** The model a background transfer is working on (active or waiting for an allowed network), or null. */
+ synchronized ModelCatalog.Entry current(){return active!=null?active:waitingForNetwork;}
+ /** 03.19: true while a foreground service must keep the process alive for a user-started transfer. */
+ synchronized boolean hasWork(){return active!=null||waitingForNetwork!=null;}
  /**
   * Called by the platform on every connectivity change. Pauses the active transfer when the policy is violated and
   * resumes a policy-paused transfer once an allowed network is back. Returns true if it resumed a transfer.

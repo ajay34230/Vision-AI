@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Model downloads continue in the background with a progress notification offering Pause and Cancel.
 - Downloads pause when the network no longer matches the policy and resume automatically; metered downloads require confirmation with the data size.
 - Downloads retry transient failures with bounded backoff and show measured speed and time remaining.
 - Downloads and imports are now recorded in one persistent transfer repository (real progress, verified INSTALLED,

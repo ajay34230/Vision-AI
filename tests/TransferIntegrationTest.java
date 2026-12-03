@@ -202,10 +202,12 @@ public class TransferIntegrationTest {
    pol.start(polE);long until2=System.currentTimeMillis()+5000;while(pol.snapshot(polE).bytes<120_000&&System.currentTimeMillis()<until2)Thread.sleep(10);
    allowed.set(false);pol.networkChanged();idle(pol);
    check(pol.waitingForNetwork(polE),"second policy pause waiting");
+   check(pol.hasWork()&&pol.current()==polE&&!pol.busy(),"03.19 service keeps running while waiting for network");
    pol.pause(polE);
    check(!pol.waitingForNetwork(polE)&&pol.snapshot(polE).note.isEmpty(),"user pause clears waiting state");
    allowed.set(true);
    check(!pol.networkChanged()&&!pol.busy()&&pol.snapshot(polE).state==ModelDownloads.State.PAUSED,"no automatic resume after user pause");
+   check(!pol.hasWork()&&pol.current()==null,"service stops when nothing is active or waiting");
    pol.cancel(polE);
 
    // ---- 03.18 process death: stale active states recovered once per process

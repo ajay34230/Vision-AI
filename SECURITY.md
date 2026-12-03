@@ -10,3 +10,6 @@
 
 ## Current status
 Static audit pending (P016, P206-P211). No real secret scan performed in this pass.
+## Permissions added 2026-12-03
+- FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC: only for user-started model downloads (TransferService, not exported).
+- POST_NOTIFICATIONS: transfer progress notification; requested once, optional.

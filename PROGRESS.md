@@ -303,3 +303,14 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   failing (`PolicyPause`, ledger PAUSED, note "waiting for Wi-Fi…"); a platform `NetworkCallback` and the policy switch
   call `networkChanged()`, which resumes from the partial when allowed. User pause cancels automatic resume.
 - TransferIntegrationTest 81 checks; Android compile OK. Device verification of NetworkCallback pending (B2).
+
+## 2026-12-03 — Phase 03.19–03.21 background transfers
+- New `TransferService` (foreground service, type dataSync, not exported): started when the user starts a download,
+  shows an ongoing low-importance notification on channel `vision-transfers` (from `TransferAdvanced.BackgroundPolicy`)
+  with real progress/speed/ETA text from `ModelDownloads.describe`, and working Pause / Cancel actions. Stops itself
+  when `ModelDownloads.hasWork()` is false; stays while a transfer waits for an allowed network.
+- 03.21: `onTimeout` (Android 15 dataSync limit) pauses the transfer resumably; START_NOT_STICKY + persisted PAUSED record
+  after process death; start failures (background-start restrictions) are tolerated while the UI is visible.
+- Manifest: FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS (requested once on Android 13+; downloads
+  work if denied).
+- Verified: Android compile, JVM checks for hasWork/current (TransferIntegrationTest 83). Device behaviour unverified (B2).
