@@ -39,7 +39,7 @@ public final class ModelCatalog {
   if(e.license==null||e.license.isEmpty()||e.license.length()>64)throw new IllegalArgumentException("invalid license");
   if(e.quant==null||e.quant.isEmpty()||e.quant.length()>32)throw new IllegalArgumentException("invalid quant");
   for(Entry x:MODELS)if(x.id.equalsIgnoreCase(e.id)||x.file.equalsIgnoreCase(e.file))throw new IllegalArgumentException("collides with built-in model");
-  for(Entry x:CUSTOM){if(x.id.equalsIgnoreCase(e.id))throw new IllegalArgumentException("duplicate custom id");if(x.file.equalsIgnoreCase(e.file))throw new IllegalArgumentException("duplicate custom file");if(x.sha256.equalsIgnoreCase(e.sha256)&&x.bytes==e.bytes&&e.bytes>0)throw new IllegalArgumentException("duplicate custom entry");}
+  for(Entry x:CUSTOM){if(x.id.equalsIgnoreCase(e.id))throw new IllegalArgumentException("duplicate custom id");if(x.file.equalsIgnoreCase(e.file))throw new IllegalArgumentException("duplicate custom file");  if(x.sha256.equalsIgnoreCase(e.sha256))throw new IllegalArgumentException("duplicate custom entry");}
   CUSTOM.add(e);
  }
  public static synchronized List<Entry> customEntries(){return Collections.unmodifiableList(new ArrayList<>(CUSTOM));}
@@ -77,14 +77,23 @@ public final class ModelCatalog {
    long bytes=num(o,"bytes");long minRam=num(o,"minRam");long minAvailable=num(o,"minAvailable");
    String sha=field(o,"sha256");String license=field(o,"license");String quant=field(o,"quant");if(quant==null||quant.isEmpty())quant="Q4_K_M";
    if(id==null||file==null||sha==null)continue;
-   CUSTOM.add(new Entry(id,file,page==null?"":page,download==null?"":download,bytes,minRam,minAvailable,sha,license==null?"Custom":license,quant));
+   if(id.isEmpty()||id.length()>64||!id.matches("[A-Za-z0-9][A-Za-z0-9._ -]{0,63}")||id.indexOf('|')>=0||id.indexOf('\n')>=0||id.indexOf('\r')>=0||id.indexOf('\t')>=0)continue;
+   if(file.isEmpty()||file.length()>128||file.contains("/")||file.contains("\\")||file.contains("..")||!file.toLowerCase(Locale.ROOT).endsWith(".gguf"))continue;
+   if(!sha.matches("[0-9a-f]{64}"))continue;
+   if(bytes<0||bytes>MAX_CUSTOM_BYTES)continue;
+   if(minRam<=0||minRam>256L*GIB)continue;
+   if(minAvailable<0||minAvailable>minRam)continue;
+   String lic=license==null?"Custom":license;if(lic.isEmpty()||lic.length()>64)continue;
+   if(quant==null||quant.isEmpty()||quant.length()>32)quant="Q4_K_M";
+   boolean collides=false;for(Entry x:MODELS)if(x.id.equalsIgnoreCase(id)||x.file.equalsIgnoreCase(file)||x.sha256.equalsIgnoreCase(sha))collides=true;for(Entry x:CUSTOM)if(x.id.equalsIgnoreCase(id)||x.file.equalsIgnoreCase(file)||x.sha256.equalsIgnoreCase(sha))collides=true;if(collides)continue;
+   CUSTOM.add(new Entry(id,file,page==null?"":page,download==null?"":download,bytes,minRam,minAvailable,sha,lic,quant));
   }catch(Exception ignored){}}
  }
  private static String field(String o,String key){Matcher m=Pattern.compile("\""+key+"\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(o);if(!m.find())return null;return unjson(m.group(1));}
  private static long num(String o,String key){Matcher m=Pattern.compile("\""+key+"\"\\s*:\\s*(-?\\d+)").matcher(o);if(!m.find())return 0;try{return Long.parseLong(m.group(1));}catch(NumberFormatException e){return 0;}}
  private static String json(String v){if(v==null)return "null";StringBuilder sb=new StringBuilder("\"");for(int i=0;i<v.length();i++){char c=v.charAt(i);switch(c){case '"':sb.append("\\\"");break;case '\\':sb.append("\\\\");break;case '\n':sb.append("\\n");break;case '\r':sb.append("\\r");break;case '\t':sb.append("\\t");break;default:if(c<0x20)sb.append(String.format("\\u%04x", (int)c));else sb.append(c);}}sb.append('"');return sb.toString();}
  private static String unjson(String v){StringBuilder sb=new StringBuilder();int i=0;while(i<v.length()){char c=v.charAt(i);if(c=='\\'&&i+1<v.length()){char n=v.charAt(i+1);switch(n){case '"':sb.append('"');i+=2;continue;case '\\':sb.append('\\');i+=2;continue;case 'n':sb.append('\n');i+=2;continue;case 'r':sb.append('\r');i+=2;continue;case 't':sb.append('\t');i+=2;continue;case 'u':if(i+5<v.length()){try{sb.append((char)Integer.parseInt(v.substring(i+2,i+6),16));}catch(Exception e){sb.append(n);}i+=6;continue;}default:sb.append(n);i+=2;continue;}}sb.append(c);i++;}return sb.toString();}
- private static void tryLegacy(String data){for(String line2:data.split("\n")){String[] p=line2.split("\\|",-1);if(p.length<9)continue;try{long bytes=Long.parseLong(p[4]),minRam=Long.parseLong(p[5]),minAvailable=Long.parseLong(p[6]);CUSTOM.add(new Entry(p[0],p[1],p[2],p[3],bytes,minRam,minAvailable,p[7],p[8]));}catch(Exception ignored){}}}
+ private static void tryLegacy(String data){for(String line2:data.split("\n")){String[] p=line2.split("\\|",-1);if(p.length<9)continue;try{long bytes=Long.parseLong(p[4]),minRam=Long.parseLong(p[5]),minAvailable=Long.parseLong(p[6]);if(bytes<0||bytes>MAX_CUSTOM_BYTES||minRam<=0||minRam>256L*GIB||minAvailable<0||minAvailable>minRam)continue;if(!p[7].matches("[0-9a-f]{64}"))continue;if(p[0].isEmpty()||p[0].length()>64||p[1].isEmpty()||p[1].length()>128)continue;boolean collides=false;for(Entry x:MODELS)if(x.id.equalsIgnoreCase(p[0])||x.file.equalsIgnoreCase(p[1])||x.sha256.equalsIgnoreCase(p[7]))collides=true;for(Entry x:CUSTOM)if(x.id.equalsIgnoreCase(p[0])||x.file.equalsIgnoreCase(p[1])||x.sha256.equalsIgnoreCase(p[7]))collides=true;if(collides)continue;CUSTOM.add(new Entry(p[0],p[1],p[2],p[3],bytes,minRam,minAvailable,p[7],p[8]));}catch(Exception ignored){}}}
  public static Entry find(String id){if(id==null)return null;for(Entry e:MODELS)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;for(Entry e:CUSTOM)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;return null;}
  public static String requirements(Entry e){return "ARM64 CPU • Android 8+ (Vision) • "+e.minRam/GIB+" GiB physical RAM • "+(e.minAvailable/(double)GIB)+" GiB available RAM • ~"+String.format(Locale.ROOT,"%.1f",(e.bytes+512L*1024*1024)/(double)GIB)+" GiB free storage • GPU not required (CPU backend)";}
  public static boolean fits(Entry e,long total,long available,long storage,boolean arm64){return arm64&&total>=e.minRam&&available>=e.minAvailable&&storage>=e.bytes+512L*1024*1024;}

@@ -4,7 +4,9 @@ import java.io.*;import java.nio.file.*;import java.util.concurrent.atomic.Atomi
 public final class ModelVault {
  public interface Progress { void update(long processed,long total); }
  private final File root;
- public ModelVault(File root)throws IOException{this.root=root.getCanonicalFile();if(!this.root.isDirectory()&&!this.root.mkdirs())throw new IOException("Cannot create model vault");}
+ public ModelVault(File root)throws IOException{this.root=root.getCanonicalFile();if(!this.root.isDirectory()&&!this.root.mkdirs())throw new IOException("Cannot create model vault");recover();}
+ private void recover(){File[] files=root.listFiles((d,n)->n.endsWith(".previous"));if(files==null)return;for(File backup:files){String name=backup.getName();String original=name.substring(0,name.length()-".previous".length());File dest=new File(root,original);if(!dest.exists())try{java.nio.file.Files.move(backup.toPath(),dest.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);}catch(java.io.IOException ignored){}}
+ }
  private File safeTarget(ModelCatalog.Entry e)throws IOException{
   if(e==null||!ModelCatalog.entries().contains(e))throw new IOException("Unknown model");
   String name=e.file;

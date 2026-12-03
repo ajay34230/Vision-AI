@@ -14,6 +14,6 @@ public final class ProviderEndpoint {
    if(localOnly&&!loop)throw new IOException("Local mode requires HTTP 127.0.0.1 with an explicit port and /v1/chat/completions");
    if(!localOnly&&!"https".equals(u.getScheme()))throw new IOException("Online mode requires HTTPS");
    return u.toURL();
-  }catch(java.net.URISyntaxException|IllegalArgumentException e){throw new IOException("Invalid endpoint",e);}
+  }catch(java.net.URISyntaxException|IllegalArgumentException|java.net.MalformedURLException e){throw new IOException("Invalid endpoint",e);}
  }
 }
