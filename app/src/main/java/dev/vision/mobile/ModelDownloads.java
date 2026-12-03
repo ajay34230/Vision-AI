@@ -42,11 +42,16 @@ final class ModelDownloads {
  synchronized void pause(ModelCatalog.Entry e){if(active==e&&phase==State.DOWNLOADING){pause=true;phase=State.PAUSING;ledger(()->transfers.pause(opId(e)));}}
  synchronized void cancel(ModelCatalog.Entry e)throws IOException{known(e);if(active==e){cancel=true;phase=State.CANCELING;}else{Files.deleteIfExists(partial(e).toPath());errors.remove(e.id);TransferRepository.Operation op=transfers.get(opId(e));if(op!=null&&op.state!=TransferRepository.State.READY&&op.state!=TransferRepository.State.INSTALLED)ledger(()->transfers.cancel(op.id));}}
  static boolean trusted(URL u){String h=u.getHost().toLowerCase(Locale.ROOT);return "https".equals(u.getProtocol())&&u.getUserInfo()==null&&(u.getPort()==-1||u.getPort()==443)&&(h.equals("huggingface.co")||h.endsWith(".huggingface.co")||h.equals("hf.co")||h.endsWith(".hf.co"));}
- private HttpURLConnection connect(URL u,long offset)throws IOException{for(int i=0;i<8;i++){if(!trusted(u))throw new IOException("Untrusted download host");if(pause||cancel||!network.getAsBoolean())throw new IOException("Transfer stopped or allowed network unavailable");HttpURLConnection c=opener.open(u);connection=c;c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(15000);c.setRequestProperty("Accept-Encoding","identity");if(offset>0)c.setRequestProperty("Range","bytes="+offset+"-");int code=c.getResponseCode();if(code==301||code==302||code==303||code==307||code==308){String loc=c.getHeaderField("Location");c.disconnect();if(loc==null)throw new IOException("Missing redirect location");u=new URL(u,loc);continue;}return c;}throw new IOException("Too many redirects");}
+ private HttpURLConnection connect(URL u,long offset,String validator)throws IOException{for(int i=0;i<8;i++){if(!trusted(u))throw new IOException("Untrusted download host");if(pause||cancel||!network.getAsBoolean())throw new IOException("Transfer stopped or allowed network unavailable");HttpURLConnection c=opener.open(u);connection=c;c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(15000);c.setRequestProperty("Accept-Encoding","identity");if(offset>0){c.setRequestProperty("Range","bytes="+offset+"-");if(validator!=null&&!validator.isEmpty())c.setRequestProperty("If-Range",validator);}int code=c.getResponseCode();if(code==301||code==302||code==303||code==307||code==308){String loc=c.getHeaderField("Location");c.disconnect();if(loc==null)throw new IOException("Missing redirect location");u=new URL(u,loc);continue;}return c;}throw new IOException("Too many redirects");}
  static long rangeTotal(String value,long offset,long max)throws IOException{Matcher m=Pattern.compile("bytes (\\d+)-(\\d+)/(\\d+)").matcher(value==null?"":value);if(!m.matches())throw new IOException("Invalid Content-Range");try{long start=Long.parseLong(m.group(1)),end=Long.parseLong(m.group(2)),all=Long.parseLong(m.group(3));if(start!=offset||end<start||all<=end||all>max)throw new IOException("Unexpected resume range");return all;}catch(NumberFormatException ex){throw new IOException("Invalid range number",ex);}}
  /** 03.09: base/max backoff between automatic retries (tests shorten these). */
  static volatile long retryBaseMs=2000,retryMaxMs=30000;
  /** Thrown for HTTP status failures so retry classification sees the code. */
+ /** The remote file changed under a resumable transfer; the partial was discarded and the transfer restarts from 0. */
+ static final class RemoteChanged extends IOException{RemoteChanged(){super("Remote file changed; restarting download from the beginning");}}
+ /** Strong ETag usable as an If-Range validator; weak or absent validators return "". */
+ static String strongEtag(String v){if(v==null)return "";v=v.trim();if(v.startsWith("W/")||v.length()<2||v.length()>256||!v.startsWith("\"")||!v.endsWith("\"")||!v.matches("[\\x21-\\x7e]+"))return "";return v;}
+ private volatile String validator="";
  static final class HttpStatus extends IOException{final int code;HttpStatus(int code){super("Download HTTP "+code);this.code=code;}}
 
  private void run(ModelCatalog.Entry e){
@@ -55,7 +60,8 @@ final class ModelDownloads {
    long max=e.bytes>0?e.bytes+32L*1024*1024:ModelCatalog.MAX_CUSTOM_BYTES;
    if(part.length()>max)throw new IOException("Partial file too large; cancel to reset");
    long expectedTotal=e.bytes>0?e.bytes:0;
-   int failures=0;
+   int failures=0,restarts=0;
+   TransferRepository.Operation known=transfers.get(opId(e));validator=known==null?"":strongEtag(known.source.etag);
    while(true){
     if(pause||cancel)return;
     long offset=part.length();
@@ -67,6 +73,9 @@ final class ModelDownloads {
      if(pause||cancel)return;
      if(part.length()<=offset&&part.length()<expectedTotal)throw new IOException("No download progress");
      if(part.length()>offset)failures=0;               // progress resets the consecutive-failure budget
+    }catch(RemoteChanged changed){
+     restarts++;if(restarts>2)throw new IOException("Remote file keeps changing; try again later");
+     note=changed.getMessage();continue;
     }catch(IOException ex){
      if(pause||cancel)return;
      int code=ex instanceof HttpStatus?((HttpStatus)ex).code:0;
@@ -98,9 +107,17 @@ final class ModelDownloads {
 
  /** One HTTP request from {@code offset}. Returns bytes written, or -1 when the server reports the range complete (416). */
  private long transferChunk(ModelCatalog.Entry e,File part,long offset,long max)throws IOException{
-  HttpURLConnection c=connect(new URL(e.download),offset);
+  HttpURLConnection c=connect(new URL(e.download),offset,validator);
   try{
    int code=c.getResponseCode();long chunkBytes;
+   String etag=strongEtag(c.getHeaderField("ETag"));
+   if(code==206&&!validator.isEmpty()&&!etag.isEmpty()&&!etag.equals(validator)){
+    // Server ignored If-Range and sent bytes of a different version: never splice them onto the old partial.
+    try(RandomAccessFile out=new RandomAccessFile(part,"rw")){out.setLength(0);}
+    remember(e,"");throw new RemoteChanged();
+   }
+   if(code==200&&offset>0&&!validator.isEmpty()&&!etag.isEmpty()&&!etag.equals(validator))note="Remote file changed; restarted from the beginning";
+   if((code==200||code==206)&&!etag.equals(validator))remember(e,etag);
    if(code==206){long all=rangeTotal(c.getHeaderField("Content-Range"),offset,max);total=all;long cl=c.getContentLengthLong();chunkBytes=cl>0?cl:all-offset;if(chunkBytes<=0)throw new IOException("Empty range response");if(offset+chunkBytes>all)throw new IOException("Range response longer than declared total");}
    else if(code==200){offset=0;long all=c.getContentLengthLong();if(all<=0||all>max)throw new IOException("Unexpected download length");total=all;chunkBytes=all;}
    else if(code==416&&offset>0){if(part.length()!=offset)throw new IOException("Resume offset mismatch; cancel to reset");total=offset;return -1;}
@@ -127,6 +144,7 @@ final class ModelDownloads {
    return pos-offset;
   }finally{c.disconnect();}
  }
+ private void remember(ModelCatalog.Entry e,String etag){validator=etag;ledger(()->transfers.updateIdentity(opId(e),etag,""));}
  private void sleepUnlessStopped(long ms)throws IOException{long end=System.currentTimeMillis()+ms;while(!pause&&!cancel&&System.currentTimeMillis()<end){try{Thread.sleep(Math.min(50,Math.max(1,end-System.currentTimeMillis())));}catch(InterruptedException ex){Thread.currentThread().interrupt();throw new IOException("Interrupted");}}}
 
  /** 03.15–03.17: one status line from measured values only; nothing is estimated without a measurement. */

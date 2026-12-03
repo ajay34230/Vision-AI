@@ -266,6 +266,20 @@ public final class TransferRepository {
    return ready;
   }
  }
+ /** 03.07: records the remote validator (ETag) and revision seen for this transfer. */
+ public Operation updateIdentity(String id, String etag, String revision) throws IOException {
+  String e = etag == null ? "" : etag, r = revision == null ? "" : revision;
+  if (e.length() > 256 || r.length() > 256 || !e.matches("[\\x20-\\x7e]*") || !r.matches("[\\x20-\\x7e]*")) throw new IOException("Invalid transfer identity");
+  synchronized (lock) {
+   Operation current = requireLocked(id);
+   Source s = current.source;
+   Source next = new Source(s.type, s.uri, s.expectedSize, s.sizeKnown, s.sha256, e, r, s.networkPolicy);
+   Operation op = new Operation(current.id, current.kind, current.state, next, current.destination, current.metadata, current.bytesTransferred, current.bytesVerified, current.createdAt, System.currentTimeMillis(), current.attemptCount, current.lastErrorCode, current.lastErrorMessage);
+   operations.put(id, op);
+   saveLocked();
+   return op;
+  }
+ }
  public Operation updateProgress(String id, long bytesTransferred, long bytesVerified) throws IOException {
   if (bytesTransferred < 0 || bytesVerified < 0) throw new IOException("Progress cannot be negative");
   synchronized (lock) {

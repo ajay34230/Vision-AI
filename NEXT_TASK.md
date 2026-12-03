@@ -7,7 +7,7 @@ Phase 03 — complete download manager. Already present in ModelDownloads: pause
 200/206/416 handling, Content-Range validation, truncation checks, Wi-Fi-only default + cellular opt-in, persisted
 ledger. Next micro-phases in order:
 (03.09 retry and 03.15–03.17 speed/ETA/states are DONE.)
-3. 03.07 ETag/If-Range — persist ETag in the operation source, send If-Range, restart on change (`TransferSupport.Identity`).
+(03.07 ETag/If-Range DONE; `TransferSupport.Identity` superseded → delete with the remaining unused helpers.)
 4. 03.13 data-usage confirmation before large cellular downloads (`TransferSupport.requiresDataConfirmation`).
 5. 03.14 pause (not fail) when the network violates policy; 03.01 queue; 03.19–03.21 foreground service + notifications.
 Delete any helper that is still unused after its phase.

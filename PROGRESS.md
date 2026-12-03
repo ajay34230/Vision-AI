@@ -288,3 +288,8 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - run() split into readable `transferChunk`; Content-Range length now also checked against the declared total.
 - Tests: TransferIntegrationTest 51 checks (retry then verified install, bounded retries, 404 not retried, live
   rate/ETA on a throttled source). 22/22 suites; Android compile OK.
+
+## 2026-12-03 — Phase 03.07 ETag / If-Range
+- CONNECTED+TESTED: strong ETag from 200/206 persisted in the operation (`TransferRepository.updateIdentity`); resumes send
+  `If-Range`; a 200 on resume rewrites from byte 0; a 206 carrying a different ETag is never spliced — partial discarded,
+  restart from 0 (max 2 restarts); weak ETags are ignored. TransferIntegrationTest 64 checks.

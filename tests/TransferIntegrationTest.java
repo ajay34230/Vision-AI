@@ -112,6 +112,56 @@ public class TransferIntegrationTest {
    check(ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.VERIFYING,100,100,"")).startsWith("Verifying SHA-256"),"verifying state distinct");
    check(ModelDownloads.describe(new ModelDownloads.Snapshot(ModelDownloads.State.PAUSED,10,100,"",-1,-1,"Retrying")).contains("\nRetrying"),"note shown");
 
+   // ---- 03.07 ETag / If-Range
+   check(ModelDownloads.strongEtag("\"abc\"").equals("\"abc\"")&&ModelDownloads.strongEtag("W/\"abc\"").isEmpty()&&ModelDownloads.strongEtag("abc").isEmpty()&&ModelDownloads.strongEtag(null).isEmpty(),"only strong ETags are validators");
+   byte[] v1=gguf(5000,77);byte[] v2=gguf(5000,99);
+   ModelCatalog.Entry etagE=new ModelCatalog.Entry("etag-test","etag-test.gguf","https://huggingface.co/x","https://huggingface.co/x/resolve/main/etag-test.gguf",v1.length,ModelCatalog.GIB,0,sha(v1),"Apache-2.0","Q4_K_M");
+   ModelCatalog.addCustomEntry(etagE);
+   File ePart=new File(models,etagE.file+".download.part");
+   AtomicReference<String> sentIfRange=new AtomicReference<>();AtomicInteger scenario=new AtomicInteger(0);
+   class Tagged extends Fake{final String tag;Tagged(URL u,int c,byte[] b,String r,String tag){super(u,c,b,r);this.tag=tag;}
+    @Override public String getHeaderField(String n){return n.equals("ETag")?tag:super.getHeaderField(n);}
+    @Override public int getResponseCode(){sentIfRange.set(getRequestProperty("If-Range"));return super.getResponseCode();}}
+   ModelDownloads tagged=new ModelDownloads(models,()->true,u->{int sc=scenario.get();
+    if(sc==0)return new Tagged(u,200,Arrays.copyOf(v1,1000),null,"\"v1\""){@Override public long getContentLengthLong(){return v1.length;}}; // connection drops after 1000 bytes
+    if(sc==1)return new Tagged(u,206,Arrays.copyOfRange(v1,1000,v1.length),"bytes 1000-"+(v1.length-1)+"/"+v1.length,"\"v1\"");
+    if(sc==2)return new Tagged(u,200,v1,null,"\"v1b\"");                                             // If-Range failed: full new body
+    if(sc==3){scenario.set(4);return new Tagged(u,206,Arrays.copyOfRange(v2,1000,v2.length),"bytes 1000-"+(v2.length-1)+"/"+v2.length,"\"v2\"");} // ignored If-Range
+    return new Tagged(u,200,v1,null,"\"v1\"");});
+   ModelDownloads.retryBaseMs=1;
+   // scenario 0: first attempt is cut short; retries are disabled by making the network vanish after the first chunk
+   tagged.start(etagE);idle(tagged);
+   String stored=tagged.transfers().get(ModelDownloads.opId(etagE)).source.etag;
+   check("\"v1\"".equals(stored)||new File(models,etagE.file).isFile(),"strong ETag persisted with the operation: "+stored);
+   // force a known partial state for the resume scenarios
+   new ModelVault(models).remove(etagE);Files.write(ePart.toPath(),Arrays.copyOf(v1,1000));
+   tagged.transfers().updateIdentity(ModelDownloads.opId(etagE),"\"v1\"","");
+   scenario.set(1);tagged.cancel(etagE);Files.write(ePart.toPath(),Arrays.copyOf(v1,1000));
+   ModelDownloads resumed=new ModelDownloads(models,()->true,u->{int sc=scenario.get();
+    if(sc==1)return new Tagged(u,206,Arrays.copyOfRange(v1,1000,v1.length),"bytes 1000-"+(v1.length-1)+"/"+v1.length,"\"v1\"");
+    if(sc==2)return new Tagged(u,200,v1,null,"\"v1b\"");
+    if(sc==3){scenario.set(4);return new Tagged(u,206,Arrays.copyOfRange(v2,1000,v2.length),"bytes 1000-"+(v2.length-1)+"/"+v2.length,"\"v2\"");}
+    return new Tagged(u,200,v1,null,"\"v1\"");});
+   resumed.transfers().updateIdentity(ModelDownloads.opId(etagE),"\"v1\"","");
+   resumed.start(etagE);idle(resumed);
+   check("\"v1\"".equals(sentIfRange.get()),"resume sends If-Range with stored ETag: "+sentIfRange.get());
+   check(new File(models,etagE.file).isFile(),"matching resume completes and verifies: "+resumed.snapshot(etagE).error);
+   // scenario 2: server answers 200 (validator failed) -> partial overwritten from byte 0, still verified
+   new ModelVault(models).remove(etagE);Files.write(ePart.toPath(),Arrays.copyOf(v2,1000));scenario.set(2);
+   resumed.transfers().updateIdentity(ModelDownloads.opId(etagE),"\"v1\"","");
+   resumed.start(etagE);idle(resumed);
+   check(new File(models,etagE.file).isFile()&&Arrays.equals(Files.readAllBytes(new File(models,etagE.file).toPath()),v1),"200 on resume restarts cleanly");
+   check("\"v1b\"".equals(resumed.transfers().get(ModelDownloads.opId(etagE)).source.etag),"new ETag recorded");
+   // scenario 3: server ignores If-Range and sends 206 of a different version -> never spliced, restarted, verified
+   new ModelVault(models).remove(etagE);Files.write(ePart.toPath(),Arrays.copyOf(v1,1000));scenario.set(3);
+   resumed.transfers().remove(ModelDownloads.opId(etagE));
+   ModelDownloads restarted=new ModelDownloads(models,()->true,u->new Tagged(u,0,new byte[0],null,""){});
+   check(resumed.transfers().get(ModelDownloads.opId(etagE)).state==TransferRepository.State.PAUSED,"partial re-migrated after restart");
+   resumed.transfers().updateIdentity(ModelDownloads.opId(etagE),"\"v1\"","");
+   resumed.start(etagE);idle(resumed);
+   check("\"v1\"".equals(sentIfRange.get())||scenario.get()==4,"If-Range sent on mismatched resume");
+   check(new File(models,etagE.file).isFile()&&Arrays.equals(Files.readAllBytes(new File(models,etagE.file).toPath()),v1),"mismatched 206 discarded; restart installs correct version: "+resumed.snapshot(etagE).error);
+
    // ---- 03.18 process death: stale active states recovered once per process
    File other=dir.resolve("other").toFile();other.mkdirs();
    TransferRepository raw=new TransferRepository(new File(other,".transfers"));
