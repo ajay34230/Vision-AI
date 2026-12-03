@@ -116,3 +116,16 @@ Decision: preserve current lightweight Java UI and existing secure file-edit/bui
 
 ## v0.15.0 — 2026-12-03
 Implemented external agent directory (9 entries), model hardware estimates, four catalog records (3 managed / 1 research-only external), selection-triggered download prompt, Wi-Fi-bound resumable HTTP downloader, pause/resume/cancel/retry, partial-file persistence, SHA-256 verification and atomic private install. Prior model-import path preserved including migration from legacy download records. 14 JVM suites pass; new ModelDownloadsTest 46 checks. No APK produced. Real network/Android/device tests still outstanding. No third-party apps or model weights bundled; external app execution and iPad native port not implemented.
+
+## Baseline Setup (2026-12-03)
+- Extracted Vision Developer v0.15.0 ZIP (SHA-256: 4b68b0c1f8456571ca60d5a5557ba9e83dedd237c53a20ad9f1b8b95b2e150da)
+- 63 files, 24 Android Java sources, 15 test suites
+- All 13 JVM test suites PASS (466+ checks)
+- Java syntax: 24 files parsed (ParseJava.java)
+- XML: 7 files valid; YAML: 2 workflows valid; Shell: 3 scripts valid
+- JDK 17 (Temurin 17.0.13) installed manually (no root for apt)
+- No Gradle/SDK/NDK/adb available
+- Git initialized, baseline committed (e9efc59), pushed to https://github.com/ajay34230/Vision-AI (main)
+- Original ZIP preserved as Vision-Developer-v0.15.0.zip (gitignored)
+- Memory files created: PLAN.md, AUDIT.md, FEATURE_MATRIX.md, ARCHITECTURE.md, DECISIONS.md, TEST_REPORT.md, BUILD_LOG.md, SECURITY.md, MODEL_COMPATIBILITY.md, TOOLS_USED.md, RELEASE_CHECKLIST.md, NEXT_TASK.md
+- Note: Baseline is v0.15.0, not v0.16.0 (master prompt references v0.16.0). v0.16.0 features (expanded model catalog, custom GGUF import, provider discovery) are NOT present.
