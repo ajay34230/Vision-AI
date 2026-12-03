@@ -469,3 +469,14 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   chips; the send dialog names how many are included. Files are embedded in a fence longer than any backtick run in
   them, so the saved message, history and Regenerate keep them intact; user bubbles render them as code blocks.
   ChatFormat now supports longer fences. ChatAttachmentsTest 16; 35/35 suites; Android compile OK.
+
+## 2026-12-03 — 09.07–09.09 editor: undo/redo, find/replace, auto-indent, autosave
+- `EditHistory` (Android-free): undo/redo of real text changes (typing/backspace within 1 s on a line coalesce;
+  newlines and pastes are their own steps), bounded to 300 steps / 2M chars; auto-indent after a typed newline
+  (keeps indentation, one level more after `{ [ ( :`); find with wrap-around, count, replace-all (one undo step).
+- CodeEditor records edits and exposes undoEdit/redoEdit; history resets when a file is opened or an approved agent
+  edit is loaded. Files page: Undo, Redo, Find (Next / Replace / Replace all, Match case).
+- Autosave (default on, setting persisted): 2 s after typing stops and on pause, only for the file that was opened or
+  saved here, only if changed, and only if the disk copy still equals what was opened — otherwise it says so and
+  leaves the file alone. Unsaved indicator and line numbers already existed.
+- EditHistoryTest 21; 36/36 suites; Android compile OK. Device behaviour of IME/undo unverified (B2).
