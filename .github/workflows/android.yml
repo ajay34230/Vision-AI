@@ -20,8 +20,10 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: false
       - run: |
-          yes | sdkmanager --licenses || true
+          yes | sdkmanager --licenses
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: bash scripts/test-core.sh
       - run: gradle --no-daemon -PwithoutNative :app:assembleDebug
@@ -50,8 +52,10 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - uses: android-actions/setup-android@v3
+        with:
+          accept-android-sdk-licenses: false
       - run: |
-          yes | sdkmanager --licenses || true
+          yes | sdkmanager --licenses
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
       - run: bash scripts/test-core.sh
       - run: bash scripts/fetch-llama.sh
