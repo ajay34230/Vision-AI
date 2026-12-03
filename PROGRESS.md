@@ -480,3 +480,14 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   saved here, only if changed, and only if the disk copy still equals what was opened — otherwise it says so and
   leaves the file alone. Unsaved indicator and line numbers already existed.
 - EditHistoryTest 21; 36/36 suites; Android compile OK. Device behaviour of IME/undo unverified (B2).
+
+## 2026-12-03 — 09.02 multiple projects
+- `Projects` (Android-free): the existing `files/workspace` + `files/history` stay in place as "My project" (no data
+  moved); new projects get `files/projects/<id>/{workspace,history}`. Create, rename (unique, case-insensitive),
+  duplicate (regular files only — symlinks skipped; ≤5,000 files/200 MB; partial copy removed on failure; history not
+  copied), delete (files + history; never follows links; the last project is kept), atomic index, ≤50 projects.
+- Start screen: "Your projects" list (tap to open, long-press for Rename/Duplicate/Delete) and "+ New project".
+  Switching is blocked while an agent/batch/chat runs, autosaves first, asks before discarding unsaved editor text,
+  then swaps the workspace used by the editor, agent, batch, build/preview and history. Unreadable project index
+  falls back to opening My project.
+- ProjectsTest 23; 37/37 suites; Android compile OK.

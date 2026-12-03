@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Several projects: create, open, rename, duplicate and delete projects from the Start screen. Your existing files stay as "My project".
 - Code editor: undo/redo, find and replace, automatic indentation, and safe autosave that never overwrites changes made outside the editor.
 - Attach up to three text or code files (from the project or the device) to a chat message; they appear as code blocks in the conversation.
 - Chat errors explain what to do next (load the model, check the API key, turn off streaming, go offline-first) while still showing the original error.
