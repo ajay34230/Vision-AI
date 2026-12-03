@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Chat errors explain what to do next (load the model, check the API key, turn off streaming, go offline-first) while still showing the original error.
 - The chat header shows which model will answer (on-device, local server or online provider) and whether local-only mode blocks it; tap it to change models.
 - Unsent messages are kept as a draft per conversation. After each reply Vision shows measured speed (on-device tokens per second) or response time.
 - Chat replies are formatted: headings, lists, bold/italic, inline code, highlighted code blocks with Copy code, and model reasoning collapsed behind "Show reasoning".

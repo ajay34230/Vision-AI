@@ -72,4 +72,28 @@ final class StudioUi {
   boolean loop=host.equals("localhost")||host.equals("127.0.0.1")||host.equals("::1")||host.equals("[::1]");
   return (loop?"Local server • ":"Online provider • ")+host+" • "+m+(localOnly?" • local-only":"")+blocked;
  }
+ /**
+  * 07.13: what to do next for a failed chat request. The original message is always kept after the advice so nothing
+  * is hidden; unknown errors get no invented advice.
+  */
+ static String chatError(Throwable ex){
+  String m=ex==null||ex.getMessage()==null?"":ex.getMessage();String low=m.toLowerCase(java.util.Locale.ROOT);String tip=null;
+  if(ex instanceof java.net.UnknownHostException)tip="No internet connection or the provider address is wrong. Check the network or switch to an on-device model.";
+  else if(ex instanceof java.net.SocketTimeoutException||low.contains("timed out"))tip="The model took too long to answer. Try a shorter message, or retry when the network is stable.";
+  else if(ex instanceof java.net.ConnectException||low.contains("connection refused")||low.contains("failed to connect"))tip="Could not reach the server. If you use a local server, make sure it is running on this device.";
+  else if(low.startsWith("load the selected local model first")||low.equals("model file missing"))tip="Open Models, choose the model and tap Load before chatting.";
+  else if(low.startsWith("embedded model requires local-only"))tip="Turn on Local-only AI in Providers to use the on-device model.";
+  else if(low.startsWith("online mode requires https")||low.startsWith("local mode requires http")||low.equals("invalid endpoint")||low.equals("model name required"))tip="The provider settings are incomplete or not allowed in this mode. Fix them in Providers.";
+  else if(low.startsWith("provider returned http ")){String code=m.substring(23).trim();
+   if(code.startsWith("401")||code.startsWith("403"))tip="The provider rejected the API key or does not allow this model. Check the key and model in Providers.";
+   else if(code.startsWith("404"))tip="The provider does not know this endpoint or model id. Check both in Providers.";
+   else if(code.startsWith("429"))tip="The provider is rate-limiting requests or your quota is used up. Wait and retry.";
+   else if(code.startsWith("5"))tip="The provider had a server error. Retry later.";}
+  else if(low.contains("does not support sse"))tip="Turn off Stream replies and send again.";
+  else if(low.startsWith("local generation in progress"))tip="Another on-device generation is running. Stop it or wait.";
+  else if(low.contains("too large"))tip="The reply was larger than Vision accepts. Ask for a shorter answer.";
+  else if(low.contains("output limit"))tip="The reply hit the output limit. Raise it in Embedded inference settings or ask for less.";
+  String base=m.isEmpty()?(ex==null?"Unknown error":ex.getClass().getSimpleName()):m;
+  return tip==null?base:tip+" ("+base+")";
+ }
 }

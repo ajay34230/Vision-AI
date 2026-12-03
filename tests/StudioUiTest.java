@@ -33,6 +33,11 @@ public final class StudioUiTest {
   ok(StudioUi.routeLine("https://api.example.com/v1/chat/completions","m",false,null).equals("Online provider • api.example.com • m"),"route online");
   ok(StudioUi.routeLine("https://api.example.com/v1/chat/completions","m",true,null).contains("blocked"),"online blocked when local-only");
   ok(StudioUi.routeLine("http://127.0.0.1:8080/v1/chat/completions","m",true,null).startsWith("Local server • 127.0.0.1"),"route local server");
+  ok(StudioUi.chatError(new java.io.IOException("Provider returned HTTP 401")).startsWith("The provider rejected the API key")&&StudioUi.chatError(new java.io.IOException("Provider returned HTTP 401")).endsWith("(Provider returned HTTP 401)"),"401 advice keeps original");
+  ok(StudioUi.chatError(new java.io.IOException("Provider returned HTTP 429")).contains("rate-limiting"),"429");ok(StudioUi.chatError(new java.io.IOException("Provider returned HTTP 503")).contains("server error"),"5xx");
+  ok(StudioUi.chatError(new java.net.UnknownHostException("api.x")).contains("No internet"),"offline");ok(StudioUi.chatError(new java.io.IOException("Load the selected local model first")).contains("tap Load"),"load first");
+  ok(StudioUi.chatError(new java.io.IOException("Embedded model requires local-only mode")).contains("Local-only"),"local-only");ok(StudioUi.chatError(new java.io.IOException("weird")).equals("weird"),"unknown error unchanged");
+  ok(StudioUi.chatError(new NullPointerException()).equals("NullPointerException"),"no message");
   System.out.println("StudioUiTest: "+count+" checks passed (display logic only, not Android UI)");
  }
 }

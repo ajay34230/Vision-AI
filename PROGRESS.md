@@ -456,3 +456,8 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   `EmbeddedEngine.validateRoute` check used when sending (`StudioUi.routeLine`). Tapping it offers the on-device
   model chooser, provider settings or the Model Hub. Updates on endpoint/model edits, load/unload and opening Chat.
 - StudioUiTest 130; 33/33 suites; Android compile OK.
+
+## 2026-12-03 — 07.13 contextual chat errors
+- `StudioUi.chatError` maps real failure types/messages (offline, timeout, refused connection, model not loaded,
+  local-only required, bad provider settings, HTTP 401/403/404/429/5xx, no SSE, oversized reply, output limit) to a
+  next step, always followed by the original message; unknown errors are shown unchanged. StudioUiTest 138.
