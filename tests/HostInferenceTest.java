@@ -35,7 +35,12 @@ public class HostInferenceTest {
    ModelCompat.Shape shape=ModelCompat.shape(f);
    if(!shape.equals(ModelCompat.catalogShape(e)))throw new AssertionError(id+": catalogue shape "+ModelCompat.catalogShape(e)+" != file "+shape);
    long t0=System.nanoTime();engine.load(id,f);long loadMs=(System.nanoTime()-t0)/1_000_000;
-   EmbeddedEngine.Result r=engine.complete(id,"Write a Python function that returns the sum of a list of integers. Reply with code only.");
+   java.util.List<String> partials=new java.util.concurrent.CopyOnWriteArrayList<>();
+   EmbeddedEngine.Result r=engine.complete(id,"Write a Python function that returns the sum of a list of integers. Reply with code only.",partials::add);
+   for(int i=1;i<partials.size();i++)if(!partials.get(i).startsWith(partials.get(i-1)))throw new AssertionError(id+": streamed partials are not monotonic");
+   if(!partials.isEmpty()&&!r.text.startsWith(partials.get(partials.size()-1)))throw new AssertionError(id+": last partial is not a prefix of the final text");
+   System.out.println(id+": streamed "+partials.size()+" partial updates during "+r.millis+" ms");
+   if(r.millis>1000&&partials.size()<2)throw new AssertionError(id+": no streaming updates");
    if(r.text.trim().isEmpty()||r.tokens<=0)throw new AssertionError(id+": empty generation");
    long rss=rssBytes(),estimate=ModelCompat.estimateBytes(f.length(),shape,engine.limits()[0]);
    System.out.println(id+String.format(Locale.ROOT,": RSS after generation %.0f MiB (%s), estimate %.0f MiB at context %d",rss/1048576.0,rssSplit(),estimate/1048576.0,engine.limits()[0]));

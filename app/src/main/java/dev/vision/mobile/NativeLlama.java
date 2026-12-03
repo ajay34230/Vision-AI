@@ -15,5 +15,11 @@ public final class NativeLlama implements EmbeddedEngine.Backend {
  static EmbeddedEngine.Result parse(String value,long millis)throws IOException{int split=value.indexOf('\n');if(split<0)throw new IOException("Invalid native response");String[] head=value.substring(0,split).split(" ");if(head.length!=2||!(head[1].equals("0")||head[1].equals("1")))throw new IOException("Invalid native response header");try{int tokens=Integer.parseInt(head[0]);if(tokens<0)throw new NumberFormatException();return new EmbeddedEngine.Result(value.substring(split+1),tokens,millis,head[1].equals("0"));}catch(NumberFormatException ex){throw new IOException("Invalid token count",ex);}}
  private static native void nLoad(byte[] path)throws IOException;
  private static native void nUnload();private static native void nPrepare();private static native void nCancel();
+ @Override public String partial(){if(!available())return "";byte[] b=nPartial();return b==null?"":completeUtf8(b);}
+ /** Decodes only whole UTF-8 sequences: a poll may land in the middle of a multi-byte character. */
+ static String completeUtf8(byte[] b){int end=b.length,i=end-1,back=0;while(i>=0&&back<4&&(b[i]&0xC0)==0x80){i--;back++;}
+  if(i>=0){int lead=b[i]&0xFF,need=lead>=0xF0?4:lead>=0xE0?3:lead>=0xC0?2:1;if(need>end-i)end=i;}
+  return new String(b,0,end,StandardCharsets.UTF_8);}
+ private static native byte[] nPartial();
  private static native byte[] nGenerate(byte[] prompt,int context,int output,int threads)throws IOException;
 }

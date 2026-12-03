@@ -354,3 +354,14 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   `ModelCatalog.requiredAvailable` and context-aware `fits`/`recommend`. Model Hub shows the estimate breakdown per
   model at the configured context; loading refuses when available RAM is below max(minimum, estimate) for the real file.
 - Removed unused `ModelCatalogueAudit.fitsWithOverhead`. `MemoryEstimateTest` 42 checks; 27/27 suites; Android compile OK.
+
+## 2026-12-03 — 05.17 streaming, 05.18 stop, 05.19 load/unload/switch
+- Native publishes the text generated so far after every token (separate `partial_lock`, readable while `nGenerate`
+  holds `model_lock`); `NativeLlama.partial()` decodes whole UTF-8 characters only. `EmbeddedEngine.complete(...,
+  Consumer)` polls every 150 ms, deduplicates, and stops delivering when the call ends. Local chat streams when
+  "stream" is on. Host evidence (production JNI): Gemma-3-1B 28 updates / 4.6 s, DeepSeek 126 / 19.3 s, monotonic.
+- "Stop reply" in chat: cancels local generation (native abort callback) or stops a streaming provider reply at the
+  next chunk; a non-streaming provider reply is discarded when it arrives. Partial text stays visible marked
+  "Stopped by you • partial reply not saved"; nothing partial is stored in history.
+- Model Hub: loaded model is marked; "Unload (free memory)" releases native weights/context; load/switch/unload are
+  refused while generating (model kept). `StreamingTest` 38 checks; 28/28 suites.

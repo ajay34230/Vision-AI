@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- On-device replies stream as they are generated; a Stop button ends a reply without saving partial text; a loaded model can be unloaded to free memory.
 - Model Hub shows each model's estimated memory at your context size and uses the device's real (advertised) RAM; loading explains when memory is too low and what to change.
 - Local replies cut off by the output limit are shown marked as incomplete in chat; code edits refuse incomplete replies instead of applying them.
 - Model catalogue audited against Hugging Face: downloads pinned to commits, exact sizes, DeepSeek licence fixed.

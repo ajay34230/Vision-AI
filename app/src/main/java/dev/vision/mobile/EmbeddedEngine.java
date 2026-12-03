@@ -3,7 +3,7 @@ import java.io.*;
 /** Single process-owned model. All generation is local; no HTTP transport or fallback. */
 public final class EmbeddedEngine {
  public static final String ENDPOINT="embedded://llama";
- public interface Backend {void load(String path)throws IOException;void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();}
+ public interface Backend {void load(String path)throws IOException;void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
  public static final class Result {public final String text;public final int tokens;public final long millis;/** 05.20: output stopped at the token limit, not at end-of-generation. */public final boolean truncated;public Result(String text,int tokens,long millis){this(text,tokens,millis,false);}public Result(String text,int tokens,long millis,boolean truncated){this.text=text;this.tokens=tokens;this.millis=millis;this.truncated=truncated;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
  private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
@@ -31,6 +31,15 @@ public final class EmbeddedEngine {
  public synchronized Result last(){return last;}
  public synchronized boolean cancel(){if(!running)return false;cancelled=true;backend.cancel();return true;}
  public static void validateRoute(String endpoint,boolean local)throws IOException{if(ENDPOINT.equals(endpoint)){if(!local)throw new IOException("Embedded model requires local-only mode");}else ProviderEndpoint.validate(endpoint,local);}
+ static final long PARTIAL_POLL_MS=150;
+ /** Same as {@link #complete(String,String)}, delivering the text generated so far to {@code partial} while it runs (05.17). */
+ public Result complete(String model,String prompt,java.util.function.Consumer<String> partial)throws IOException{
+  if(partial==null)return complete(model,prompt);
+  java.util.concurrent.atomic.AtomicBoolean done=new java.util.concurrent.atomic.AtomicBoolean();
+  Thread poller=new Thread(()->{String last="";while(!done.get()){try{Thread.sleep(PARTIAL_POLL_MS);}catch(InterruptedException e){return;}if(done.get())return;String now=backend.partial();if(now!=null&&!now.isEmpty()&&!now.equals(last)){last=now;try{partial.accept(now);}catch(RuntimeException ignored){}}}},"vision-partial");
+  poller.setDaemon(true);poller.start();
+  try{return complete(model,prompt);}finally{done.set(true);poller.interrupt();try{poller.join(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+ }
  public Result complete(String model,String prompt)throws IOException{
   final int c,o,t;synchronized(this){idle();if(loaded==null||!loaded.equals(model))throw new IOException("Load the selected local model first");if(prompt==null||prompt.trim().isEmpty()||prompt.length()>100000||prompt.indexOf(0)>=0)throw new IOException("Invalid prompt");backend.prepare();cancelled=false;running=true;last=null;c=context;o=output;t=threads;}
   try{Result result=backend.generate(prompt,c,o,t);synchronized(this){if(cancelled)throw new IOException("Local generation cancelled");last=result;return result;}}
