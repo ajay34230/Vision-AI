@@ -1,7 +1,7 @@
 # NEXT_TASK.md
 
 ## Exact next phase
-P045 [DATA] Implement durable transfer repository and stable operation IDs.
+P046 [DL] Migrate existing partial files and legacy DownloadManager records safely.
 
 ## Immediate actions
 1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P044.
@@ -12,6 +12,7 @@ P045 [DATA] Implement durable transfer repository and stable operation IDs.
 ## Completed in this session
 - P020-P043 verified for JVM scope; P042-P043 device smoke tests remain BLOCKED.
 - P044 verified: transfer domain schema and transition table documented.
+- P045 verified: durable transfer repository and stable operation IDs (23 JVM checks).
 - Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator, ModelVault source closure.
 - All 15 JVM suites pass; ParseJava reports 26 sources.
 

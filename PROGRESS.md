@@ -198,3 +198,9 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Created `docs/engineering/TRANSFER_DOMAIN.md` defining the versioned transfer operation schema, states, legal transition table, invariants and error classes.
 - Updated PLAN.md and NEXT_TASK.md; next phase is P045.
 - Verification: all 15 JVM suites pass; ParseJava reports 26 sources.
+
+## 2026-12-03 — P045 durable transfer repository (this session)
+- Added `TransferRepository` with durable JSON persistence, stable UUID operation IDs, legal transition validation, progress reconciliation, failure/cancel/install handling and remove/clear APIs.
+- Added `TransferRepositoryTest` (23 checks) and registered it in `scripts/test-core.sh`.
+- Updated PLAN.md and NEXT_TASK.md; next phase is P046.
+- Verification: all 16 JVM suites pass including new test; ParseJava reports 27 sources.
