@@ -1,6 +1,13 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Fix (data loss): a failed model replacement import no longer deletes the existing verified model.
+- ModelVault: shared per-directory locking, staged + verified + atomic commit, exact SAF size check,
+  incremental storage checks, no 16 GiB reservation for unknown sizes, throttled/indeterminate progress, safe recovery.
+- New `ModelImport` orchestrator and `ModelImportTest` (73 checks).
+- Custom models: single validator for all paths, overflow-safe input parsing, remove-from-library action.
+- Local-only models no longer offer a Download action.
+- Added `CLAUDE_MASTER.md` and Phase 00 baseline report.
 - Added canonical master completion prompt.
 - Added engineering memory files required by master prompt.
 - Continued U2 design-token refinements in chat composer and Model Hub.

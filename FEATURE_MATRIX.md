@@ -11,7 +11,7 @@ Requirement IDs: BASE, ARC, DATA, UI, CHAT, MODEL, DL, IMPORT, PROVIDER, AGENT, 
 | CHAT conversations/streaming | P127-P140,P147-P149 | IMPLEMENTED_UNVERIFIED | Single bounded history and SSE; multi-conversation UI incomplete |
 | MODEL catalog/inference | P029-P040,P073-P094 | IMPLEMENTED_UNVERIFIED | 9 catalog records + custom import; native device unverified |
 | DL durable downloads | P044-P065,P116,P120-P121 | IMPLEMENTED_UNVERIFIED | ModelDownloads + policy; background/notifications incomplete |
-| IMPORT custom GGUF | P020-P043,P065,P117-P118 | IMPLEMENTED_UNVERIFIED | SAF import, checksum, persistence; device unverified |
+| IMPORT custom GGUF | P020-P043,P065,P117-P118 | IMPLEMENTED_JVM_VERIFIED | Transactional ModelImport/ModelVault (ModelImportTest); SAF size, shared validator; device unverified |
 | PROVIDER endpoints | P141-P148 | IMPLEMENTED_UNVERIFIED | Loopback/HTTPS transport; provider UI incomplete |
 | AGENT coding/project | P161-P175,P183-P186 | IMPLEMENTED_UNVERIFIED | Guided/batch agent; no real build execution locally |
 | PROJECT files/build/preview | P150-P160,P176-P182 | IMPLEMENTED_UNVERIFIED | Workspace/project tools; WebView preview unverified |

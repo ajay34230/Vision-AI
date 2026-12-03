@@ -230,3 +230,22 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Added `ModelCatalogueAuditTest` (10 checks) and registered it in `scripts/test-core.sh`.
 - Reconciled PLAN.md/NEXT_TASK.md statuses for P073-P245: JVM-verifiable items marked VERIFIED; native/Android/device/release items marked BLOCKED or IMPLEMENTED_UNVERIFIED.
 - Verification: all 20 JVM suites pass; ParseJava reports 31 sources.
+
+
+## 2026-12-03 — Revision prompt: Phase 00 baseline + Phase 01 data-loss fixes
+- Saved compact master as `CLAUDE_MASTER.md`; baseline and bug list in `docs/engineering/BASELINE_2026-12-03.md`.
+- 01.01–01.03 FIXED+TESTED: failed/cancelled/truncated replacement import no longer deletes the installed verified model
+  (MainActivity no longer calls `vault().remove` on failure; orchestration moved to JVM-tested `ModelImport`).
+- 01.04–01.08 FIXED+TESTED: unique staging files (`<file>.<32hex>.vimport`), GGUF header + exact SAF size + SHA-256
+  before an atomic commit with backup restore; recovery restores `.previous`, removes orphan staging files (incl. old
+  `model-*.part`) and never touches resumable `.download.part` files or active imports.
+- 01.09 FIXED+TESTED: lock and in-flight set shared by every ModelVault for the same directory; remove/parallel import refused during import.
+- 01.10–01.11 FIXED+TESTED: source stream always closed; source file only read.
+- 01.12–01.17 FIXED (+JVM tests for vault side): SAF `OpenableColumns.SIZE`, reservation = known size + 64 MiB
+  (no 16 GiB), space rechecked every 32 MiB, total=-1 means indeterminate, progress throttled to ≤ ~7/s.
+- 01.18–01.19 IMPLEMENTED (device-unverified): pending picker target/custom entry saved in `onSaveInstanceState`;
+  rotation already handled by `configChanges`; import cancelled when the Activity finishes.
+- 01.20–01.21 FIXED+TESTED: `ModelCatalog.customFromInput` (overflow-safe RAM, ID ≤ 52 + suffix) and one `validateCustom`
+  used by add, replace, JSON and legacy deserialization (also rejects built-in SHA duplicates).
+- 01.22–01.23 FIXED+TESTED: "Delete installed weights" vs "Remove custom model from library"; local-only models never offer Download, `ModelDownloads.start` refuses them.
+- Tests: 21/21 JVM suites pass (new ModelImportTest: 73 checks). Local Android `assembleDebug -PwithoutNative` succeeds.

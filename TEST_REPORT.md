@@ -1,5 +1,14 @@
 # TEST_REPORT.md
 
+## 2026-12-03 run (Phase 01)
+Command: `bash scripts/test-core.sh` (host OpenJDK 21, `--release 17`). Result: 21/21 suites pass.
+New: ModelImportTest 73 checks — failed/truncated/invalid/cancelled replacement preserves original; source retained;
+stream closure on early failures; small unknown-size import with 200 MB free; mid-copy storage exhaustion;
+progress denominator/indeterminate/throttling; cross-instance locking; recovery of .previous/orphan staging/legacy
+part files while keeping download partials; pending custom commit/withdraw; weights vs registration removal;
+local-only download refusal; custom input validation; shared validator on JSON and legacy paths.
+ParseJava: 30 sources. Android: `gradle -PwithoutNative :app:assembleDebug` compiled locally (no device run).
+
 ## Latest JVM run
 Command:
 `export JAVA_HOME=/tmp/jdk/jdk-17.0.13+11 && export PATH=$JAVA_HOME/bin:$PATH && bash scripts/test-core.sh`

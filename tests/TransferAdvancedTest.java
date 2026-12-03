@@ -47,7 +47,7 @@ public class TransferAdvancedTest {
   File root=Files.createTempDirectory("vision-import-bridge").toFile();
   TransferRepository repo=new TransferRepository(new File(root,"repo"));
   ModelCatalog.Entry base=ModelCatalog.entries().get(1);
-  ModelCatalog.Entry customEntry=new ModelCatalog.Entry("Custom-Test","custom-test.gguf",base.page,base.download,0L,base.minRam,base.minAvailable,base.sha256,base.license,base.quant);
+  ModelCatalog.Entry customEntry=new ModelCatalog.Entry("Custom-Test","custom-test.gguf",base.page,base.download,0L,base.minRam,base.minAvailable,"f".repeat(64),base.license,base.quant);
   File p=new File(root,"custom.part");
   Files.write(p.toPath(),new byte[]{1,2,3,4});
   TransferRepository.Operation op=TransferAdvanced.ImportBridge.register(repo,customEntry,p);

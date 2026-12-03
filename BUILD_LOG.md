@@ -1,4 +1,9 @@
 
+## Local cloud-session build (2026-12-03) — SUCCESS (core, no native)
+- Installed commandlinetools-linux-11076708, `platforms;android-35`, `build-tools;35.0.0` under /opt/android/sdk; Gradle 8.9.
+- `ANDROID_HOME=/opt/android/sdk gradle --no-daemon -PwithoutNative :app:assembleDebug` → app-debug.apk built (Phase 01 sources).
+- First attempt hit a transient Maven Central HTTP 429; retry succeeded.
+
 ## GitHub Actions Build (2026-12-03) — SUCCESS
 - Run ID: 47048868798
 - Run URL: https://github.com/ajay34230/Vision-AI/actions/runs/47048868798
