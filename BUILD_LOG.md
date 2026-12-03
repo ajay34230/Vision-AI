@@ -8,3 +8,10 @@
 - APK signature verified by CI (apksigner)
 - Native library (lib/arm64-v8a/libvision_llama.so) verified in native APK
 - All 13 JVM test suites passed in CI
+
+## GitHub Actions Ad-Test Build (2026-12-03) — SUCCESS
+- Run ID: 47049476484
+- Run URL: https://github.com/ajay34230/Vision-AI/actions/runs/47049476484
+- Artifact: vision-adtest-debug-apk (6,755,550 bytes)
+- Build flags: -PwithoutNative -PwithTestAds
+- AndroidX enabled via gradle.properties (android.useAndroidX=true)
