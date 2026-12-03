@@ -13,6 +13,9 @@ final class PremiumCore {
   synchronized List<Turn> recent(int budget){List<Turn> result=new ArrayList<>();for(int i=turns.size()-1;i>=0;i--){Turn t=turns.get(i);int size=t.user.length()+t.reply.length()+40;if(size>budget)break;budget-=size;result.add(0,t);}return result;}
   synchronized void add(String u,String r)throws IOException{if(u.isEmpty()||r.isEmpty()||u.length()>MAX_TEXT||r.length()>MAX_TEXT)throw new IOException("Invalid chat turn size");List<Turn> next=all();next.add(new Turn(u,r));if(next.size()>MAX_TURNS)next.remove(0);save(next);turns.clear();turns.addAll(next);}
   synchronized void clear()throws IOException{save(Collections.emptyList());turns.clear();}
+  /** 07.09: replace the last turn (regenerate). */
+  synchronized void replaceLast(String u,String r)throws IOException{if(turns.isEmpty())throw new IOException("Nothing to regenerate");if(u.isEmpty()||r.isEmpty()||u.length()>MAX_TEXT||r.length()>MAX_TEXT)throw new IOException("Invalid chat turn size");List<Turn> next=all();next.set(next.size()-1,new Turn(u,r));save(next);turns.clear();turns.addAll(next);}
+  synchronized int size(){return turns.size();}
   private void save(List<Turn> next)throws IOException{File tmp=File.createTempFile("chat-",".tmp",file.getParentFile());try{try(FileOutputStream fos=new FileOutputStream(tmp);DataOutputStream out=new DataOutputStream(fos)){out.writeInt(0x56434831);out.writeInt(next.size());for(Turn t:next){write(out,t.user);write(out,t.reply);}out.flush();fos.getFD().sync();}Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(tmp.toPath());}}
  }
  static final class TreeRow{final String path;final int depth;final boolean folder;TreeRow(String p,int d,boolean f){path=p;depth=d;folder=f;}String name(){return path.substring(path.lastIndexOf('/')+1);}}

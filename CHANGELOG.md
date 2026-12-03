@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Chat keeps multiple private conversations: create, search (titles and messages), rename, archive and delete. Your existing chat history is kept as the first conversation. Replies can be copied, and the last reply can be regenerated.
 - Model Hub is now a full page with search, Available/Installed/Transfers/Import tabs and family filters; model cards stay compact with details on demand. Provider settings have their own tab.
 - New navigation: Chat, Projects, Models, Activity and Settings. Activity shows download and import history.
 - Installed models can be exported to a file of your choice with progress and checksum verification.

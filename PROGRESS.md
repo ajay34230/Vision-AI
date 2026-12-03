@@ -423,3 +423,15 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Compatibility badges are honest: "RUNS ON TEST HOST • PHONE UNTESTED" for the 7 host-verified ids
   (`ModelCompat.HOST_VERIFIED`), otherwise "UPSTREAM-VERIFIED FILE • NOT RUN YET".
 - ModelHubTest 35; 31/31 suites; Android compile OK. Rendering on a device is unverified (B2).
+
+## 2026-12-03 — 07.01–07.03 + 07.07/07.09: multiple conversations, copy, regenerate
+- `Conversations` (Android-free): one bounded `PremiumCore.Chat` file per conversation under `files/chats/`, atomic
+  index (title, created, updated, archived, current). The old single `chat-v1.bin` is moved into the first conversation
+  (titled from its first message); an empty legacy file is dropped. Limits: 200 conversations, 80-char titles,
+  validated ids. Corrupt index → explicit "Reset conversations" that moves the folder aside (nothing deleted).
+- Chat header: title + Chats (searchable list of titles and message text, archived toggle, tap to open, long-press for
+  rename/archive/delete) + New + ⋯ (options for the current one). Switching is blocked while a reply runs; the reply is
+  saved to the conversation captured at send time. Untitled chats are named after their first message.
+- Assistant bubbles: Copy; the last one also has Regenerate (the new reply replaces the last turn only on success;
+  history excludes the turn being regenerated). "Clear messages" clears only the open conversation.
+- ConversationsTest 40; 32/32 suites; Android compile OK. Device rendering unverified (B2).
