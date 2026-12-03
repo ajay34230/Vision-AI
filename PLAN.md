@@ -25,12 +25,12 @@ NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, VERIFIED, BLOCKED, NOT_APPLICA
 - P011 [BASE] Compile optional test-ad variant separately; record scope. — BLOCKED (no SDK/Gradle locally; CI evidence exists)
 - P012 [BASE] Reconcile all engineering memory files; verify presence on branch. — VERIFIED (this session)
 - P013 [BASE] Create full requirement-to-phase and screen-to-test traceability matrix. — VERIFIED (FEATURE_MATRIX.md created)
-- P014 [ARC] Map current navigation, activities, state, storage and dependencies. — IMPLEMENTED_UNVERIFIED
+- P014 [ARC] Map current navigation, activities, state, storage and dependencies. — VERIFIED (static map in ARCHITECTURE.md)
 - P015 [UI] Inventory all screens/dialogs and capture baseline screenshots if possible. — BLOCKED (no device/emulator)
-- P016 [SEC] Audit manifest, permissions, network config, secrets and storage boundaries. — IMPLEMENTED_UNVERIFIED
-- P017 [QA] Reproduce or statically confirm BUG-01 through BUG-08; record severity. — IMPLEMENTED_UNVERIFIED
-- P018 [QA] Inspect all remaining modules for crashes, dead actions and edge cases. — IMPLEMENTED_UNVERIFIED
-- P019 [BASE] Prioritize findings and dependency graph; document design decisions. — IMPLEMENTED_UNVERIFIED
+- P016 [SEC] Audit manifest, permissions, network config, secrets and storage boundaries. — VERIFIED (manifest/network config static audit; deeper secret scan pending P206-P211)
+- P017 [QA] Reproduce or statically confirm BUG-01 through BUG-08; record severity. — IMPLEMENTED_UNVERIFIED (JVM tests cover import/validation; device/network remain unverified)
+- P018 [QA] Inspect all remaining modules for crashes, dead actions and edge cases. — IMPLEMENTED_UNVERIFIED (static pass recorded; deeper module audit continues)
+- P019 [BASE] Prioritize findings and dependency graph; document design decisions. — VERIFIED (PLAN.md and DECISIONS.md updated)
 
 ## Stage B — Model import bug fixes and data integrity
 P020-P043 are substantially implemented in the existing v0.16.0 work and the recent R1 session. JVM tests pass. Android/device verification remains outstanding. Status: IMPLEMENTED_UNVERIFIED unless a phase is pure-Java and has direct tests; those are VERIFIED for JVM scope only.

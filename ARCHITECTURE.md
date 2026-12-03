@@ -30,3 +30,12 @@
 - No arbitrary code execution in app process.
 - Workspace path confinement and SAF imports.
 - Network security config restricts cleartext to loopback.
+## P014 navigation and state map
+- Single Activity `MainActivity` owns all pages and navigation.
+- Pages: Home, Agent, Files, Models, Skills, Build, GitHub, Results, plus More overflow (Skills/Build/GitHub/Results depending width).
+- Navigation: `showPage`, `layoutNavigation`, phone bottom nav + More menu, wide side rail, scroll restoration map.
+- State: `currentPage`, dark, hindi, busy, pauseBatch, editorPath/editorBaseline, hasOutput, selected skills, scroll positions.
+- Storage: SharedPreferences for preferences/history/chat; private files for workspace, chat, checkpoints, models.
+- Dependencies: no external UI framework; AndroidX only in ad variant; native library optional.
+- Permissions: INTERNET, ACCESS_NETWORK_STATE only; no storage permission (SAF). allowBackup false.
+- Cleartext only 127.0.0.1 for local server.
