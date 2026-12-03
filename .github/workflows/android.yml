@@ -20,6 +20,8 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/tools/bin:$PATH
           yes | sdkmanager --licenses
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
       - run: bash scripts/test-core.sh
@@ -49,6 +51,8 @@ jobs:
           gradle-version: '8.9'
           cache-disabled: true
       - run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/tools/bin:$PATH
           yes | sdkmanager --licenses
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
       - run: bash scripts/test-core.sh
