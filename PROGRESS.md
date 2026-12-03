@@ -491,3 +491,13 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   then swaps the workspace used by the editor, agent, batch, build/preview and history. Unreadable project index
   falls back to opening My project.
 - ProjectsTest 23; 37/37 suites; Android compile OK.
+
+## 2026-12-03 — 09.03/09.04 explorer search and file management
+- Workspace gains confined `delete` (files/folders; links removed, never followed), `rename` (move within the
+  project, never overwrites, not into itself), `isFolder` and `search` (case-insensitive over UTF-8 text files ≤1 MB,
+  "path:line: text", bounded hits).
+- Explorer (titled with the project): name search or "Search inside files" (tap a hit to open the file at that line),
+  New file (folder/name.ext; folders are created as needed), long-press Rename/move or Delete with confirmation. The
+  editor follows a moved open file; deleting it keeps the text in the editor marked unsaved. Opening from the explorer
+  now resets undo history.
+- ExplorerTest 15; 38/38 suites; Android compile OK.
