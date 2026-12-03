@@ -129,3 +129,27 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Original ZIP preserved as Vision-Developer-v0.15.0.zip (gitignored)
 - Memory files created: PLAN.md, AUDIT.md, FEATURE_MATRIX.md, ARCHITECTURE.md, DECISIONS.md, TEST_REPORT.md, BUILD_LOG.md, SECURITY.md, MODEL_COMPATIBILITY.md, TOOLS_USED.md, RELEASE_CHECKLIST.md, NEXT_TASK.md
 - Note: Baseline is v0.15.0, not v0.16.0 (master prompt references v0.16.0). v0.16.0 features (expanded model catalog, custom GGUF import, provider discovery) are NOT present.
+
+## v0.16.0 completion — model catalog expansion and custom GGUF import (2026-12-03)
+
+### Completed
+- Expanded ModelCatalog from 4 to 9 verified entries: added Qwen3.5 0.8B, Qwen3.5 2B, Liquid AI LFM2 1.2B, Gemma 3 1B IT, DeepSeek R1 Distill Qwen 1.5B. All SHA-256 verified from HuggingFace LFS metadata.
+- Refactored Entry class to support arbitrary model families (general-purpose constructor).
+- Updated researchOnly() to evaluate per-model license (only Qwen Research is research-only; Gemma, LFM2, Apache-2.0 models are not).
+- Updated recommend() to return largest fitting model (by bytes) instead of last in list order.
+- Implemented custom GGUF import: user-provided trusted checksum, licence acknowledgment, safe private storage, persistence via SharedPreferences.
+- ModelCatalog.serializeCustom()/deserializeCustom() for persistence.
+- ModelVault.install() updated to handle custom entries (bytes=0 → 8GB default max).
+- UI: "Import custom GGUF with trusted checksum" button in Model Hub with dialog for model ID, SHA-256, RAM, licence acknowledgment.
+- Updated tests: OfflineCoreTest (recommend behavior), ModelDownloadsTest (9 model records).
+- All 14 JVM test suites pass (466+ checks).
+- CI builds: android debug (run 47057943293) success on vision-completion branch.
+
+### Branch
+- vision-completion, HEAD: 2d9fa92
+- Pushed to https://github.com/ajay34230/Vision-AI
+
+### Blockers
+- v0.16.0 archive (SHA-256: d435be...) still not available — reconstructed features from verified sources.
+- Device testing: no Android device/emulator available.
+- Native inference: no NDK/device for testing.
