@@ -1,60 +1,101 @@
 package dev.vision.mobile;
-import java.io.*;import java.security.*;import java.util.*;
+import java.io.*;import java.security.*;import java.util.*;import java.util.regex.*;
 public final class ModelCatalog {
  public static final long GIB=1024L*1024*1024;
+ public static final long MAX_CUSTOM_BYTES=16L*GIB;
  public static final class Entry {
-  public final String id,file,page,download,sha256,license;public final long bytes,minRam,minAvailable;
-  // Qwen2.5-Coder convenience constructors (backward compatible)
-  Entry(String size,long bytes,long minRam,long minAvailable,String sha){this(size,bytes,minRam,minAvailable,sha,"Apache-2.0");}
-  Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license){
-   id="Qwen2.5-Coder-"+size+"-Instruct-GGUF";
-   file="qwen2.5-coder-"+size.toLowerCase(Locale.ROOT)+"-instruct-q4_k_m.gguf";
-   page="https://huggingface.co/Qwen/"+id;download=page+"/resolve/main/"+file;
-   this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;
-  }
-  // General-purpose constructor for arbitrary model families
-  Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license){
-   this.id=id;this.file=file;this.page=page;this.download=download;
-   this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;
-  }
+  public final String id,file,page,download,sha256,license,quant;public final long bytes,minRam,minAvailable;
+  Entry(String size,long bytes,long minRam,long minAvailable,String sha){this(size,bytes,minRam,minAvailable,sha,"Apache-2.0","Q4_K_M");}
+  Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license){this(size,bytes,minRam,minAvailable,sha,license,"Q4_K_M");}
+  Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license,String quant){id="Qwen2.5-Coder-"+size+"-Instruct-GGUF";file="qwen2.5-coder-"+size.toLowerCase(Locale.ROOT)+"-instruct-q4_k_m.gguf";page="https://huggingface.co/Qwen/"+id;download=page+"/resolve/main/"+file;this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;this.quant=quant;}
+  Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license){this(id,file,page,download,bytes,minRam,minAvailable,sha,license,"Q4_K_M");}
+  Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license,String quant){this.id=id;this.file=file;this.page=page;this.download=download;this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;this.quant=quant;}
  }
  private static final List<Entry> MODELS=Collections.unmodifiableList(Arrays.asList(
-  // Qwen2.5-Coder (original 4 entries)
   new Entry("0.5B",491_000_000L,3*GIB, GIB+GIB/2,"1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32"),
   new Entry("1.5B",1_120_000_000L,5*GIB, 3*GIB,"cc324af070c2ecbfd324a30884d2f951a7ff756aba85cb811a6ec436933bb046"),
   new Entry("3B",2_100_000_000L,8*GIB,4*GIB,"724fb256bec1ff062b2f65e4569e871ad2e95ab2a3989723d1769c54294730b7","Qwen Research"),
   new Entry("7B",4_680_000_000L,12*GIB,7*GIB,"509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c"),
-  // Qwen3.5 (new entries, verified SHA-256 from HuggingFace LFS metadata 2026-12-03)
-  new Entry("Qwen3.5-0.8B-Instruct-GGUF","qwen3.5-0.8b-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF","https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",532_517_120L,2*GIB,GIB,"bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517","Apache-2.0"),
-  new Entry("Qwen3.5-2B-Instruct-GGUF","qwen3.5-2b-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",1_280_835_840L,4*GIB,2*GIB,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223","Apache-2.0"),
-  // Liquid AI LFM2 (verified SHA-256 from HuggingFace LFS metadata 2026-12-03)
-  new Entry("LFM2-1.2B-Instruct-GGUF","lfm2-1.2b-q4_k_m.gguf","https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF","https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF/resolve/main/LFM2-1.2B-Q4_K_M.gguf",730_893_248L,3*GIB,GIB+GIB/2,"55175400e3f509a9616227afeffd58d87e80b9f628a5d3d54ada884d85221fed","LFM1.0"),
-  // Gemma 3 1B IT (verified SHA-256 from HuggingBay 2026-12-03)
-  new Entry("Gemma-3-1B-IT-GGUF","gemma-3-1b-it-q4_k_m.gguf","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",845_150_208L,3*GIB,GIB+GIB/2,"8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135","Gemma"),
-  // DeepSeek R1 Distill Qwen 1.5B (verified SHA-256 from HuggingFace 2026-12-03)
-  new Entry("DeepSeek-R1-Distill-Qwen-1.5B-GGUF","deepseek-r1-distill-qwen-1.5b-q4_0.gguf","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF/resolve/main/deepseek-r1-distill-qwen-1.5b-q4_0.gguf",1_147_818_496L,4*GIB,2*GIB,"0d3f4820ee66ab44884b8176f17371eb1baa1d63df15740ffd5873d9e03e8978","Apache-2.0")
+  new Entry("Qwen3.5-0.8B-Instruct-GGUF","qwen3.5-0.8b-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF","https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf",532_517_120L,2*GIB,GIB,"bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517","Apache-2.0","Q4_K_M"),
+  new Entry("Qwen3.5-2B-Instruct-GGUF","qwen3.5-2b-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF","https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf",1_280_835_840L,4*GIB,2*GIB,"aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223","Apache-2.0","Q4_K_M"),
+  new Entry("LFM2-1.2B-Instruct-GGUF","lfm2-1.2b-q4_k_m.gguf","https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF","https://huggingface.co/LiquidAI/LFM2-1.2B-GGUF/resolve/main/LFM2-1.2B-Q4_K_M.gguf",730_893_248L,3*GIB,GIB+GIB/2,"55175400e3f509a9616227afeffd58d87e80b9f628a5d3d54ada884d85221fed","LFM1.0","Q4_K_M"),
+  new Entry("Gemma-3-1B-IT-GGUF","gemma-3-1b-it-q4_k_m.gguf","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/main/gemma-3-1b-it-Q4_K_M.gguf",845_150_208L,3*GIB,GIB+GIB/2,"8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135","Gemma","Q4_K_M"),
+  new Entry("DeepSeek-R1-Distill-Qwen-1.5B-GGUF","deepseek-r1-distill-qwen-1.5b-q4_0.gguf","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF/resolve/main/deepseek-r1-distill-qwen-1.5b-q4_0.gguf",1_147_818_496L,4*GIB,2*GIB,"0d3f4820ee66ab44884b8176f17371eb1baa1d63df15740ffd5873d9e03e8978","Apache-2.0","Q4_0")
  ));
- // researchOnly: only explicitly research-licensed models, not all non-Apache
  public static boolean researchOnly(Entry e){return e.license.equals("Qwen Research");}
  private static final List<Entry> CUSTOM=new ArrayList<>();
- public static List<Entry> entries(){List<Entry> all=new ArrayList<>(MODELS);all.addAll(CUSTOM);return Collections.unmodifiableList(all);}
- public static void addCustomEntry(Entry e){if(e==null||e.sha256==null||!e.sha256.matches("[0-9a-f]{64}"))throw new IllegalArgumentException("Invalid custom entry: SHA-256 must be 64 hex chars");CUSTOM.add(e);}
- public static List<Entry> customEntries(){return Collections.unmodifiableList(new ArrayList<>(CUSTOM));}
- public static void clearCustomEntries(){CUSTOM.clear();}
- public static String serializeCustom(){StringBuilder sb=new StringBuilder();for(Entry e:CUSTOM){if(sb.length()>0)sb.append('\n');sb.append(e.id).append('|').append(e.file).append('|').append(e.page).append('|').append(e.download).append('|').append(e.bytes).append('|').append(e.minRam).append('|').append(e.minAvailable).append('|').append(e.sha256).append('|').append(e.license);}return sb.toString();}
- public static void deserializeCustom(String data){CUSTOM.clear();if(data==null||data.isEmpty())return;for(String line2:data.split("\n")){String[] p=line2.split("\\|",-1);if(p.length<9)continue;try{long bytes=Long.parseLong(p[4]),minRam=Long.parseLong(p[5]),minAvailable=Long.parseLong(p[6]);CUSTOM.add(new Entry(p[0],p[1],p[2],p[3],bytes,minRam,minAvailable,p[7],p[8]));}catch(Exception ignored){}}}
- public static Entry find(String id){for(Entry e:MODELS)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;return null;}
+ public static synchronized List<Entry> entries(){List<Entry> all=new ArrayList<>(MODELS);all.addAll(CUSTOM);return Collections.unmodifiableList(all);}
+ public static synchronized void addCustomEntry(Entry e){
+  if(e==null)throw new IllegalArgumentException("null entry");
+  if(e.id==null||e.id.isEmpty()||e.id.length()>64)throw new IllegalArgumentException("invalid id length");
+  if(!e.id.matches("[A-Za-z0-9][A-Za-z0-9._ -]{0,63}"))throw new IllegalArgumentException("invalid id chars");
+  if(e.id.indexOf('\n')>=0||e.id.indexOf('\r')>=0||e.id.indexOf('|')>=0||e.id.indexOf('\t')>=0)throw new IllegalArgumentException("invalid id delimiter");
+  if(e.file==null||e.file.isEmpty()||e.file.length()>128||e.file.contains("/")||e.file.contains("\\")||e.file.contains(".."))throw new IllegalArgumentException("invalid file");
+  if(!e.file.toLowerCase(Locale.ROOT).endsWith(".gguf"))throw new IllegalArgumentException("invalid extension");
+  if(e.sha256==null||!e.sha256.matches("[0-9a-f]{64}"))throw new IllegalArgumentException("Invalid custom entry: SHA-256 must be 64 hex chars");
+  if(e.bytes<0||e.bytes>MAX_CUSTOM_BYTES)throw new IllegalArgumentException("invalid bytes");
+  if(e.minRam<=0||e.minRam>256L*GIB)throw new IllegalArgumentException("invalid minRam");
+  if(e.minAvailable<0||e.minAvailable>e.minRam)throw new IllegalArgumentException("invalid minAvailable");
+  if(e.license==null||e.license.isEmpty()||e.license.length()>64)throw new IllegalArgumentException("invalid license");
+  if(e.quant==null||e.quant.isEmpty()||e.quant.length()>32)throw new IllegalArgumentException("invalid quant");
+  for(Entry x:MODELS)if(x.id.equalsIgnoreCase(e.id)||x.file.equalsIgnoreCase(e.file))throw new IllegalArgumentException("collides with built-in model");
+  for(Entry x:CUSTOM){if(x.id.equalsIgnoreCase(e.id))throw new IllegalArgumentException("duplicate custom id");if(x.file.equalsIgnoreCase(e.file))throw new IllegalArgumentException("duplicate custom file");if(x.sha256.equalsIgnoreCase(e.sha256)&&x.bytes==e.bytes&&e.bytes>0)throw new IllegalArgumentException("duplicate custom entry");}
+  CUSTOM.add(e);
+ }
+ public static synchronized List<Entry> customEntries(){return Collections.unmodifiableList(new ArrayList<>(CUSTOM));}
+ public static synchronized void clearCustomEntries(){CUSTOM.clear();}
+ public static synchronized void removeCustomEntry(Entry e){CUSTOM.remove(e);}
+ public static synchronized String serializeCustom(){
+  StringBuilder sb=new StringBuilder();sb.append("{\"v\":1,\"custom\":[");
+  for(int i=0;i<CUSTOM.size();i++){if(i>0)sb.append(',');Entry e=CUSTOM.get(i);sb.append('{');
+   sb.append("\"id\":").append(json(e.id)).append(',');
+   sb.append("\"file\":").append(json(e.file)).append(',');
+   sb.append("\"page\":").append(json(e.page)).append(',');
+   sb.append("\"download\":").append(json(e.download)).append(',');
+   sb.append("\"bytes\":").append(e.bytes).append(',');
+   sb.append("\"minRam\":").append(e.minRam).append(',');
+   sb.append("\"minAvailable\":").append(e.minAvailable).append(',');
+   sb.append("\"sha256\":").append(json(e.sha256)).append(',');
+   sb.append("\"license\":").append(json(e.license)).append(',');
+   sb.append("\"quant\":").append(json(e.quant));
+   sb.append('}');}
+  sb.append("]}");return sb.toString();
+ }
+ public static synchronized void deserializeCustom(String data){
+  CUSTOM.clear();if(data==null||data.trim().isEmpty())return;
+  String s=data.trim();
+  if(!s.startsWith("{")){tryLegacy(s);return;}
+  int arrStart=s.indexOf('[');int arrEnd=s.lastIndexOf(']');
+  if(arrStart<0||arrEnd<arrStart)return;
+  String body=s.substring(arrStart+1,arrEnd).trim();
+  if(body.isEmpty())return;
+  // split top-level objects
+  List<String> objs=new ArrayList<>();int depth=0,start=-1;boolean inStr=false,esc=false;
+  for(int i=0;i<body.length();i++){char c=body.charAt(i);if(esc){esc=false;continue;}if(c=='\\'){esc=true;continue;}if(c=='"'){inStr=!inStr;continue;}if(inStr)continue;if(c=='{'){if(depth==0)start=i;depth++;}else if(c=='}'){depth--;if(depth==0&&start>=0){objs.add(body.substring(start,i+1));start=-1;}}}
+  for(String o:objs){try{
+   String id=field(o,"id");String file=field(o,"file");String page=field(o,"page");String download=field(o,"download");
+   long bytes=num(o,"bytes");long minRam=num(o,"minRam");long minAvailable=num(o,"minAvailable");
+   String sha=field(o,"sha256");String license=field(o,"license");String quant=field(o,"quant");if(quant==null||quant.isEmpty())quant="Q4_K_M";
+   if(id==null||file==null||sha==null)continue;
+   CUSTOM.add(new Entry(id,file,page==null?"":page,download==null?"":download,bytes,minRam,minAvailable,sha,license==null?"Custom":license,quant));
+  }catch(Exception ignored){}}
+ }
+ private static String field(String o,String key){Matcher m=Pattern.compile("\""+key+"\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"").matcher(o);if(!m.find())return null;return unjson(m.group(1));}
+ private static long num(String o,String key){Matcher m=Pattern.compile("\""+key+"\"\\s*:\\s*(-?\\d+)").matcher(o);if(!m.find())return 0;try{return Long.parseLong(m.group(1));}catch(NumberFormatException e){return 0;}}
+ private static String json(String v){if(v==null)return "null";StringBuilder sb=new StringBuilder("\"");for(int i=0;i<v.length();i++){char c=v.charAt(i);switch(c){case '"':sb.append("\\\"");break;case '\\':sb.append("\\\\");break;case '\n':sb.append("\\n");break;case '\r':sb.append("\\r");break;case '\t':sb.append("\\t");break;default:if(c<0x20)sb.append(String.format("\\u%04x", (int)c));else sb.append(c);}}sb.append('"');return sb.toString();}
+ private static String unjson(String v){StringBuilder sb=new StringBuilder();int i=0;while(i<v.length()){char c=v.charAt(i);if(c=='\\'&&i+1<v.length()){char n=v.charAt(i+1);switch(n){case '"':sb.append('"');i+=2;continue;case '\\':sb.append('\\');i+=2;continue;case 'n':sb.append('\n');i+=2;continue;case 'r':sb.append('\r');i+=2;continue;case 't':sb.append('\t');i+=2;continue;case 'u':if(i+5<v.length()){try{sb.append((char)Integer.parseInt(v.substring(i+2,i+6),16));}catch(Exception e){sb.append(n);}i+=6;continue;}default:sb.append(n);i+=2;continue;}}sb.append(c);i++;}return sb.toString();}
+ private static void tryLegacy(String data){for(String line2:data.split("\n")){String[] p=line2.split("\\|",-1);if(p.length<9)continue;try{long bytes=Long.parseLong(p[4]),minRam=Long.parseLong(p[5]),minAvailable=Long.parseLong(p[6]);CUSTOM.add(new Entry(p[0],p[1],p[2],p[3],bytes,minRam,minAvailable,p[7],p[8]));}catch(Exception ignored){}}}
+ public static Entry find(String id){if(id==null)return null;for(Entry e:MODELS)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;for(Entry e:CUSTOM)if(e.id.equalsIgnoreCase(id)||e.file.equalsIgnoreCase(id))return e;return null;}
  public static String requirements(Entry e){return "ARM64 CPU • Android 8+ (Vision) • "+e.minRam/GIB+" GiB physical RAM • "+(e.minAvailable/(double)GIB)+" GiB available RAM • ~"+String.format(Locale.ROOT,"%.1f",(e.bytes+512L*1024*1024)/(double)GIB)+" GiB free storage • GPU not required (CPU backend)";}
  public static boolean fits(Entry e,long total,long available,long storage,boolean arm64){return arm64&&total>=e.minRam&&available>=e.minAvailable&&storage>=e.bytes+512L*1024*1024;}
- public static Entry recommend(long total,long available,long storage,boolean arm64){Entry best=null;for(Entry e:MODELS)if(!researchOnly(e)&&fits(e,total,available,storage,arm64)){if(best==null||e.bytes>best.bytes)best=e;}return best;}
- /** Stream verification; does not load the file into RAM. Reject oversize or non-GGUF files. */
+ public static Entry recommend(long total,long available,long storage,boolean arm64){Entry best=null;for(Entry e:entries())if(!researchOnly(e)&&e.bytes>0&&fits(e,total,available,storage,arm64)){if(best==null||e.bytes>best.bytes)best=e;}return best;}
  public static String digestGguf(InputStream stream,long maxBytes)throws IOException {
   if(stream==null||maxBytes<8)throw new IOException("Invalid model input");
   try(InputStream in=stream){MessageDigest hash=MessageDigest.getInstance("SHA-256");byte[] header=new byte[8];int at=0;while(at<header.length){int n=in.read(header,at,header.length-at);if(n<=0)throw new IOException("Truncated GGUF header");at+=n;}
    if(header[0]!='G'||header[1]!='G'||header[2]!='U'||header[3]!='F'||header[4]<2||header[4]>3||header[5]!=0||header[6]!=0||header[7]!=0)throw new IOException("Unsupported GGUF header");
-   hash.update(header);long total=8;byte[] buf=new byte[128*1024];int n;while((n=in.read(buf))!=-1){if(n==0)continue;if(n>maxBytes-total)throw new IOException("Model exceeds allowed size");hash.update(buf,0,n);total+=n;}
+   hash.update(header);long total=8;byte[] buf=new byte[128*1024];int n;while((n=in.read(buf))!=-1){if(n==0)continue;if(total+n>maxBytes)throw new IOException("Model exceeds allowed size");hash.update(buf,0,n);total+=n;}
    StringBuilder hex=new StringBuilder();for(byte b:hash.digest())hex.append(String.format(Locale.ROOT,"%02x",b&255));return hex.toString();
   }catch(NoSuchAlgorithmException ex){throw new IOException(ex);}
  }
- public static boolean verify(Entry e,InputStream stream)throws IOException{return e.sha256.equals(digestGguf(stream,e.bytes+32*1024*1024));}
+ public static boolean verify(Entry e,InputStream stream)throws IOException{return e.sha256.equals(digestGguf(stream,e.bytes>0?e.bytes+32*1024*1024:MAX_CUSTOM_BYTES));}
 }

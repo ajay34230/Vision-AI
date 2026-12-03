@@ -4,6 +4,6 @@ cd "$(dirname "$0")/.."
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 javac --release 17 -d "$OUT" app/src/main/java/dev/vision/mobile/{Workspace,SkillStore,AgentEngine,BatchAgent,ProviderEndpoint,ProviderTransport,ModelCatalog,ModelVault,EmbeddedEngine,NativeLlama,ProjectTools,AndroidBuildKit,GithubBuild,ProjectHistory,StudioUi,Monetization,CompletionGuard,PremiumCore,ModelDownloads,AgentDirectory}.java tests/*.java
-for test in SkillStoreTest WorkspaceTest dev.vision.mobile.AgentEngineTest dev.vision.mobile.BatchAgentTest dev.vision.mobile.OfflineCoreTest dev.vision.mobile.EmbeddedCoreTest dev.vision.mobile.ProjectToolsTest dev.vision.mobile.AndroidBuildKitTest dev.vision.mobile.GithubHistoryTest dev.vision.mobile.StudioUiTest dev.vision.mobile.MonetizationTest dev.vision.mobile.ReleaseAuditTest dev.vision.mobile.PremiumCoreTest dev.vision.mobile.ModelDownloadsTest; do
+for test in SkillStoreTest WorkspaceTest dev.vision.mobile.AgentEngineTest dev.vision.mobile.BatchAgentTest dev.vision.mobile.OfflineCoreTest dev.vision.mobile.EmbeddedCoreTest dev.vision.mobile.ProjectToolsTest dev.vision.mobile.AndroidBuildKitTest dev.vision.mobile.GithubHistoryTest dev.vision.mobile.StudioUiTest dev.vision.mobile.MonetizationTest dev.vision.mobile.ReleaseAuditTest dev.vision.mobile.PremiumCoreTest dev.vision.mobile.ModelDownloadsTest dev.vision.mobile.ModelCatalogTest; do
   java -cp "$OUT" "$test"
 done

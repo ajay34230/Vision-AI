@@ -153,3 +153,11 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - v0.16.0 archive (SHA-256: d435be...) still not available — reconstructed features from verified sources.
 - Device testing: no Android device/emulator available.
 - Native inference: no NDK/device for testing.
+
+## 2026-12-03 (this session) — R1 + U3/U4 progress
+- ModelCatalog: find searches custom; validated addCustomEntry (dup/collision/delimiter/negative/overflow); content-addressed custom filenames; JSON serialization with legacy fallback; quant field; recommend excludes zero-byte pending; verify uses actual size + 32MB.
+- ModelVault: canonical path confinement; sufficient storage reservation (max+64MB+existing); progress callbacks; atomic replace preserving old copy.
+- ModelDownloads: removed hardcoded Wi-Fi-only guard from connect/start; policy-based network check.
+- MainActivity: cellular opt-in setting; custom import uses content-addressed names, actual size persistence, progress status; custom card hides fake remote controls and shows actual quant/size; fixed group heading placement.
+- Tests: ModelCatalogTest (22 checks) added; all suites pass (488+ checks).
+- Version bumped to 0.16.0 (versionCode 16).
