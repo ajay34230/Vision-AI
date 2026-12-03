@@ -6,6 +6,9 @@ import java.util.regex.*;
 /** Platform-independent display helpers; never interprets model output as commands. */
 final class StudioUi {
  static final int PAGE_SIZE=60;
+ static final int RADIUS_SM=10,RADIUS_MD=14,RADIUS_LG=20,RADIUS_XL=24;
+ static final int SPACE_XS=4,SPACE_SM=8,SPACE_MD=12,SPACE_LG=16,SPACE_XL=24;
+ static final int ELEVATION_NONE=0,ELEVATION_LOW=2,ELEVATION_MED=6;
  static final String[] PAGES={"Home","Agent","Files","Models","Build","GitHub","Skills","Results","Settings"};
  static final String[] PHONE_PAGES={"Home","Agent","Files","Models"};
  static final String[] MORE_PAGES={"Build","GitHub","Skills","Results","Settings"};
@@ -14,13 +17,14 @@ final class StudioUi {
  static String providerLabel(boolean local,String endpoint,String model){String mode=local?"Local only":"Online provider";return endpoint.trim().isEmpty()||model.trim().isEmpty()?mode+" • not configured":mode+" • "+model.trim()+" (connection unverified)";}
  static String editorInfo(String text,boolean dirty){int lines=1;for(int i=0;i<text.length();i++)if(text.charAt(i)=='\n')lines++;return lines+(lines==1?" line":" lines")+"  ·  "+text.length()+" chars  ·  "+(dirty?"Unsaved changes":"No unsaved changes");}
  static final class Palette {
-  final int bg,surface,field,ink,muted,accent,onAccent,border,accentText,heroStart,heroEnd;
+  final int bg,surface,surface2,field,ink,muted,accent,accentSoft,onAccent,border,accentText,heroStart,heroEnd,success,warning,danger,info;
   Palette(boolean dark){
    bg=dark?0xff0c111d:0xfff2f5fb; surface=dark?0xff151e2e:0xffffffff;
-   field=dark?0xff101827:0xfff7f9fc; ink=dark?0xfff0f4fb:0xff142037;
+   surface2=dark?0xff1c2638:0xfff8fafc; field=dark?0xff101827:0xfff7f9fc; ink=dark?0xfff0f4fb:0xff142037;
    muted=dark?0xffa7b6ca:0xff4b5d74; accent=dark?0xff87d9cb:0xff176b62;
-   onAccent=dark?0xff102923:0xffffffff; border=dark?0xff35435b:0xffc4cfdf;
+   accentSoft=dark?0xff1f3a36:0xffe6f3f0; onAccent=dark?0xff102923:0xffffffff; border=dark?0xff35435b:0xffc4cfdf;
    accentText=dark?0xff9ee8da:0xff176b62;heroStart=dark?0xff25314b:0xffe1eef9;heroEnd=dark?0xff152b32:0xffe1f2ee;
+   success=dark?0xff7ee0a3:0xff1f8a5c; warning=dark?0xfff0c36a:0xffb8791f; danger=dark?0xfff08a8a:0xffb83232; info=dark?0xff8ab4f8:0xff2a5fb8;
   }
  }
  static boolean wide(int widthDp){return widthDp>=720;}

@@ -167,3 +167,9 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Run 47062253011 (Android demo advertisement build): success. Artifact: vision-adtest-debug-apk (6,763,839 bytes).
 - Tests: 15 suites pass (488+ checks including ModelCatalogTest 22).
 - Commit: 4129148 on vision-completion.
+
+## 2026-12-03 — U1 premium design system (partial)
+- Extended StudioUi.Palette with elevated surface (surface2), soft accent (accentSoft), and semantic status colors (success, warning, danger, info) for both dark and light themes.
+- Added design-system scale constants (RADIUS_SM/MD/LG/XL, SPACE_XS/SM/MD/LG/XL, ELEVATION_*) to StudioUi.
+- All 15 JVM test suites pass; Android Java syntax parsed (26 sources). No Android SDK/device verification.
+- Next: U2 screen refinements for chat composer and Model Hub using the new tokens.
