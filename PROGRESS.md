@@ -249,3 +249,12 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   used by add, replace, JSON and legacy deserialization (also rejects built-in SHA duplicates).
 - 01.22–01.23 FIXED+TESTED: "Delete installed weights" vs "Remove custom model from library"; local-only models never offer Download, `ModelDownloads.start` refuses them.
 - Tests: 21/21 JVM suites pass (new ModelImportTest: 73 checks). Local Android `assembleDebug -PwithoutNative` succeeds.
+
+## 2026-12-03 — Phase 02 (partial): unsafe transfer helpers
+- 02.13 FIXED+TESTED: `AtomicInstall.install` refuses a missing/malformed SHA-256 and never overwrites a destination.
+- 02.14 FIXED+TESTED: `ImportBridge.complete` verifies size + SHA-256 before INSTALLED; on mismatch the operation is
+  FAILED and the model is not registered; registration and INSTALLED are committed together with rollback.
+- 02.15 FIXED+TESTED: `TransferQa.allTransitionsCovered()` now compares `legalTransition` against an independent
+  specification table for every state pair (`mismatches()`), instead of returning a hardcoded `true`.
+- 01.11 follow-up: `ModelExchange.importModel` copied-then-installed instead of moving the user's source file.
+- Still OPEN (02.01–02.12, 02.16–02.17): these helpers remain disconnected from MainActivity/ModelDownloads.

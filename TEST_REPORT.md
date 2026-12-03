@@ -7,6 +7,7 @@ stream closure on early failures; small unknown-size import with 200 MB free; mi
 progress denominator/indeterminate/throttling; cross-instance locking; recovery of .previous/orphan staging/legacy
 part files while keeping download partials; pending custom commit/withdraw; weights vs registration removal;
 local-only download refusal; custom input validation; shared validator on JSON and legacy paths.
+Phase 02 additions: TransferAdvancedTest 29 checks (checksum required, unverified import FAILED/not registered), UploadExportSupportTest 17 checks (source retained, spec-based transition QA).
 ParseJava: 30 sources. Android: `gradle -PwithoutNative :app:assembleDebug` compiled locally (no device run).
 
 ## Latest JVM run

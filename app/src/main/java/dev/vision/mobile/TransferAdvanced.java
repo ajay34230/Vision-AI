@@ -99,19 +99,21 @@ public final class TransferAdvanced {
    if (partial == null || !partial.isFile()) throw new IOException("Partial file is required");
    if (destination == null) throw new IOException("Destination is required");
    if (destination.exists()) throw new IOException("Destination already exists");
+   // 02.13: a trusted checksum is mandatory for model installation.
+   if (expectedSha256 == null || !expectedSha256.trim().toLowerCase(java.util.Locale.ROOT).matches("[0-9a-f]{64}")) throw new IOException("Trusted SHA-256 is required to install a model");
    String actual = sha256(partial);
-   if (expectedSha256 != null && !expectedSha256.trim().isEmpty() && !expectedSha256.trim().equalsIgnoreCase(actual)) {
+   if (!expectedSha256.trim().equalsIgnoreCase(actual)) {
     try { Files.deleteIfExists(partial.toPath()); } catch (IOException ignored) {}
     throw new IOException("SHA-256 mismatch; retry starts fresh");
    }
    try {
     Files.move(partial.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
    } catch (AtomicMoveNotSupportedException e) {
-    Files.move(partial.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+    Files.move(partial.toPath(), destination.toPath()); // never overwrite an existing destination
    }
    return destination;
   }
-  private static String sha256(File file) throws IOException {
+  static String sha256(File file) throws IOException {
    MessageDigest digest;
    try { digest = MessageDigest.getInstance("SHA-256"); } catch (Exception e) { throw new IOException("SHA-256 unavailable", e); }
    try (InputStream in = Files.newInputStream(file.toPath())) {
@@ -142,12 +144,22 @@ public final class TransferAdvanced {
    if (repo == null || operationId == null || entry == null || installed == null) throw new IOException("Import completion requires all values");
    TransferRepository.Operation op = repo.get(operationId);
    if (op == null) throw new IOException("Unknown transfer operation");
+   if (op.state == TransferRepository.State.INSTALLED) throw new IOException("Import already completed");
    if (op.state == TransferRepository.State.READY || op.state == TransferRepository.State.PAUSED) repo.start(operationId);
    if (repo.get(operationId).state != TransferRepository.State.VERIFYING) repo.beginVerification(operationId);
-   repo.markInstalled(operationId, installed.getName());
-   long size = actualBytes > 0 ? actualBytes : installed.length();
+   // 02.14: verify the installed bytes before anything is marked complete.
+   String why = null;
+   if (!installed.isFile()) why = "Installed file missing";
+   else if (actualBytes > 0 && installed.length() != actualBytes) why = "Installed size " + installed.length() + " does not match " + actualBytes;
+   else if (entry.sha256 == null || !entry.sha256.equalsIgnoreCase(AtomicInstall.sha256(installed))) why = "Installed file failed SHA-256 verification";
+   if (why != null) { repo.markFailed(operationId, "VERIFY_FAILED", why); throw new IOException(why); }
+   long size = installed.length();
    ModelCatalog.Entry finalEntry = new ModelCatalog.Entry(entry.id, entry.file, entry.page, entry.download, size, entry.minRam, entry.minAvailable, entry.sha256, entry.license, entry.quant);
-   ModelCatalog.addCustomEntry(finalEntry);
+   // 02.12: registration and INSTALLED state are committed together; registration is rolled back if the state write fails.
+   boolean registered = ModelCatalog.isCustom(entry);
+   if (registered) ModelCatalog.replaceCustomEntry(entry, finalEntry); else ModelCatalog.addCustomEntry(finalEntry);
+   try { repo.markInstalled(operationId, installed.getName()); }
+   catch (IOException | RuntimeException ex) { if (registered) ModelCatalog.replaceCustomEntry(finalEntry, entry); else ModelCatalog.removeCustomEntry(finalEntry); throw ex; }
    return finalEntry;
   }
  }

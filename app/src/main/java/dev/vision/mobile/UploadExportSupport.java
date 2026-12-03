@@ -74,17 +74,54 @@ public final class UploadExportSupport {
    Files.copy(source.toPath(), destination.toPath(), StandardCopyOption.COPY_ATTRIBUTES);
    return destination;
   }
+  /** Copies {@code source} to a private staging file and installs it; the user's source file is never moved or deleted. */
   public static File importModel(File source, File destination, String expectedSha256) throws IOException {
-   return TransferAdvanced.AtomicInstall.install(source, destination, expectedSha256);
+   if (source == null || !source.isFile()) throw new IOException("Source model is required");
+   if (destination == null) throw new IOException("Destination is required");
+   File staging = new File(destination.getAbsoluteFile().getParentFile(), destination.getName() + "." + java.util.UUID.randomUUID().toString().replace("-", "") + ".vimport");
+   try {
+    Files.copy(source.toPath(), staging.toPath());
+    return TransferAdvanced.AtomicInstall.install(staging, destination, expectedSha256);
+   } finally { Files.deleteIfExists(staging.toPath()); }
   }
   public static boolean remoteUploadSupported() { return false; }
  }
 
  public static final class TransferQa {
   private TransferQa() {}
-  public static boolean allTransitionsCovered() {
-   // Static declaration that QA matrix includes every legal transition.
-   return true;
+  /**
+   * 02.15: independent specification of the transfer state machine (docs/engineering/TRANSFER_DOMAIN.md).
+   * Each row is "FROM:TO,TO". Self-transitions are always legal and not listed.
+   */
+  static final String[] SPEC = {
+   "READY:DOWNLOADING",
+   "DOWNLOADING:PAUSING,PAUSED,CANCELING,VERIFYING,FAILED",
+   "PAUSING:PAUSED,CANCELING,FAILED,VERIFYING",
+   "PAUSED:DOWNLOADING,CANCELING",
+   "VERIFYING:INSTALLED,FAILED",
+   "CANCELING:READY,FAILED",
+   "FAILED:DOWNLOADING,CANCELING",
+   "INSTALLED:"
+  };
+  /** Every (from,to) pair where TransferRepository.legalTransition disagrees with {@link #SPEC}. */
+  public static java.util.List<String> mismatches() {
+   java.util.Map<TransferRepository.State, java.util.Set<TransferRepository.State>> spec = new java.util.EnumMap<>(TransferRepository.State.class);
+   for (String row : SPEC) {
+    String[] p = row.split(":", -1);
+    java.util.Set<TransferRepository.State> to = java.util.EnumSet.noneOf(TransferRepository.State.class);
+    for (String t : p[1].split(",")) if (!t.isEmpty()) to.add(TransferRepository.State.valueOf(t));
+    spec.put(TransferRepository.State.valueOf(p[0]), to);
+   }
+   java.util.List<String> out = new java.util.ArrayList<>();
+   for (TransferRepository.State from : TransferRepository.State.values()) {
+    if (!spec.containsKey(from)) { out.add(from + ": missing from specification"); continue; }
+    for (TransferRepository.State to : TransferRepository.State.values()) {
+     boolean expected = from == to || spec.get(from).contains(to);
+     if (expected != TransferRepository.legalTransition(from, to)) out.add(from + "->" + to + (expected ? " should be legal" : " should be illegal"));
+    }
+   }
+   return out;
   }
+  public static boolean allTransitionsCovered() { return mismatches().isEmpty(); }
  }
 }

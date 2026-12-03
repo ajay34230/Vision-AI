@@ -31,10 +31,12 @@ public class UploadExportSupportTest {
   check(exported.isFile(),"exported");
   boolean threw=false; try{UploadExportSupport.ModelExchange.exportModel(src,exported);}catch(Exception e){threw=true;} check(threw,"duplicate export rejected");
   File imported=new File(dir.toFile(),"imported.gguf");
-  UploadExportSupport.ModelExchange.importModel(exported,imported,null);
+  boolean refused=false;try{UploadExportSupport.ModelExchange.importModel(exported,imported,null);}catch(Exception e){refused=true;}check(refused&&!imported.exists(),"import without trusted checksum refused");
+  UploadExportSupport.ModelExchange.importModel(exported,imported,"039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81");
   check(imported.isFile(),"imported");
+  check(exported.isFile()&&exported.length()==3,"source file retained after import (copy, not move)");
   check(!UploadExportSupport.ModelExchange.remoteUploadSupported(),"remote upload disabled");
-  check(UploadExportSupport.TransferQa.allTransitionsCovered(),"qa matrix");
+  check(UploadExportSupport.TransferQa.allTransitionsCovered(),"qa matrix: "+UploadExportSupport.TransferQa.mismatches());
   System.out.println("UploadExportSupportTest passed "+checks+" checks");
  }
 }

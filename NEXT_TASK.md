@@ -3,9 +3,10 @@
 Reread `CLAUDE_MASTER.md` before every micro-phase.
 
 ## Exact next phase
-Phase 02 — connect disconnected transfer modules. Start with 02.01 (trace callers; baseline table in
-`docs/engineering/BASELINE_2026-12-03.md`), then 02.13/02.14/02.15 (unsafe helpers), then 02.02–02.04
-(one app-owned TransferRepository consumed by ModelDownloads and ModelImport).
+Phase 02 — connect disconnected transfer modules. 02.13/02.14/02.15 are done. Next: 02.02–02.04
+(one app-owned TransferRepository, created once per process, consumed by ModelDownloads and ModelImport so that
+every download/import has a persisted operation with real progress), then 02.05–02.12, 02.16–02.17.
+Caller table: `docs/engineering/BASELINE_2026-12-03.md`.
 
 ## Remaining Phase 01 follow-ups (UI-level, carried into Phase 04/08)
 - 04.04: explicit "Cancel import" control. Cancellation is implemented (`ModelVault.Cancel`, tested) and is

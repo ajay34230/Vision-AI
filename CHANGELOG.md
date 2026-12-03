@@ -8,6 +8,8 @@
 - Custom models: single validator for all paths, overflow-safe input parsing, remove-from-library action.
 - Local-only models no longer offer a Download action.
 - Added `CLAUDE_MASTER.md` and Phase 00 baseline report.
+- Transfer helpers: mandatory checksum in AtomicInstall, verified ImportBridge completion, real
+  transition-table QA check, model exchange import copies instead of moving the source.
 - Added canonical master completion prompt.
 - Added engineering memory files required by master prompt.
 - Continued U2 design-token refinements in chat composer and Model Hub.
