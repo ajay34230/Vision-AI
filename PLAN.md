@@ -36,7 +36,8 @@ NOT_STARTED, IN_PROGRESS, IMPLEMENTED_UNVERIFIED, VERIFIED, BLOCKED, NOT_APPLICA
 P020-P043 are implemented and verified for JVM scope: SAF source-size progress, validators, storage preflight, atomic install/recovery, persisted custom entries, progress throttling and cancellation handling. Remaining work is Android/device smoke testing (P042-P043), which stays BLOCKED without SDK/device. Status: VERIFIED (JVM scope); device-dependent parts BLOCKED.
 
 ## Stage C — Durable download/import/upload infrastructure
-P044-P072 are partially implemented through ModelDownloads, ModelVault, ModelCatalog and MainActivity. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
+- P044 [ARC] Define transfer domain schema and legal transition table. — VERIFIED (`docs/engineering/TRANSFER_DOMAIN.md`)
+P045-P072 are partially implemented through ModelDownloads, ModelVault, ModelCatalog and MainActivity. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
 
 ## Stage D — Model catalogue and real inference
 P073-P094 are partially implemented. Catalog metadata is verified against upstream hashes in JVM tests; native backend load/generation on real device is unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.

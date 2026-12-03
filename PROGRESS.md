@@ -193,3 +193,8 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator uses actual trusted size.
 - Updated PLAN.md, NEXT_TASK.md, AUDIT.md statuses; P042-P043 device smoke tests remain BLOCKED (B1/B2).
 - Verification: all 15 JVM suites pass; ParseJava reports 26 Android sources.
+
+## 2026-12-03 — P044 transfer domain schema (this session)
+- Created `docs/engineering/TRANSFER_DOMAIN.md` defining the versioned transfer operation schema, states, legal transition table, invariants and error classes.
+- Updated PLAN.md and NEXT_TASK.md; next phase is P045.
+- Verification: all 15 JVM suites pass; ParseJava reports 26 sources.

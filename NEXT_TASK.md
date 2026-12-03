@@ -1,7 +1,7 @@
 # NEXT_TASK.md
 
 ## Exact next phase
-P044 [ARC] Define transfer domain schema and legal transition table (Stage C).
+P045 [DATA] Implement durable transfer repository and stable operation IDs.
 
 ## Immediate actions
 1. Reread complete canonical master prompt from `docs/engineering/MASTER_COMPLETION_PROMPT.txt` before starting P044.
@@ -11,6 +11,7 @@ P044 [ARC] Define transfer domain schema and legal transition table (Stage C).
 
 ## Completed in this session
 - P020-P043 verified for JVM scope; P042-P043 device smoke tests remain BLOCKED.
+- P044 verified: transfer domain schema and transition table documented.
 - Additional hardening: Vault stream closure, orphan `.previous` recovery, import progress denominator, ModelVault source closure.
 - All 15 JVM suites pass; ParseJava reports 26 sources.
 
