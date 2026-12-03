@@ -5,7 +5,9 @@ final class CodeEditor extends EditText {
  private final Paint gutter=new Paint(Paint.ANTI_ALIAS_FLAG);private final Runnable colorize=()->highlight();private boolean dark=true;private int muted=0xffa7b6ca;private int field=0xff101827;
  private static final class TokenSpan extends ForegroundColorSpan {TokenSpan(int c){super(c);}}
  /** 09.07/09.08: undo/redo of real text changes and auto-indent after a typed newline. */
- final EditHistory history=new EditHistory();private boolean applying;private String removedText="";private int pendingIndent=-1;
+ EditHistory history=new EditHistory();
+ /** 09.05: each tab keeps its own undo history. */
+ void useHistory(EditHistory h){history=h==null?new EditHistory():h;}private boolean applying;private String removedText="";private int pendingIndent=-1;
  CodeEditor(Context c){super(c);addTextChangedListener(new TextWatcher(){
   public void beforeTextChanged(CharSequence s,int a,int b,int d){if(!applying)removedText=s.subSequence(a,a+b).toString();}
   public void onTextChanged(CharSequence s,int a,int b,int d){removeCallbacks(colorize);postDelayed(colorize,180);if(applying)return;String ins=s.subSequence(a,a+d).toString();history.record(a,removedText,ins,android.os.SystemClock.uptimeMillis());if(ins.equals("\n"))pendingIndent=a;}

@@ -501,3 +501,14 @@ Implemented external agent directory (9 entries), model hardware estimates, four
   editor follows a moved open file; deleting it keeps the text in the editor marked unsaved. Opening from the explorer
   now resets undo history.
 - ExplorerTest 15; 38/38 suites; Android compile OK.
+
+## 2026-12-03 — 09.05 editor tabs (09.10 checked)
+- `EditorTabs` (Android-free): up to 8 open files; each keeps its text, baseline, undo history and cursor; when full
+  the least recently used saved tab closes, and opening is refused if all have unsaved changes. Tabs follow
+  moves/renames; deleting a file keeps its tab as an unsaved buffer (autosave never recreates it).
+- Files page: tab row above the editor (● marks unsaved; tap to switch, long-press to close with a discard prompt).
+  Open/explorer/search/new file/agent-applied edits open or refresh tabs; Save turns the buffer into a tab. Switching
+  or creating a project autosaves, then asks once if any tab still has unsaved changes.
+- 09.10 checkpoints already exist (`ProjectHistory`: save named checkpoint of selected files, list, restore with an
+  automatic backup); now per project.
+- EditorTabsTest 16; 39/39 suites; Android compile OK.
