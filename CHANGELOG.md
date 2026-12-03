@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Team tasks show a live progress card with each step; new chat messages ease in. Motion follows the system animation setting.
 - Faster on-device replies: Vision now uses all of your phone's fast CPU cores by default (on a test machine, 4 threads ran about twice as fast as the previous 2).
 - AI work (team tasks, chat replies, multi-file agents) keeps running in the background with a progress notification and a Stop button.
 - All options are now in Settings, grouped into AI and privacy, Chat, Editor, Downloads and Appearance.

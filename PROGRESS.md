@@ -575,3 +575,9 @@ background work with progress and animations; image generation/animation; >10 to
   flash attention is already AUTO in b10000. Phone tok/s remains unmeasured (B2); >10 tok/s is likely for ≤1.5B Q4
   models on recent flagship SoCs but not guaranteed, and not for 3B+ on mid-range phones.
 - CpuInfoTest 8; 43/43 suites; Android compile OK.
+
+## 2026-12-03 — Progress animations (restrained)
+- Team progress card on the Agent page: animated bar moving smoothly to the real step fraction (indeterminate until a
+  step completes), step list with ✓ done / ● running / ✕ stopped, card eases in. New chat turns ease in (fade + 8dp,
+  200 ms). Page transitions already existed. All motion is skipped when system animations are off.
+- WorkStatusTest 10; 43/43 suites; Android compile OK. Visual check on a device pending (B2).

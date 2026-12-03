@@ -17,6 +17,7 @@ public class WorkStatusTest {
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
   int starts=ui.split("WorkService.show\\(this\\)",-1).length-1,finishes=ui.split("WorkStatus.finish\\(\\)",-1).length-1;
   ok(starts==3&&finishes>=6,"team, chat and batch run in the service ("+starts+"/"+finishes+")");
+  ok(ui.contains("teamProgress(msg,false,false)")&&ui.contains("teamProgress(\"\",true,true)")&&ui.contains("areAnimatorsEnabled()")&&ui.contains("animateLastTurn=true;renderChat();"),"progress card and animations wired");
   System.out.println("WorkStatusTest passed "+checks);
  }
 }
