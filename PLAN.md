@@ -49,7 +49,16 @@ P020-P043 are implemented and verified for JVM scope: SAF source-size progress, 
 - P054 [DL] Handle 200 restart, 416, changed file identity and ETag/revision safely. — VERIFIED (JVM scope: `TransferSupport.Identity` + ModelDownloads)
 - P055 [DL] Handle incorrect/unknown lengths, truncation and disk-full errors. — VERIFIED (JVM scope: `TransferSupport.Lengths`)
 - P056 [DL] Implement safe pause/resume/cancel with explicit state transitions. — VERIFIED (JVM scope: `TransferRepository` + ModelDownloads)
-P057-P072 remain partially implemented; background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
+- P057 [DL] Implement bounded retry/backoff and retryable vs permanent failures. — VERIFIED (JVM scope: `TransferAdvanced.Retry`)
+- P058 [DL] Separate verifying and atomic install; checksum mismatch cleanup. — VERIFIED (JVM scope: `TransferAdvanced.AtomicInstall`)
+- P059 [DL] Measure actual transfer rate, elapsed time and ETA; test deterministic math. — VERIFIED (JVM scope: `TransferAdvanced.Metrics`)
+- P060 [DL] Persist transfer checkpoints and recovery metadata across restarts. — VERIFIED (JVM scope: `TransferAdvanced.Checkpoint`)
+- P061 [DL] Choose compliant background job/foreground mechanism for supported APIs. — BLOCKED (Android background execution; documented `BackgroundPolicy`)
+- P062 [DL] Integrate user-initiated background execution and lifecycle-safe ownership. — BLOCKED (Android lifecycle/device)
+- P063 [DL] Add real progress notifications, channel, actions and permission handling. — BLOCKED (Android notifications)
+- P064 [DL] Test screen-off, background, rotation, process death and restart recovery. — BLOCKED (device/runtime)
+- P065 [IMPORT] Connect import state to shared transfer repository and UI observers. — VERIFIED (JVM scope: `TransferAdvanced.ImportBridge`)
+P066-P072 remain partially implemented; upload/export and QA remain incomplete or unverified. Durable background execution, notifications, upload/export and process-death recovery remain incomplete or unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED as recorded in BLOCKERS.md.
 
 ## Stage D — Model catalogue and real inference
 P073-P094 are partially implemented. Catalog metadata is verified against upstream hashes in JVM tests; native backend load/generation on real device is unverified. Status: IMPLEMENTED_UNVERIFIED/BLOCKED.

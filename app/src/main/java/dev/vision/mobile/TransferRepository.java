@@ -451,7 +451,7 @@ public final class TransferRepository {
   throw new IllegalArgumentException("Invalid number field: " + key);
  }
 
- private static final class JsonParser {
+ public static final class JsonParser {
   private final String text;
   private int pos;
   JsonParser(String text) { this.text = text; }

@@ -5,11 +5,11 @@ public final class ModelCatalog {
  public static final long MAX_CUSTOM_BYTES=16L*GIB;
  public static final class Entry {
   public final String id,file,page,download,sha256,license,quant;public final long bytes,minRam,minAvailable;
-  Entry(String size,long bytes,long minRam,long minAvailable,String sha){this(size,bytes,minRam,minAvailable,sha,"Apache-2.0","Q4_K_M");}
-  Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license){this(size,bytes,minRam,minAvailable,sha,license,"Q4_K_M");}
-  Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license,String quant){id="Qwen2.5-Coder-"+size+"-Instruct-GGUF";file="qwen2.5-coder-"+size.toLowerCase(Locale.ROOT)+"-instruct-q4_k_m.gguf";page="https://huggingface.co/Qwen/"+id;download=page+"/resolve/main/"+file;this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;this.quant=quant;}
-  Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license){this(id,file,page,download,bytes,minRam,minAvailable,sha,license,"Q4_K_M");}
-  Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license,String quant){this.id=id;this.file=file;this.page=page;this.download=download;this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;this.quant=quant;}
+  public Entry(String size,long bytes,long minRam,long minAvailable,String sha){this(size,bytes,minRam,minAvailable,sha,"Apache-2.0","Q4_K_M");}
+  public Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license){this(size,bytes,minRam,minAvailable,sha,license,"Q4_K_M");}
+  public Entry(String size,long bytes,long minRam,long minAvailable,String sha,String license,String quant){id="Qwen2.5-Coder-"+size+"-Instruct-GGUF";file="qwen2.5-coder-"+size.toLowerCase(Locale.ROOT)+"-instruct-q4_k_m.gguf";page="https://huggingface.co/Qwen/"+id;download=page+"/resolve/main/"+file;this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;this.quant=quant;}
+  public Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license){this(id,file,page,download,bytes,minRam,minAvailable,sha,license,"Q4_K_M");}
+  public Entry(String id,String file,String page,String download,long bytes,long minRam,long minAvailable,String sha,String license,String quant){this.id=id;this.file=file;this.page=page;this.download=download;this.bytes=bytes;this.minRam=minRam;this.minAvailable=minAvailable;sha256=sha;this.license=license;this.quant=quant;}
  }
  private static final List<Entry> MODELS=Collections.unmodifiableList(Arrays.asList(
   new Entry("0.5B",491_000_000L,3*GIB, GIB+GIB/2,"1d9614638d18024d0fbb36575a15f1302a3adf044df10345688ec4f6e1c4ff32"),

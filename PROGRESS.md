@@ -211,3 +211,10 @@ Implemented external agent directory (9 entries), model hardware estimates, four
 - Added `TransferSupportTest` (32 checks) and registered it in `scripts/test-core.sh`.
 - Updated PLAN.md and NEXT_TASK.md; next phase is P057.
 - Verification: all 17 JVM suites pass; ParseJava reports 28 sources.
+
+## 2026-12-03 — P057-P065 transfer advanced closure (this session)
+- Added `TransferAdvanced` with retry classification/backoff, deterministic transfer metrics/ETA, checkpoint save/load, atomic install with checksum cleanup, and import bridge integration.
+- Made `ModelCatalog.Entry` constructors public to support custom import tests.
+- Added `TransferAdvancedTest` (22 checks) and registered it in `scripts/test-core.sh`.
+- Updated PLAN.md and NEXT_TASK.md; P061-P064 remain BLOCKED on Android background/notifications/device.
+- Verification: all 18 JVM suites pass; ParseJava reports 29 sources.
