@@ -18,6 +18,8 @@ interface DeviceShell {
  }
  /** Runs {@code argv} (already validated by {@link ShellPolicy}); {@code stdin} may be null. Throws only when the shell itself is unavailable. */
  Result run(List<String> argv,InputStream stdin,long timeoutMs)throws IOException;
+ /** False when logs, installs, process and performance data are unavailable (accessibility-only mode). */
+ default boolean fullAccess(){return true;}
  /** Short description for the dashboard, e.g. "Shizuku (shell, uid 2000)". */
  String name();
 }

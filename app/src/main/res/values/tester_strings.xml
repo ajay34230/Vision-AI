@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">Vision app tester reads the screen of the app you are testing and taps, scrolls and types in it, only while you run a test from Vision\'s Testing page. It does nothing at other times and sends nothing off the phone.</string>
+</resources>
