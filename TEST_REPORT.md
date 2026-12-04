@@ -121,3 +121,15 @@ Live web search could not be exercised from the test machine (DuckDuckGo showed 
 - **Refine** (image-to-image from that broken 2-step picture, strength 0.5, 4 steps): wheel and rider repaired, realistic lighting — the clearest improvement.
 Phone timing not measured.
 
+
+## Long context and 8-bit memory (0.17.5)
+`tests/HostLongContextTest.java`: one secret number placed in the middle of a long filler text, asked at the end, through `EmbeddedEngine.chat` with the context set to 65,536 (host CPU, 4 threads, while another test shared the CPU).
+
+| Model | Text | Conversation memory (KV) | Peak RAM | Time | Found the number |
+|---|---|---|---|---|---|
+| LFM2.5-350M | ~6k tokens | 60 MB, 16-bit | 0.52 GB | 114 s | yes |
+| LFM2.5-350M | ~20k tokens | 102 MB, 8-bit + flash attention | 0.57 GB | 615 s | yes |
+| Qwen3.5-0.8B | ~20k tokens | 100 MB, 8-bit + flash attention | 1.04 GB | 856 s | yes |
+| Gemma-3-1B | ~40k characters' worth asked at 64k | 32,000 cells (model limit 32k used), 432 MB, 8-bit | 1.47 GB | 1607 s | yes ("The secret code for the vault is 4817.") |
+
+8-bit memory and flash attention switched on above 8,192 tokens as designed, and Gemma's request for 64k was held to the context it was trained for. Long inputs are slow on a CPU: expect minutes for 20k+ tokens on a phone. Phone check pending.
