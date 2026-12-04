@@ -10,14 +10,14 @@ final class StudioUi {
  static final int SPACE_XS=4,SPACE_SM=8,SPACE_MD=12,SPACE_LG=16,SPACE_XL=24;
  static final int ELEVATION_NONE=0,ELEVATION_LOW=2,ELEVATION_MED=6;
  /** Internal sections (each a page built once). */
- static final String[] PAGES={"Home","Agent","Images","Files","Models","Providers","Build","GitHub","Skills","Results","Activity","Settings"};
+ static final String[] PAGES={"Home","Agent","Images","Tools","Files","Models","Providers","Build","GitHub","Skills","Results","Activity","Settings"};
  /** 06.08: primary navigation, identical on phone and tablet. */
  static final String[] PRIMARY={"Chat","Projects","Models","Activity","Settings"};
  /** 06.10: the sections grouped under each destination, first is the default. */
- static String[] sections(String primary){switch(primary){case "Chat":return new String[]{"Agent","Images"};case "Projects":return new String[]{"Home","Files","Build","GitHub","Results"};case "Models":return new String[]{"Models","Providers"};case "Activity":return new String[]{"Activity"};default:return new String[]{"Settings","Skills"};}}
+ static String[] sections(String primary){switch(primary){case "Chat":return new String[]{"Agent","Images","Tools"};case "Projects":return new String[]{"Home","Files","Build","GitHub","Results"};case "Models":return new String[]{"Models","Providers"};case "Activity":return new String[]{"Activity"};default:return new String[]{"Settings","Skills"};}}
  static String primaryOf(String page){for(String p:PRIMARY)for(String s:sections(p))if(s.equals(page))return p;return "Chat";}
- static String sectionLabel(String page){switch(page){case "Models":return "Hub";case "Home":return "Start";case "Agent":return "Chat";case "Results":return "Output";default:return page;}}
- static String glyph(String page){switch(page){case "Home":return "⌂";case "Images":return "◐";case "Agent":return "✦";case "Files":return "≡";case "Models":return "◇";case "Build":return "▣";case "GitHub":return "↗";case "Skills":return "▤";case "Results":return "✓";case "Settings":return "⚙";case "Chat":return "✦";case "Projects":return "≡";case "Activity":return "◷";case "Providers":return "⇄";default:return "·";}}
+ static String sectionLabel(String page){switch(page){case "Models":return "Hub";case "Home":return "Start";case "Agent":return "Chat";case "Results":return "Output";case "Tools":return "Agent tools";default:return page;}}
+ static String glyph(String page){switch(page){case "Home":return "⌂";case "Tools":return "⚒";case "Images":return "◐";case "Agent":return "✦";case "Files":return "≡";case "Models":return "◇";case "Build":return "▣";case "GitHub":return "↗";case "Skills":return "▤";case "Results":return "✓";case "Settings":return "⚙";case "Chat":return "✦";case "Projects":return "≡";case "Activity":return "◷";case "Providers":return "⇄";default:return "·";}}
  static String replyPreview(String text){if(text==null||text.isEmpty())return "No output yet. Send a task or run an agent action.";int limit=6000;if(text.length()<=limit)return text;if(Character.isHighSurrogate(text.charAt(limit-1)))limit--;return text.substring(0,limit)+"\n\n… Open full output in Results.";}
  static String providerLabel(boolean local,String endpoint,String model){String mode=local?"Local only":"Online provider";return endpoint.trim().isEmpty()||model.trim().isEmpty()?mode+" • not configured":mode+" • "+model.trim()+" (connection unverified)";}
  static String editorInfo(String text,boolean dirty){int lines=1;for(int i=0;i<text.length();i++)if(text.charAt(i)=='\n')lines++;return lines+(lines==1?" line":" lines")+"  ·  "+text.length()+" chars  ·  "+(dirty?"Unsaved changes":"No unsaved changes");}
@@ -95,5 +95,15 @@ final class StudioUi {
   else if(low.contains("output limit"))tip="The reply hit the output limit. Raise it in Embedded inference settings or ask for less.";
   String base=m.isEmpty()?(ex==null?"Unknown error":ex.getClass().getSimpleName()):m;
   return tip==null?base:tip+" ("+base+")";
+ }
+ /** Second-level tabs are hidden for Chat: its pages are reached from the side drawer. */
+ static boolean showsTabs(String primary){return sections(primary).length>1&&!"Chat".equals(primary);}
+ /** Chat-list heading for a conversation updated at {@code time}, relative to {@code now} in {@code zone}. */
+ static String dateGroup(long time,long now,java.util.TimeZone zone){
+  java.util.Calendar c=java.util.Calendar.getInstance(zone,java.util.Locale.ROOT);c.setTimeInMillis(now);c.set(java.util.Calendar.HOUR_OF_DAY,0);c.set(java.util.Calendar.MINUTE,0);c.set(java.util.Calendar.SECOND,0);c.set(java.util.Calendar.MILLISECOND,0);
+  long today=c.getTimeInMillis();if(time>=today)return "Today";c.add(java.util.Calendar.DAY_OF_MONTH,-1);if(time>=c.getTimeInMillis())return "Yesterday";
+  c.setTimeInMillis(today);c.add(java.util.Calendar.DAY_OF_MONTH,-7);if(time>=c.getTimeInMillis())return "Previous 7 days";
+  c.setTimeInMillis(today);c.add(java.util.Calendar.DAY_OF_MONTH,-30);if(time>=c.getTimeInMillis())return "Previous 30 days";
+  java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("MMMM yyyy",java.util.Locale.ENGLISH);f.setTimeZone(zone);return f.format(new java.util.Date(time));
  }
 }

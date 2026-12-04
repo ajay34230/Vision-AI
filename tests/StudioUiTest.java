@@ -23,6 +23,15 @@ public final class StudioUiTest {
   ok(StudioUi.transferLine("MODEL_DOWNLOAD","m.gguf","FAILED",5_000_000,10_000_000,0,"HTTP 503").equals("Download • m.gguf • Failed • 5.0 MB / 10.0 MB\n  HTTP 503"),"transfer line: "+StudioUi.transferLine("MODEL_DOWNLOAD","m.gguf","FAILED",5_000_000,10_000_000,0,"HTTP 503"));
   ok(StudioUi.transferLine("MODEL_IMPORT","x.gguf","INSTALLED",2_000_000_000L,2_000_000_000L,0,"old").equals("Import • x.gguf • Installed • 2.00 GB / 2.00 GB"),"no stale error on success");
   for(String page:StudioUi.PAGES)ok(!StudioUi.glyph(page).equals("·"),"route has glyph: "+page);
+  ok(!StudioUi.showsTabs("Chat")&&StudioUi.showsTabs("Projects")&&!StudioUi.showsTabs("Activity")&&StudioUi.primaryOf("Tools").equals("Chat")&&StudioUi.sectionLabel("Tools").equals("Agent tools"),"chat pages via drawer, not tabs");
+  {java.util.TimeZone z=java.util.TimeZone.getTimeZone("Asia/Kolkata");java.util.Calendar c=java.util.Calendar.getInstance(z);c.set(2026,11,4,10,30,0);long now=c.getTimeInMillis();
+   c.set(2026,11,4,0,0,1);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Today"),"today");
+   c.set(2026,11,3,23,59,59);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Yesterday"),"yesterday "+StudioUi.dateGroup(c.getTimeInMillis(),now,z));
+   c.set(2026,11,3,0,0,0);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Yesterday"),"yesterday start");
+   c.set(2026,10,29,12,0,0);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Previous 7 days"),"week");
+   c.set(2026,10,10,12,0,0);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Previous 30 days"),"month");
+   c.set(2026,7,15,12,0,0);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("August 2026"),"older "+StudioUi.dateGroup(c.getTimeInMillis(),now,z));
+   ok(StudioUi.dateGroup(now+60_000,now,z).equals("Today"),"clock skew: future counts as today");}
   ok(StudioUi.replyPreview(null).startsWith("No output"),"empty preview");ok(StudioUi.replyPreview("").startsWith("No output"),"empty string preview");ok(StudioUi.replyPreview("hello").equals("hello"),"small output unchanged");ok(StudioUi.replyPreview("x".repeat(6000)).length()==6000,"limit unchanged");ok(StudioUi.replyPreview("x".repeat(6001)).endsWith("Open full output in Results."),"long output linked to full result");String unicode=StudioUi.replyPreview("x".repeat(5999)+"😀abc");ok(!Character.isHighSurrogate(unicode.charAt(5998))&&unicode.charAt(5999)=='\n',"do not split surrogate pair");
   ok(StudioUi.editorInfo("",false).equals("1 line  ·  0 chars  ·  No unsaved changes"),"empty editor");ok(StudioUi.editorInfo("a\nb\n",true).equals("3 lines  ·  4 chars  ·  Unsaved changes"),"dirty multiline editor");
   ok(StudioUi.providerLabel(false,"","coder").contains("not configured"),"missing endpoint");ok(StudioUi.providerLabel(true,"local"," ").contains("not configured"),"missing model");ok(StudioUi.providerLabel(true,"local","coder").contains("connection unverified"),"do not claim verified connection");ok(StudioUi.providerLabel(true,"local","coder").startsWith("Local only"),"local mode label");

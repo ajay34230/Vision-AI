@@ -630,3 +630,8 @@ background work with progress and animations; image generation/animation; >10 to
   "needs Android 9 or newer". Native assembleDebug OK: APK has lib/arm64-v8a/libvision_llama.so and libvision_sd.so,
   apksigner verified; both libraries export 0 ggml symbols and only their 6 JNI functions each.
 
+## 2026-12-04 — Chat-first redesign, stages A and B (owner request)
+- A: `frame` (FrameLayout) holds the shell, a scrim and a drawer panel. The drawer is docked at 296dp when the window is wide (`isWide()`), otherwise it overlays and slides (animator respects system animation scale). Bottom nav and its buttons removed; navigation goes through `DRAWER_DEST`. Conversations are grouped by `StudioUi.dateGroup` (unit-tested), long-press opens the existing rename/archive/delete actions. Top bar: menu, title (tap opens model choice), model line, new chat, ⋯ menu.
+- B: `chatScreen` = scrolling column (empty state, messages, inline team card, live reply) + pinned composer (pill with +, `task`, send/stop icon). `sendOrStop()` replaces the separate Ask/Stop buttons; `updateSend()` polls state every 400 ms on the chat page. User turns are bubbles, assistant turns full width with Copy/Regenerate. Agent controls moved to a new "Tools" page (StudioUi). Confirmation dialog skipped for embedded, loopback/private-network hosts and hosts the user trusted (`trust:<host>` pref).
+- Evidence: 46 JVM suites pass; core APK compiles (-PwithoutNative); Robolectric screenshots (phone dark/light with drawer open, 1280×800 tablet, all pages) reviewed in the scratch harness. Device run still blocked (no emulator).
+- Next: stage C (model picker sheet), D (team result and images as chat turns), E (Settings list styling, docs, screenshots).

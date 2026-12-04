@@ -74,7 +74,7 @@ public class StreamingTest {
   ok(client.contains("EMBEDDED.complete(model,text+prompt,streaming?partial:null)"),"local chat streams");
   ok(client.contains("if(stopped.getAsBoolean())throw new java.io.InterruptedIOException(\"Stopped by you\")"),"provider stream honours stop");
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
-  ok(ui.contains("button(\"Stop reply\",()->stopChat())")&&ui.contains("ModelClient.EMBEDDED.cancel()")&&ui.contains("()->chatStop)"),"Stop button wired");
+  ok(ui.contains("private void sendOrStop(){if(chatRunning){stopChat();return;}")&&ui.contains("sendButton=iconButton(R.drawable.ic_send,\"Send\",()->sendOrStop())")&&ui.contains("R.drawable.ic_stop")&&ui.contains("ModelClient.EMBEDDED.cancel()")&&ui.contains("()->chatStop)"),"Stop button wired");
   ok(ui.contains("if(chatStop)throw new java.io.InterruptedIOException(\"Stopped by you\")"),"stopped non-streaming reply discarded, not saved");
   ok(ui.contains("unload.setOnClickListener(v->{if(unloadEmbedded(e))")&&ui.contains("ModelClient.EMBEDDED.unload();status.setText"),"Unload button wired");
   System.out.println("StreamingTest passed "+checks);
