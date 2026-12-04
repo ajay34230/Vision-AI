@@ -133,3 +133,8 @@ Phone timing not measured.
 | Gemma-3-1B | 160k characters (estimated 40k tokens; it fits the model's 32k limit) | 32,000 cells (model limit 32k used), 432 MB, 8-bit | 1.47 GB | 1607 s | yes ("The secret code for the vault is 4817.") |
 
 8-bit memory and flash attention switched on above 8,192 tokens as designed, and Gemma's request for 64k was held to the context it was trained for. Long inputs are slow on a CPU: expect minutes for 20k+ tokens on a phone. Phone check pending.
+
+### SD 1.5 (same prompt and seed, host CPU, 512×512)
+- 20 steps: 8.3 min; with the Avoid list: 11.3 min — the rider became the clear subject instead of a small figure in the distance.
+- 30 steps: 16 min, slightly crisper than 20.
+- **Refine** (strength 0.45, 30 steps over the 20-step picture): 14.8 min; same layout, the bicycle wheels and frame come out sharper. Works as intended; slow on CPU, so SD-Turbo stays the better choice on a phone.
