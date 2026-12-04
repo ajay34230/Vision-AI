@@ -1,6 +1,8 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Team tasks started from the chat now finish in the chat: the reviewer's report appears as a reply (the full report stays in Results), in the conversation where you started it even if you switch chats meanwhile.
+- + › Create an image now draws the picture right in the chat when the image model is installed, with live progress and Stop; the result appears as a reply you can tap to view or save. Without the model it opens the Images page with your text filled in.
 - Tap the chat title to open a model sheet: pick any model already on your phone (it loads if needed), switch back to your online or local-server provider without retyping (remembered only while the app is open, never saved), unload the on-device model, or open provider settings, the Model Hub or team roles.
 - New chat-first design: the app opens straight into the conversation. A side menu (☰, or docked on tablets) lists your chats grouped by Today, Yesterday, Previous 7 days and so on, with search, archived chats, and links to Images, Agent tools, Projects, Models, Activity and Settings. The bottom bar is gone.
 - The message box stays at the bottom as a rounded field with + (attach a file, create an image, team, agent tools, skills) and a single Send button that turns into Stop while a reply is generated. Your message appears immediately.

@@ -25,6 +25,11 @@ public final class StudioUiTest {
   for(String page:StudioUi.PAGES)ok(!StudioUi.glyph(page).equals("·"),"route has glyph: "+page);
   ok(!StudioUi.showsTabs("Chat")&&StudioUi.showsTabs("Projects")&&!StudioUi.showsTabs("Activity")&&StudioUi.primaryOf("Tools").equals("Chat")&&StudioUi.sectionLabel("Tools").equals("Agent tools"),"chat pages via drawer, not tabs");
   {java.util.TimeZone z=java.util.TimeZone.getTimeZone("Asia/Kolkata");java.util.Calendar c=java.util.Calendar.getInstance(z);c.set(2026,11,4,10,30,0);long now=c.getTimeInMillis();
+  {String r=StudioUi.imageReply("image-20261204-101500-42.png","Image ready • seed 42");ok(r.startsWith("[[image:image-20261204-101500-42.png]]"),"image marker");ok("image-20261204-101500-42.png".equals(StudioUi.imageFile(r)),"image file parsed");ok(StudioUi.withoutImage(r).equals("Image ready • seed 42"),"caption kept");
+   ok(StudioUi.imageFile("[[image:../../shared_prefs/x.xml]]\nhi")==null&&StudioUi.withoutImage("[[image:../x.png]] hi").equals("[[image:../x.png]] hi"),"path tricks rejected and left as text");
+   ok(StudioUi.imageFile("Plain reply")==null&&StudioUi.imageFile(null)==null&&StudioUi.imageFile("[[image:animation-20261204-101500-7.gif")==null,"no marker");
+   ok("animation-20261204-101500-7.gif".equals(StudioUi.imageFile("[[image:animation-20261204-101500-7.gif]]")),"animation marker");
+   boolean threw=false;try{StudioUi.imageReply("evil/../a.png","x");}catch(IllegalArgumentException ex){threw=true;}ok(threw,"only Vision names can be written");}
    c.set(2026,11,4,0,0,1);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Today"),"today");
    c.set(2026,11,3,23,59,59);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Yesterday"),"yesterday "+StudioUi.dateGroup(c.getTimeInMillis(),now,z));
    c.set(2026,11,3,0,0,0);ok(StudioUi.dateGroup(c.getTimeInMillis(),now,z).equals("Yesterday"),"yesterday start");

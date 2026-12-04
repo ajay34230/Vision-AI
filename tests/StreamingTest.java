@@ -81,6 +81,9 @@ public class StreamingTest {
   ok(ui.contains("private void chooseRoute(){if(chatLocked())return;modelSheet();}")&&sheet.contains("else selectLocal(e);")&&sheet.contains("showPage(\"Providers\")")&&sheet.contains("showPage(\"Models\")")&&sheet.contains("teamSettings();")&&sheet.contains("restoreProvider();")&&sheet.contains("ModelClient.EMBEDDED.unload()"),"model sheet rows wired to real actions");
   ok(!ui.matches("(?s).*put[A-Za-z]*\\([^;]*lastKey.*")&&!ui.matches("(?s).*write[A-Za-z]*\\([^;]*lastKey.*"),"remembered provider key is never persisted");
   ok(sheet.contains("turns off local-only mode"),"switching back to a provider says it leaves local-only mode");
+  ok(ui.contains("if(fromChat&&addChatTurn(teamTarget,\"👥 Team task: \"+t,res.report()))")&&ui.contains("final boolean fromChat=\"Agent\".equals(currentPage);"),"team result from chat becomes a chat turn");
+  ok(ui.contains("addChatTurn(imgTarget,\"🎨 \"+imgChatPrompt,StudioUi.imageReply(file.getName(),msg))")&&ui.contains("imgToChat=true;imgChatPrompt=t;imgTarget=captureChat();generateImages(1);")&&ui.contains("if(pic!=null)ans.addView(chatImage(pic));"),"image from chat generated and shown inline");
+  ok(ui.contains("if(convos==null||saveChat==null||!saveChat.isChecked())return null;")&&ui.contains("PremiumCore.Chat dest=target.chat;dest.add(user,reply);")&&ui.contains("if(target.chat!=chat){"),"team/image turns respect save setting and land in the chat they started in");
   System.out.println("StreamingTest passed "+checks);
  }
 }
