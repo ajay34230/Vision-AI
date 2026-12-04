@@ -1,6 +1,9 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- **Agent freedom** (Projects › GitHub › Agent freedom, the 🐙 chip, or the GitHub coder dialog; both off until you turn them on, each confirmed once):
+  - **Internet**: when a model needs facts it is unsure of, it can search the web (DuckDuckGo, no key) and read pages, then answer or plan with the results. Used for questions, plans and diagnosing failed builds; every lookup is listed in the report. Only public https sites; addresses on the phone or home network are refused, redirects re-checked, pages size-limited.
+  - **Autopilot**: the agent approves its own steps — pushing changes (new branch + pull request), pushing build fixes, and agent file edits and batches. Each automatic approval is recorded. It still never pushes to the main branch and never merges.
 - **Connect a repository by its address, then just chat** (+ › Connect a GitHub repository, or Projects › GitHub): paste `https://github.com/owner/repo` (or `owner/repo`, a `.git` or `/tree/branch` address) and a token. Vision downloads the repository into its own project and the chat becomes a repository chat (a 🐙 chip above the message box):
   - Ask a question ("how does login work?") and it is answered from the code; nothing changes.
   - Ask for a change ("add a logout button") and the GitHub coder runs: it starts from the latest default branch, plans, edits, reviews, shows you the diff and, after you approve, pushes to its own new branch and opens a pull request. It never stacks on the previous pull request and never pushes to the default branch.

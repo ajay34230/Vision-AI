@@ -679,3 +679,9 @@ background work with progress and animations; image generation/animation; >10 to
 - `GitCoder`: `syncFirst` starts every task from the latest home branch, unique branch names (`-2`, `-3`…), `isQuestion` routes questions to `answer` (read-only, files cited by path).
 - UI: connect dialog (address, token, remember, data-flow note), new project per repository, repository chip with options, chat messages become commands (`pull`, questions, changes). Screenshots: connect dialog and repository chat (Robolectric).
 - Tests: GitCoderTest 51 (addresses, info, question routing, second task branches from latest main with a new name, keeps unpushed file, answer), wiring checks in StreamingTest. Not verified: real GitHub, phone.
+
+## 2026-12-04 — Agent internet access and autopilot (owner request)
+- `WebTools`: HTTPS-only fetch with local-network refusal (name and resolved address: loopback, private, link-local, CGNAT, ULA), manual re-checked redirects, 1.5 MB / 20k-char limits, HTML→text; DuckDuckGo HTML search with redirect-link unwrapping.
+- `GitCoder`: optional web; models may reply with up to 3 `WEB:`/`FETCH:` lines, results are given back once as untrusted reference; used by planner, answers and CI diagnosis; answers list lookups. `Options.autopilot` skips the gate and records "Autopilot approved: …".
+- UI: switches with one-time confirmation, chip shows 🌐/⚡, coder dialog checkboxes; `approveOrAuto` presses Approve on the agent edit and batch dialogs when autopilot is on.
+- Tests: WebToolsTest 28, GitCoderTest 58, wiring checks; screenshots of the confirmation and chip. Not verified: live DuckDuckGo (blocked in this sandbox) — the result parser is tested on a saved sample and may need updating if DuckDuckGo changes its page; DNS is checked before connecting (a rebinding attack between check and connect is not prevented).

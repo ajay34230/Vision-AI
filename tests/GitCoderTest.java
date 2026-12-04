@@ -79,6 +79,15 @@ public class GitCoderTest {
   ok(p2.pushed&&p2.branch.equals("vision/tidy-load-2")&&gh.text("vision/tidy-load-2","app/New.kt")!=null&&gh.text("main","app/Settings.kt").contains("fun load() {}"),"second command branched from latest main with a new name: "+p2.branch+" "+pr2);
   GitCoder.Model qa=(role,p)->{ok(role==ModelRouter.Role.EXPERT&&p.contains("--- app/Settings.kt ---")&&p.contains("Do not change anything"),"question prompt has files");return "<think>x</think>Settings.kt loads preferences.";};
   String ans=new GitCoder(w3,sync,s3,qa,null,null,null,null,ms->{}).answer("what does Settings.kt do?",8000);ok(ans.equals("Settings.kt loads preferences."),"answer "+ans);
+  // Internet: the model asks for a search, gets results once, then answers; lookups are listed
+  ok(GitCoder.webRequests("WEB: compose switch\n- FETCH: `https://developer.android.com/x`\nSEARCH: a\nWEB: b").size()==3&&GitCoder.webRequests("FILE: app/x.kt — y").isEmpty(),"web request lines");
+  WebTools fakeWeb=new WebTools(url->url.getHost().equals("html.duckduckgo.com")?new WebTools.Page(200,"text/html",null,"<a class=\"result__a\" href=\"https://kotlinlang.org/docs/x\">Kotlin docs</a><a class=\"result__snippet\">Use lazy for settings.</a>"):new WebTools.Page(404,"text/html",null,""));
+  int[] calls={0};GitCoder.Model webModel=(role,p)->{calls[0]++;if(calls[0]==1){ok(p.contains(GitCoder.WEB_HINT),"hint offered");return "WEB: kotlin lazy settings";}ok(p.contains("Internet results")&&p.contains("Use lazy for settings.")&&!p.contains(GitCoder.WEB_HINT),"results given back once");return "Settings.kt loads lazily.";};
+  String wa=new GitCoder(w3,sync,s3,webModel,null,null,null,null,ms->{}).web(fakeWeb).answer("how are settings loaded?",8000);ok(wa.startsWith("Settings.kt loads lazily.")&&wa.contains("Looked up on the internet:\n• Searching the web: kotlin lazy settings")&&calls[0]==2,"answer with web: "+wa);
+  calls[0]=0;String nw=new GitCoder(w3,sync,s3,(role,p)->{calls[0]++;ok(!p.contains(GitCoder.WEB_HINT),"no internet unless enabled");return "plain";},null,null,null,null,ms->{}).answer("how are settings loaded?",8000);ok(nw.equals("plain")&&calls[0]==1,"no web");
+  // Autopilot: no approval gate is consulted, every approval is recorded in the report, still never the base branch
+  GitCoder.Options ap=new GitCoder.Options();ap.waitForCi=false;ap.syncFirst=true;ap.autopilot=true;GitCoder.Report pa=new GitCoder(w3,sync,s3,simple,(t,x)->{throw new AssertionError("gate must not be asked");},null,null,null,ms->{}).run("tidy load",ap);
+  ok(pa.pushed&&pa.branch.startsWith("vision/tidy-load-")&&!pa.prUrl.isEmpty()&&pa.text().contains("Autopilot approved: Push"),"autopilot pushed and recorded: "+pa.text());
   System.out.println("GitCoderTest passed "+checks);
  }
 }
