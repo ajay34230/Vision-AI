@@ -2,3 +2,5 @@ pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal()
 dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
 rootProject.name = 'VisionDeveloper'
 include ':app'
+// The image engine module is built only for native builds (see app/build.gradle).
+if(!providers.gradleProperty('withoutNative').isPresent())include ':imagegen'

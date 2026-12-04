@@ -1,6 +1,9 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- 63 built-in skills: the whole development lifecycle (end-to-end delivery, milestones, architecture, data models, APIs, error handling, concurrency, logging, refactoring, docs, Git, CI/CD, release, dependencies, localisation, privacy, offline sync, working in existing code) and 33 languages and platforms (Java, Kotlin, JavaScript/Node, TypeScript, C, C++, C#/.NET, Go, Rust, Swift, Objective-C, Dart/Flutter, PHP, Ruby, SQL, shell, PowerShell, Lua, R, Julia, Scala, Haskell, Elixir, Perl, MATLAB, Zig, assembly, Solidity, game development, machine learning and more). Vision recognises the language from your request or file names (for example main.rs) and gives it priority. The Skills page groups them, with a filter.
+- Code highlighting now understands more languages: # and -- comments, backtick strings and keywords from Python, Rust, Go, Swift, Ruby, Lua and others.
+- New Images page (under Chat): create pictures and short animations from a description, entirely on your phone. It uses an optional 683 MB image model that you download once (checked before use) and can remove at any time. Animations are AI keyframes joined by smooth crossfades and a slow zoom, saved as GIF. Generation runs in the background with progress and a Stop button.
 - Team tasks show a live progress card with each step; new chat messages ease in. Motion follows the system animation setting.
 - Faster on-device replies: Vision now uses all of your phone's fast CPU cores by default (on a test machine, 4 threads ran about twice as fast as the previous 2).
 - AI work (team tasks, chat replies, multi-file agents) keeps running in the background with a progress notification and a Stop button.

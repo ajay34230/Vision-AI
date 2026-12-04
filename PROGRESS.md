@@ -581,3 +581,17 @@ background work with progress and animations; image generation/animation; >10 to
   step completes), step list with ✓ done / ● running / ✕ stopped, card eases in. New chat turns ease in (fade + 8dp,
   200 ms). Page transitions already existed. All motion is skipped when system animations are off.
 - WorkStatusTest 10; 43/43 suites; Android compile OK. Visual check on a device pending (B2).
+
+## 2026-12-04 — Skills for the full lifecycle and all mainstream languages (owner request)
+- BuiltinSkills 14 → 63, in three categories: Always on (role defaults; new "Design brief" so the Designer role always
+  has guidance — found by the new test), Software lifecycle (19), Languages & platforms (33). Each text < 400 chars.
+- Matching: request is normalised (punctuation → spaces, keeping + and # for C++/C#; non-Latin text kept) so
+  "main.rs", "node.js", "in Go." and "C#" match. Short keywords match whole words; risky ones use explicit boundaries
+  (" rust ", " java ", " sync ", " table ", "in go ", "in r ", "in c ") — negative tests cover trust/javascript/async/
+  stable/"go back"/"5 pm"/"full stack"/"python script". Matched language skills come first, then other matches, then
+  role defaults, so the language survives the 500-char on-device budget.
+- Skills page: grouped by category, filter field, tap to expand.
+- Highlighting (PremiumCore.TOKENS, used by editor and chat): # comments (only when followed by space/!/EOL and preceded
+  by whitespace, so #include/#fff are not comments), -- comments, backtick strings, ~90 keywords across languages.
+- BuiltinSkillsTest 709 checks; PremiumCoreTest +8; 46/46 suites; Android compile OK.
+

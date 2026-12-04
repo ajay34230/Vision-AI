@@ -10,11 +10,12 @@ sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
 bash scripts/test-core.sh
 if [[ "$mode" == native ]]; then
   bash scripts/fetch-llama.sh
+  bash scripts/fetch-sd.sh
   gradle --no-daemon :app:assembleDebug
 else
   gradle --no-daemon -PwithoutNative :app:assembleDebug
 fi
 apk=app/build/outputs/apk/debug/app-debug.apk
 "$sdk/build-tools/35.0.0/apksigner" verify --verbose "$apk"
-if [[ "$mode" == native ]]; then unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libvision_llama.so'; fi
+if [[ "$mode" == native ]]; then unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libvision_llama.so'; unzip -Z1 "$apk" | grep -Fx 'lib/arm64-v8a/libvision_sd.so'; fi
 printf 'Verified debug APK: %s\n' "$apk"

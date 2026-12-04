@@ -76,7 +76,7 @@ public final class ModelVault {
  }
 
  private File safeTarget(ModelCatalog.Entry e)throws IOException{
-  if(e==null||!ModelCatalog.entries().contains(e))throw new IOException("Unknown model");
+  if(e==null||!ModelCatalog.known(e))throw new IOException("Unknown model");
   String name=e.file;
   if(name==null||name.isEmpty()||name.contains("/")||name.contains("\\")||name.contains("..")||name.startsWith(".")||name.endsWith(PART_SUFFIX)||name.endsWith(PREVIOUS_SUFFIX))throw new IOException("Unsafe model filename");
   File dest=new File(root,name).getCanonicalFile();

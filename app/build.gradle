@@ -11,6 +11,8 @@ android {
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
+if(nativeEnabled){ dependencies { implementation project(':imagegen') } }
+
 android.sourceSets.main.java.srcDir(testAds ? 'src/testAds/java' : 'src/noAds/java')
 if (testAds) {
  android.buildTypes.debug.applicationIdSuffix '.adtest'

@@ -19,6 +19,14 @@ public final class ModelCatalog {
   new Entry("Gemma-3-1B-IT-GGUF","gemma-3-1b-it-q4_k_m.gguf","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF","https://huggingface.co/ggml-org/gemma-3-1b-it-GGUF/resolve/f9c28bcd85737ffc5aef028638d3341d49869c27/gemma-3-1b-it-Q4_K_M.gguf",806_058_240L,3*GIB,GIB+GIB/2,"8ccc5cd1f1b3602548715ae25a66ed73fd5dc68a210412eea643eb20eb75a135","Gemma","Q4_K_M"),
   new Entry("DeepSeek-R1-Distill-Qwen-1.5B-GGUF","deepseek-r1-distill-qwen-1.5b-q4_0.gguf","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF","https://huggingface.co/ggml-org/DeepSeek-R1-Distill-Qwen-1.5B-Q4_0-GGUF/resolve/13473bfed142c4ee3c087f6140fe4911b4ddf9fb/deepseek-r1-distill-qwen-1.5b-q4_0.gguf",1_066_227_008L,4*GIB,2*GIB,"0d3f4820ee66ab44884b8176f17371eb1baa1d63df15740ffd5873d9e03e8978","MIT","Q4_0")
  ));
+ /** Non-text models (image generation). Never offered for chat, recommendations or team roles; downloadable and verifiable like the rest. */
+ private static final List<Entry> AUX=Collections.unmodifiableList(Arrays.asList(ImageGen.SDXS));
+ public static List<Entry> auxiliary(){return AUX;}
+ /** Text and auxiliary models: everything the downloader and vault may handle. */
+ public static synchronized List<Entry> all(){List<Entry> l=new ArrayList<>(entries());l.addAll(AUX);return Collections.unmodifiableList(l);}
+ public static boolean known(Entry e){return e!=null&&(AUX.contains(e)||entries().contains(e));}
+ /** Like {@link #find} but also matches auxiliary models. */
+ public static Entry findAny(String id){Entry e=find(id);if(e!=null||id==null)return e;for(Entry x:AUX)if(x.id.equalsIgnoreCase(id)||x.file.equalsIgnoreCase(id))return x;return null;}
  public static boolean researchOnly(Entry e){return e.license.equals("Qwen Research");}
  private static final List<Entry> CUSTOM=new ArrayList<>();
  public static synchronized List<Entry> entries(){List<Entry> all=new ArrayList<>(MODELS);all.addAll(CUSTOM);return Collections.unmodifiableList(all);}
@@ -43,6 +51,7 @@ public final class ModelCatalog {
   if(e.license==null||e.license.isEmpty()||e.license.length()>64)return "invalid license";
   if(e.quant==null||e.quant.isEmpty()||e.quant.length()>32)return "invalid quant";
   if(e.page!=null&&e.page.length()>512||e.download!=null&&e.download.length()>512)return "invalid source";
+  for(Entry x:AUX)if(x.id.equalsIgnoreCase(e.id)||x.file.equalsIgnoreCase(e.file)||x.sha256.equalsIgnoreCase(e.sha256))return "collides with built-in model";
   for(Entry x:MODELS)if(x.id.equalsIgnoreCase(e.id)||x.file.equalsIgnoreCase(e.file)||x.sha256.equalsIgnoreCase(e.sha256))return "collides with built-in model";
   if(others!=null)for(Entry x:others){if(x==e)continue;if(x.id.equalsIgnoreCase(e.id))return "duplicate custom id";if(x.file.equalsIgnoreCase(e.file))return "duplicate custom file";if(x.sha256.equalsIgnoreCase(e.sha256))return "duplicate custom entry";}
   return null;

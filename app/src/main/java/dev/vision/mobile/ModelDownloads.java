@@ -30,11 +30,11 @@ final class ModelDownloads {
   if(op==null)op=transfers.create(id,TransferRepository.Kind.MODEL_DOWNLOAD,source(e),new TransferRepository.Destination("models",e.file,partial(e).getName(),""),new TransferRepository.Metadata(e.minRam,e.minAvailable,e.license,e.quant,true),initial);
   return op;}
  /** 02.06: partial files from before the ledger existed (or after a crash) get a resumable PAUSED record with their real size. */
- private void migrate(){for(ModelCatalog.Entry e:ModelCatalog.entries()){if(!remote(e))continue;File part=partial(e);if(!part.isFile()||dest(e).isFile())continue;ledger(()->{TransferRepository.Operation op=ensureOp(e,TransferRepository.State.PAUSED);if(op.state!=TransferRepository.State.INSTALLED)transfers.reconcile(op.id,part.length());});}}
+ private void migrate(){for(ModelCatalog.Entry e:ModelCatalog.all()){if(!remote(e))continue;File part=partial(e);if(!part.isFile()||dest(e).isFile())continue;ledger(()->{TransferRepository.Operation op=ensureOp(e,TransferRepository.State.PAUSED);if(op.state!=TransferRepository.State.INSTALLED)transfers.reconcile(op.id,part.length());});}}
  private File partial(ModelCatalog.Entry e){return new File(root,e.file+".download.part");}
  private File dest(ModelCatalog.Entry e){return new File(root,e.file);}
  static boolean remote(ModelCatalog.Entry e){return e!=null&&e.download!=null&&e.download.startsWith("https://");}
- private void known(ModelCatalog.Entry e)throws IOException{if(!ModelCatalog.entries().contains(e))throw new IOException("Unknown model");}
+ private void known(ModelCatalog.Entry e)throws IOException{if(!ModelCatalog.known(e))throw new IOException("Unknown model");}
  synchronized boolean active(ModelCatalog.Entry e){return active==e;}
  synchronized boolean busy(){return active!=null;}
  synchronized Snapshot snapshot(ModelCatalog.Entry e){long n=partial(e).length();if(active==e){long r=rate;long eta=r>0&&total>0?new TransferAdvanced.Metrics(r,1000).etaSeconds(Math.max(0,total-n)):-1;return new Snapshot(phase,n,total,"",r,eta,note);}if(dest(e).isFile())return new Snapshot(State.INSTALLED,dest(e).length(),dest(e).length(),"");if(queue.contains(e))return new Snapshot(State.QUEUED,n,e.bytes,"",-1,-1,"Position "+queuePosition(e)+" in queue");String error=errors.get(e.id);if(error==null){TransferRepository.Operation op=transfers.get(opId(e));if(op!=null&&op.state==TransferRepository.State.FAILED)error=op.lastErrorMessage.isEmpty()?"Transfer failed":op.lastErrorMessage;}return new Snapshot(error!=null?State.FAILED:n>0?State.PAUSED:State.READY,n,e.bytes,error==null?"":error,-1,-1,pausedNotes.getOrDefault(e.id,""));}
@@ -85,7 +85,7 @@ final class ModelDownloads {
   }
  }
  private void saveQueue(){StringBuilder b=new StringBuilder();for(ModelCatalog.Entry e:queue)b.append(e.id).append('\n');ledger(()->{File tmp=new File(queueFile.getPath()+".tmp");try(FileOutputStream out=new FileOutputStream(tmp)){out.write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));out.getFD().sync();}Files.move(tmp.toPath(),queueFile.toPath(),StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);});}
- private void loadQueue(){if(!queueFile.isFile())return;try{for(String line:Files.readAllLines(queueFile.toPath(),java.nio.charset.StandardCharsets.UTF_8)){ModelCatalog.Entry e=ModelCatalog.find(line.trim());if(e!=null&&remote(e)&&!ModelCatalog.researchOnly(e)&&!dest(e).isFile()&&queue.size()<50)queue.add(e);}}catch(IOException|RuntimeException ignored){}}
+ private void loadQueue(){if(!queueFile.isFile())return;try{for(String line:Files.readAllLines(queueFile.toPath(),java.nio.charset.StandardCharsets.UTF_8)){ModelCatalog.Entry e=ModelCatalog.findAny(line.trim());if(e!=null&&remote(e)&&!ModelCatalog.researchOnly(e)&&!dest(e).isFile()&&queue.size()<50)queue.add(e);}}catch(IOException|RuntimeException ignored){}}
  /** The model a background transfer is working on (active or waiting for an allowed network), or null. */
  synchronized ModelCatalog.Entry current(){return active!=null?active:waitingForNetwork;}
  /** 03.19: true while a foreground service must keep the process alive for a user-started transfer. */

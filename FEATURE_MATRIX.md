@@ -24,3 +24,4 @@ Requirement IDs: BASE, ARC, DATA, UI, CHAT, MODEL, DL, IMPORT, PROVIDER, AGENT, 
 
 Counts this pass: applicable requirements 17; verified 0 at Android level; implemented-unverified 16; blocked 1 (REL local). Do not interpret JVM pass as Android verification.
 | TRANSFER ledger (downloads + imports) | Phase 02 | IMPLEMENTED_JVM_VERIFIED | Shared TransferRepository used by ModelDownloads/ModelImport; TransferIntegrationTest; device unverified |
+| IMG on-device image + keyframe animation | owner request 2026-12-04 | IMPLEMENTED_HOST_VERIFIED | stable-diffusion.cpp 5fdf590 + SDXS-512 Q8_0 via JNI (HostImageTest: txt2img, seed determinism, img2img keyframes, cancel); GIF encoder checked by JDK decoder; device unverified (B2) |

@@ -18,3 +18,5 @@ endif()
 add_subdirectory("${LLAMA_SRC}" llama-build)
 add_library(vision_llama SHARED vision_llama.cpp)
 target_link_libraries(vision_llama PRIVATE llama log android)
+# Keep llama.cpp's ggml symbols private: the optional image engine (libvision_sd) carries a different ggml build.
+target_link_options(vision_llama PRIVATE "-Wl,--exclude-libs,ALL" "-Wl,-Bsymbolic")
