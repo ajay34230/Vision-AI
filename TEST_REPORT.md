@@ -1,5 +1,8 @@
 # TEST_REPORT.md
 
+## 2026-12-04 release APK (Aurora redesign)
+`gradle :app:assembleRelease` with native engines (lint steps skipped: Maven Central returned HTTP 429 for lint's own dependencies), zipaligned (16 KB) and signed with a test key kept outside the repository. Result: Vision-0.16.0-release.apk, 53.4 MB, arm64-v8a (libvision_llama.so 3.5 MB, libvision_sd.so 49.4 MB), targetSdk 35, not debuggable, SHA-256 421eab0c315b9277ef0365939a62abe73e89b401c8e03f3ac3279ea177cd096e. Not yet installed on a phone.
+
 ## 2026-12-04 run (Stage T complete on the host: T01–T11)
 `bash scripts/test-core.sh`: 48 suites pass, incl. ApkTestingTest 51, ApkInspectorTest 24, ArtifactDownloadTest 11, TestingWiringTest 12. Robolectric ScreenshotTest: all tests pass (every page incl. Testing, a result with issues). `gradle -PwithoutNative :app:assembleDebug`: debug APK builds (Shizuku 13.1.5). Not run: anything on a real phone, real Shizuku, real CI artifact download — see DEVICE_TEST_PLAN.md › Stage T.
 
