@@ -6,6 +6,7 @@ Reread `CLAUDE_MASTER.md` before every micro-phase.
 Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Background work service DONE. Animations DONE. Next in order: (5) speed: thread auto-detect DONE (batch size tested: no gain); next speed lever is KV-cache reuse between team steps/turns; (6) image generation — needs owner decision on engine size.
 
 ## Done 2026-12-04
+- Chat quality fix (0.17.3): ask the owner which model/question still looks wrong on the phone; next lever is KV-cache reuse between chat turns.
 - Chat-first redesign stages A (drawer shell), B (pinned composer, bubbles) C (model sheet), D (team/images in chat) and E (list-row Settings, polish): redesign complete; device check pending.
 - Images & animation (stable-diffusion.cpp + SDXS, :imagegen module) host-verified; 63 built-in skills incl. 33 languages.
 - Next speed lever: KV-cache reuse between team steps / chat turns; then Phase 03 remainder below.

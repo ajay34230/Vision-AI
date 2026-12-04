@@ -728,3 +728,5 @@ background work with progress and animations; image generation/animation; >10 to
 
 ## 2026-12-04 — Download progress fix (owner report)
 - Root cause: `modelDownloadControls` started its 700 ms poll only from onViewAttachedToWindow; cards added to an already-visible page never received that callback. Fix: also post the poll when the card is already attached. Proven with a Robolectric test (fails before, passes after); engine re-checked for every catalogue entry.
+
+- 2026-12-04 (0.17.3): chat with on-device models fixed — real conversation messages, chat sampling with repetition penalty, reasoning hidden. Host 17/28 → 26/28; ARM64 build verified under emulation. Phone check pending.

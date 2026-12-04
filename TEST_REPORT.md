@@ -85,3 +85,17 @@ Result: 26 Android source files parsed.
 - Device tests (no device/emulator).
 - Native build (no NDK/Gradle).
 - Real network/model tests.
+
+## Chat quality with on-device models (0.17.3)
+`scripts/host-chat-test.sh <models> 4 new|old <ids>` — same models, same questions, "old" replays the 0.17.2 chat path.
+
+| Model | Old (0.17.2) | New (0.17.3) |
+|---|---|---|
+| LFM2.5-350M | 4/5, follow-up no, greeting no | 5/5, follow-up no, greeting yes |
+| Qwen2.5-Coder-0.5B | 4/5, yes, yes | 4/5, yes, yes |
+| Qwen3.5-0.8B | 0/5 (reasoning tags in every reply), yes, no | 5/5, yes, yes |
+| LFM2.5-1.2B | 5/5, yes, no | 5/5, yes, yes |
+| **Total** | **17/28** | **26/28** |
+
+Also new path at 512 output tokens: Gemma-3-1B 5/5 basic checks; LFM2-700M 5/5; DeepSeek-R1-1.5B 4/5 (reasoning used the whole 512-token limit once; app default is 1024). Remaining misses are model knowledge limits of sub-1B models.
+Android build check: the app's own vision_llama.cpp compiled for arm64-v8a (NDK 27, armv8-a) and run under qemu-aarch64 answered correctly with Gemma-3-1B, Qwen3.5-0.8B, LFM2.5-1.2B and Qwen2.5-Coder-0.5B (DeepSeek-R1 Q4_0 timed out under emulation). Not yet checked on a physical phone.

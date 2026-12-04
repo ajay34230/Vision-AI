@@ -40,7 +40,7 @@ public class TruncationTest {
   ok(engine.complete("m","hi").truncated,"engine preserves truncated flag");
   // Wiring: agents/edits use requireFinished, chat uses forChat; native no longer discards partial output.
   String client=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ModelClient.java")));
-  ok(client.contains("EmbeddedEngine.requireFinished(EMBEDDED.complete(")&&client.contains("EmbeddedEngine.forChat(EMBEDDED.complete(")&&!client.contains("EMBEDDED.complete(model,prompt).text"),"ModelClient routes");
+  ok(client.contains("EmbeddedEngine.requireFinished(EMBEDDED.complete(")&&client.contains("EmbeddedEngine.forChat(EMBEDDED.chat(")&&!client.contains("EMBEDDED.complete(model,prompt).text"),"ModelClient routes");
   String cpp=new String(Files.readAllBytes(Paths.get("app/src/main/cpp/vision_llama.cpp")));
   ok(!cpp.contains("partial output discarded")&&cpp.contains("(finished?\"1\":\"0\")"),"native returns flag");
   System.out.println("TruncationTest passed "+checks);

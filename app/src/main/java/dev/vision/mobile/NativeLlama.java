@@ -23,5 +23,7 @@ public final class NativeLlama implements EmbeddedEngine.Backend {
   if(i>=0){int lead=b[i]&0xFF,need=lead>=0xF0?4:lead>=0xE0?3:lead>=0xC0?2:1;if(need>end-i)end=i;}
   return new String(b,0,end,StandardCharsets.UTF_8);}
  private static native byte[] nPartial();
+ @Override public EmbeddedEngine.Result chat(String[] messages,int context,int output,int threads,String prefill,float temperature)throws IOException{require();long start=System.nanoTime();byte[][] parts=new byte[messages.length][];for(int i=0;i<messages.length;i++)parts[i]=messages[i].getBytes(StandardCharsets.UTF_8);byte[] raw=nChat(parts,prefill==null||prefill.isEmpty()?null:prefill.getBytes(StandardCharsets.UTF_8),context,output,threads,temperature);return parse(new String(raw,StandardCharsets.UTF_8),(System.nanoTime()-start)/1000000);}
+ private static native byte[] nChat(byte[][] messages,byte[] prefill,int context,int output,int threads,float temperature)throws IOException;
  private static native byte[] nGenerate(byte[] prompt,byte[] prefill,int context,int output,int threads)throws IOException;
 }

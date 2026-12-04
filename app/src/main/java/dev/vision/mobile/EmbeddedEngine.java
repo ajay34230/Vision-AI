@@ -3,7 +3,7 @@ import java.io.*;
 /** Single process-owned model. All generation is local; no HTTP transport or fallback. */
 public final class EmbeddedEngine {
  public static final String ENDPOINT="embedded://llama";
- public interface Backend {void load(String path)throws IOException;/** Streamed (very large) models keep weights file-backed (mmap, no repacked copies) so Android can page them in and out. */default void load(String path,boolean streamed)throws IOException{load(path);}void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;/** Same, with text that starts the model's reply (written to the model, not returned). */default Result generate(String prompt,int context,int output,int threads,String prefill)throws IOException{return generate(prompt,context,output,threads);}void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
+ public interface Backend {void load(String path)throws IOException;/** Streamed (very large) models keep weights file-backed (mmap, no repacked copies) so Android can page them in and out. */default void load(String path,boolean streamed)throws IOException{load(path);}void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;/** Same, with text that starts the model's reply (written to the model, not returned). */default Result generate(String prompt,int context,int output,int threads,String prefill)throws IOException{return generate(prompt,context,output,threads);}/** A whole conversation (alternating role, content) with chat sampling at {@code temperature} (0 = greedy). Backends without it answer the last message alone. */default Result chat(String[] messages,int context,int output,int threads,String prefill,float temperature)throws IOException{return generate(messages[messages.length-1],context,output,threads,prefill);}void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
  public static final class Result {public final String text;public final int tokens;public final long millis;/** 05.20: output stopped at the token limit, not at end-of-generation. */public final boolean truncated;public Result(String text,int tokens,long millis){this(text,tokens,millis,false);}public Result(String text,int tokens,long millis,boolean truncated){this.text=text;this.tokens=tokens;this.millis=millis;this.truncated=truncated;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
  private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
@@ -21,7 +21,7 @@ public final class EmbeddedEngine {
  /** For code edits and agents: a truncated reply is never usable (same rule as provider finish_reason != stop). */
  public static String requireFinished(Result r)throws IOException{if(r.truncated)throw new IOException("Local model stopped at the output limit ("+r.tokens+" tokens); nothing was applied. Increase maximum output tokens in inference settings.");if(r.text.trim().isEmpty())throw new IOException("Empty model response");return r.text;}
  /** For chat: show what was generated, clearly marked when incomplete. */
- public static String forChat(Result r)throws IOException{if(r.text.trim().isEmpty())throw new IOException(r.truncated?"Local model used the whole output limit without visible text (e.g. long reasoning); increase maximum output tokens":"Empty model response");return r.truncated?r.text+"\n\n[Incomplete: stopped at the "+r.tokens+"-token output limit. Increase maximum output tokens in settings for a full answer.]":r.text;}
+ public static String forChat(Result r)throws IOException{String v=ChatPrompt.visible(r.text);if(v.isEmpty())throw new IOException(r.truncated?"Local model used the whole output limit without visible text (e.g. long reasoning); increase maximum output tokens":"Empty model response");return r.truncated?v+"\n\n[Incomplete: stopped at the "+r.tokens+"-token output limit. Increase maximum output tokens in settings for a full answer.]":v;}
  public synchronized int[] limits(){return new int[]{context,output,threads};}
  public synchronized void configure(int context,int output,int threads)throws IOException{idle();String why=invalidLimits(context,output,threads);if(why!=null)throw new IOException(why);this.context=context;this.output=output;this.threads=threads;}
  private void idle()throws IOException{if(running)throw new IOException("Local generation in progress");}
@@ -33,12 +33,23 @@ public final class EmbeddedEngine {
  public static void validateRoute(String endpoint,boolean local)throws IOException{if(ENDPOINT.equals(endpoint)){if(!local)throw new IOException("Embedded model requires local-only mode");}else ProviderEndpoint.validate(endpoint,local);}
  static final long PARTIAL_POLL_MS=150;
  /** Same as {@link #complete(String,String)}, delivering the text generated so far to {@code partial} while it runs (05.17). */
- public Result complete(String model,String prompt,java.util.function.Consumer<String> partial)throws IOException{
-  if(partial==null)return complete(model,prompt);
+ public Result complete(String model,String prompt,java.util.function.Consumer<String> partial)throws IOException{return withPartial(partial,()->complete(model,prompt));}
+ /** Chat sampling temperature (agents and edits stay greedy). */
+ public static final float CHAT_TEMPERATURE=0.3f;
+ /** A chat turn: the whole conversation (see {@link ChatPrompt#messages}) with chat sampling; {@code partial} may be null. */
+ public Result chat(String model,String[] messages,java.util.function.Consumer<String> partial)throws IOException{
+  if(messages==null||messages.length<2||messages.length%2!=0)throw new IOException("Invalid conversation");int chars=0;for(String m:messages){if(m==null||m.indexOf(0)>=0)throw new IOException("Invalid prompt");chars+=m.length();}
+  if(messages[messages.length-1].trim().isEmpty()||chars>100000)throw new IOException("Invalid prompt");final int size=chars;
+  return withPartial(partial,()->run(model,size,0,(c,o,t)->backend.chat(messages,c,o,t,agentPrefill(model),CHAT_TEMPERATURE)));
+ }
+ private interface Call{Result run()throws IOException;}
+ private interface Gen{Result run(int context,int output,int threads)throws IOException;}
+ private Result withPartial(java.util.function.Consumer<String> partial,Call call)throws IOException{
+  if(partial==null)return call.run();
   java.util.concurrent.atomic.AtomicBoolean done=new java.util.concurrent.atomic.AtomicBoolean();
   Thread poller=new Thread(()->{String last="";while(!done.get()){try{Thread.sleep(PARTIAL_POLL_MS);}catch(InterruptedException e){return;}if(done.get())return;String now=backend.partial();if(now!=null&&!now.isEmpty()&&!now.equals(last)){last=now;try{partial.accept(now);}catch(RuntimeException ignored){}}}},"vision-partial");
   poller.setDaemon(true);poller.start();
-  try{return complete(model,prompt);}finally{done.set(true);poller.interrupt();try{poller.join(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
+  try{return call.run();}finally{done.set(true);poller.interrupt();try{poller.join(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
  }
  public Result complete(String model,String prompt)throws IOException{return complete(model,prompt,0);}
  /** Agent/team steps: replies must be complete, so reasoning models get up to half the context ({@link #AGENT_OUTPUT}). */
@@ -49,13 +60,17 @@ public final class EmbeddedEngine {
   */
  static int budget(int context,int output,int minOutput,int promptChars){int room=context-promptChars/2-32;return Math.max(output,Math.min(Math.min(Math.min(minOutput,MAX_OUTPUT),context/2),room));}
  /**
-  * Qwen3-family models think at length and small ones loop under greedy decoding; for agent steps their reply is started
+  * Qwen3-family models think at length and small ones loop under greedy decoding; for agent steps and chat their reply is started
   * with an empty reasoning block (what their own template does with thinking switched off), so they answer directly.
   */
  static String agentPrefill(String model){String a=ModelCompat.catalogArchitecture(ModelCatalog.find(model));return a!=null&&a.startsWith("qwen3")?"<think>\n\n</think>\n\n":null;}
  public Result complete(String model,String prompt,int minOutput)throws IOException{
-  final int c,o,t;synchronized(this){idle();if(loaded==null||!loaded.equals(model))throw new IOException("Load the selected local model first");if(prompt==null||prompt.trim().isEmpty()||prompt.length()>100000||prompt.indexOf(0)>=0)throw new IOException("Invalid prompt");backend.prepare();cancelled=false;running=true;last=null;c=context;o=budget(context,output,minOutput,prompt.length());t=threads;}
-  try{Result result=backend.generate(prompt,c,o,t,minOutput>0?agentPrefill(model):null);synchronized(this){if(cancelled)throw new IOException("Local generation cancelled");last=result;return result;}}
+  if(prompt==null||prompt.trim().isEmpty()||prompt.length()>100000||prompt.indexOf(0)>=0)throw new IOException("Invalid prompt");
+  return run(model,prompt.length(),minOutput,(c,o,t)->backend.generate(prompt,c,o,t,minOutput>0?agentPrefill(model):null));
+ }
+ private Result run(String model,int promptChars,int minOutput,Gen gen)throws IOException{
+  final int c,o,t;synchronized(this){idle();if(loaded==null||!loaded.equals(model))throw new IOException("Load the selected local model first");backend.prepare();cancelled=false;running=true;last=null;c=context;o=budget(context,output,minOutput,promptChars);t=threads;}
+  try{Result result=gen.run(c,o,t);synchronized(this){if(cancelled)throw new IOException("Local generation cancelled");last=result;return result;}}
   finally{synchronized(this){running=false;}}
  }
 }

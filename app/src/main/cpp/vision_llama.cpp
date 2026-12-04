@@ -23,18 +23,35 @@ static void partial_set(const std::string&v){std::lock_guard<std::mutex> l(parti
 extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_vision_mobile_NativeLlama_nPartial(JNIEnv *env,jclass){std::string copy;{std::lock_guard<std::mutex> l(partial_lock);copy=partial_text;}jbyteArray out=env->NewByteArray(copy.size());if(out)env->SetByteArrayRegion(out,0,copy.size(),reinterpret_cast<const jbyte*>(copy.data()));return out;}
 extern "C" JNIEXPORT void JNICALL Java_dev_vision_mobile_NativeLlama_nPrepare(JNIEnv*,jclass){cancelled=false;partial_set("");}
 extern "C" JNIEXPORT void JNICALL Java_dev_vision_mobile_NativeLlama_nCancel(JNIEnv*,jclass){cancelled=true;}
-extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_vision_mobile_NativeLlama_nGenerate(JNIEnv *env,jclass,jbyteArray input,jbyteArray prefill,jint context,jint limit,jint threads){
- try{std::lock_guard<std::mutex> lock(model_lock);if(!model)throw std::runtime_error("No model loaded");if(context<512||context>8192||limit<32||limit>2048||limit>=context||threads<1||threads>8)throw std::runtime_error("Invalid inference limits");
+/*
+ * One generation over a whole conversation (role/content pairs, formatted with the model's own chat template).
+ * temperature <= 0: greedy (agents and code edits need the same answer every time).
+ * temperature > 0: chat sampling — repetition penalty, top-k 40, top-p 0.95, min-p 0.05, temperature, random seed —
+ * because greedy decoding makes small models repeat themselves and drift off topic.
+ */
+static jbyteArray run(JNIEnv *env,const std::vector<std::string>&parts,jbyteArray prefill,jint context,jint limit,jint threads,float temperature){
+ std::lock_guard<std::mutex> lock(model_lock);if(!model)throw std::runtime_error("No model loaded");if(context<512||context>8192||limit<32||limit>2048||limit>=context||threads<1||threads>8)throw std::runtime_error("Invalid inference limits");
+ if(parts.empty()||parts.size()%2!=0||parts.size()>256)throw std::runtime_error("Invalid conversation");
  auto check=[](){if(cancelled.load())throw std::runtime_error("Local generation cancelled");};check();
- std::string prompt=bytes(env,input);const char *tmpl=llama_model_chat_template(model,nullptr);if(!tmpl)throw std::runtime_error("Model chat template unavailable");llama_chat_message msg{"user",prompt.c_str()};
- int len=llama_chat_apply_template(tmpl,&msg,1,true,nullptr,0);if(len<=0||len>1000000)throw std::runtime_error("Chat template failed");std::vector<char> formatted(len+1);int written=llama_chat_apply_template(tmpl,&msg,1,true,formatted.data(),formatted.size());if(written!=len)throw std::runtime_error("Chat template length mismatch");
+ const char *tmpl=llama_model_chat_template(model,nullptr);if(!tmpl)throw std::runtime_error("Model chat template unavailable");
+ std::vector<llama_chat_message> msgs;for(size_t i=0;i<parts.size();i+=2){const std::string&r=parts[i];if(r!="system"&&r!="user"&&r!="assistant")throw std::runtime_error("Invalid chat role");msgs.push_back({parts[i].c_str(),parts[i+1].c_str()});}
+ int len=llama_chat_apply_template(tmpl,msgs.data(),msgs.size(),true,nullptr,0);if(len<=0||len>1000000)throw std::runtime_error("Chat template failed");std::vector<char> formatted(len+1);int written=llama_chat_apply_template(tmpl,msgs.data(),msgs.size(),true,formatted.data(),formatted.size());if(written!=len)throw std::runtime_error("Chat template length mismatch");
  /* Optional start of the assistant turn (e.g. an empty <think></think> block that switches reasoning off for Qwen3-family models). */std::string text(formatted.data(),len);if(prefill)text+=bytes(env,prefill);len=(int)text.size();
  auto vocab=llama_model_get_vocab(model);int count=-llama_tokenize(vocab,text.data(),len,nullptr,0,true,true);if(count<=0||count+limit>context)throw std::runtime_error("Prompt exceeds context budget; reduce references or increase context");std::vector<llama_token> tokens(count);if(llama_tokenize(vocab,text.data(),len,tokens.data(),count,true,true)!=count)throw std::runtime_error("Tokenization failed");
  /* KV cache sized to this call (prompt + reply, rounded up to 256, at least 512), never above the context setting: short prompts use less RAM. */int need=((count+limit+255)/256)*256;if(need<512)need=512;if(need>context)need=context;auto params=llama_context_default_params();params.n_ctx=need;params.n_batch=256;params.n_ubatch=128;params.n_threads=threads;params.n_threads_batch=threads;params.abort_callback=abort_decode;params.abort_callback_data=nullptr;
  std::unique_ptr<llama_context,decltype(&llama_free)> ctx(llama_init_from_model(model,params),llama_free);if(!ctx)throw std::runtime_error("Unable to allocate context");
- std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_init_greedy(),llama_sampler_free);if(!sampler)throw std::runtime_error("Sampler allocation failed");
+ std::unique_ptr<llama_sampler,decltype(&llama_sampler_free)> sampler(llama_sampler_chain_init(llama_sampler_chain_default_params()),llama_sampler_free);if(!sampler)throw std::runtime_error("Sampler allocation failed");
+ if(temperature>0){llama_sampler_chain_add(sampler.get(),llama_sampler_init_penalties(64,1.1f,0.0f,0.0f));llama_sampler_chain_add(sampler.get(),llama_sampler_init_top_k(40));llama_sampler_chain_add(sampler.get(),llama_sampler_init_top_p(0.95f,1));llama_sampler_chain_add(sampler.get(),llama_sampler_init_min_p(0.05f,1));llama_sampler_chain_add(sampler.get(),llama_sampler_init_temp(temperature));llama_sampler_chain_add(sampler.get(),llama_sampler_init_dist(LLAMA_DEFAULT_SEED));}
+ else llama_sampler_chain_add(sampler.get(),llama_sampler_init_greedy());
+ /* llama_sampler_sample records each sampled token, so the penalty sees what the model wrote. */
  for(int offset=0;offset<count;){check();int chunk=std::min(256,count-offset);if(llama_decode(ctx.get(),llama_batch_get_one(tokens.data()+offset,chunk))!=0){check();throw std::runtime_error("Prompt decode failed");}offset+=chunk;}
  std::string response;int generated=0;bool finished=false;partial_set("");
  for(;generated<limit;){check();llama_token token=llama_sampler_sample(sampler.get(),ctx.get(),-1);if(llama_vocab_is_eog(vocab,token)){finished=true;break;}char small[256];int n=llama_token_to_piece(vocab,token,small,sizeof(small),0,false);if(n<0){std::vector<char> large(-n);n=llama_token_to_piece(vocab,token,large.data(),large.size(),0,false);if(n<0)throw std::runtime_error("Token conversion failed");response.append(large.data(),n);}else response.append(small,n);++generated;partial_set(response);if(llama_decode(ctx.get(),llama_batch_get_one(&token,1))!=0){check();throw std::runtime_error("Generation decode failed");}}
  check();/* 05.20: return partial output with an explicit flag; Java decides (chat shows it, edits refuse it) */std::string result=std::to_string(generated)+" "+(finished?"1":"0")+"\n"+response;jbyteArray out=env->NewByteArray(result.size());if(out)env->SetByteArrayRegion(out,0,result.size(),reinterpret_cast<const jbyte*>(result.data()));return out;
- }catch(const std::exception&e){error(env,e.what());return nullptr;}}
+}
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_vision_mobile_NativeLlama_nGenerate(JNIEnv *env,jclass,jbyteArray input,jbyteArray prefill,jint context,jint limit,jint threads){
+ try{return run(env,{std::string("user"),bytes(env,input)},prefill,context,limit,threads,0.0f);}catch(const std::exception&e){error(env,e.what());return nullptr;}}
+/* Chat: alternating role, content byte arrays (UTF-8). */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_vision_mobile_NativeLlama_nChat(JNIEnv *env,jclass,jobjectArray messages,jbyteArray prefill,jint context,jint limit,jint threads,jfloat temperature){
+ try{if(!messages)throw std::runtime_error("Missing conversation");jsize n=env->GetArrayLength(messages);std::vector<std::string> parts;for(jsize i=0;i<n;i++){jbyteArray b=(jbyteArray)env->GetObjectArrayElement(messages,i);parts.push_back(bytes(env,b));env->DeleteLocalRef(b);}
+ if(!(temperature>=0.0f&&temperature<=2.0f))throw std::runtime_error("Invalid temperature");return run(env,parts,prefill,context,limit,threads,temperature);}catch(const std::exception&e){error(env,e.what());return nullptr;}}
