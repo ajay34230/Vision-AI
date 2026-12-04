@@ -32,8 +32,8 @@ final class ModelRouter {
  /** Sends one prompt to a route. */
  interface Caller{String call(Role role,Route route,String prompt)throws IOException;}
  static final class Step {
-  final Role role;final String model,outcome;final long millis;
-  Step(Role role,String model,String outcome,long millis){this.role=role;this.model=model;this.outcome=outcome;this.millis=millis;}
+  final Role role;final String model,outcome;final long millis;/** The route used (endpoint + model, never a key), for per-model results. */final Route route;
+  Step(Role role,Route route,String outcome,long millis){this.role=role;this.route=route;this.model=route.toString();this.outcome=outcome;this.millis=millis;}
   @Override public String toString(){return role.label+" • "+model+" • "+outcome+" • "+String.format(Locale.ROOT,"%.1f s",millis/1000.0);}
  }
  static final class Result {
@@ -95,10 +95,10 @@ final class ModelRouter {
   long t0=System.currentTimeMillis();String out;
   String guide=BuiltinSkills.guidance(role,currentTask,r.embedded()?Math.min(skillBudget,500):skillBudget);
   try{out=caller.call(role,r,"You are the "+role.label+" in a software team. "+role.skill+(guide.isEmpty()?"":"\n"+guide)+"\n\n"+body);}
-  catch(IOException ex){steps.add(new Step(role,r.toString(),"failed: "+ex.getMessage(),System.currentTimeMillis()-t0));throw ex;}
-  if(out==null||out.trim().isEmpty()){steps.add(new Step(role,r.toString(),"empty reply",System.currentTimeMillis()-t0));throw new IOException(role.label+" returned an empty reply");}
-  String clean=role==Role.REVIEWER?stripThink(out).trim():trimEcho(out);if(clean.isEmpty()){steps.add(new Step(role,r.toString(),"empty reply",System.currentTimeMillis()-t0));throw new IOException(role.label+" returned an empty reply");}
-  steps.add(new Step(role,r.toString(),role==Role.REVIEWER?(passed(clean)?"PASS":"FIX requested"):"done",System.currentTimeMillis()-t0));
+  catch(IOException ex){steps.add(new Step(role,r,"failed: "+ex.getMessage(),System.currentTimeMillis()-t0));throw ex;}
+  if(out==null||out.trim().isEmpty()){steps.add(new Step(role,r,"empty reply",System.currentTimeMillis()-t0));throw new IOException(role.label+" returned an empty reply");}
+  String clean=role==Role.REVIEWER?stripThink(out).trim():trimEcho(out);if(clean.isEmpty()){steps.add(new Step(role,r,"empty reply",System.currentTimeMillis()-t0));throw new IOException(role.label+" returned an empty reply");}
+  steps.add(new Step(role,r,role==Role.REVIEWER?(passed(clean)?"PASS":"FIX requested"):"done",System.currentTimeMillis()-t0));
   return clean;
  }
 }

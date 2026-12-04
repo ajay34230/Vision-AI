@@ -1,6 +1,8 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Team settings can now suggest a model for each role from the models on your phone and its memory: the smallest plans and designs, a middle-sized one codes, and the largest fixes and reviews. Each suggestion gives its reason, and nothing changes until you tap Apply.
+- "Results so far" shows, for each role and model, how often its work passed review on your phone and how long it took. Once a model has at least 3 runs in a role, Vision recommends the best one, and "Use recommended" applies it. Reviewers are never ranked, because their own verdicts can't grade them. Only role, model, counts and times are stored; no keys or task text. You can reset the results.
 - Settings and Agent tools now look like a phone's Settings app: options are left-aligned list rows with an arrow, and switches line up with them. Page titles no longer repeat ("Settings" instead of "Settings • Settings").
 - Team tasks started from the chat now finish in the chat: the reviewer's report appears as a reply (the full report stays in Results), in the conversation where you started it even if you switch chats meanwhile.
 - + › Create an image now draws the picture right in the chat when the image model is installed, with live progress and Stop; the result appears as a reply you can tap to view or save. Without the model it opens the Images page with your text filled in.

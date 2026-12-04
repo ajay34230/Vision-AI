@@ -84,6 +84,7 @@ public class StreamingTest {
   ok(ui.contains("if(fromChat&&addChatTurn(teamTarget,\"👥 Team task: \"+t,res.report()))")&&ui.contains("final boolean fromChat=\"Agent\".equals(currentPage);"),"team result from chat becomes a chat turn");
   ok(ui.contains("addChatTurn(imgTarget,\"🎨 \"+imgChatPrompt,StudioUi.imageReply(file.getName(),msg))")&&ui.contains("imgToChat=true;imgChatPrompt=t;imgTarget=captureChat();generateImages(1);")&&ui.contains("if(pic!=null)ans.addView(chatImage(pic));"),"image from chat generated and shown inline");
   ok(ui.contains("if(convos==null||saveChat==null||!saveChat.isChecked())return null;")&&ui.contains("PremiumCore.Chat dest=target.chat;dest.add(user,reply);")&&ui.contains("if(target.chat!=chat){"),"team/image turns respect save setting and land in the chat they started in");
+  ok(ui.contains("if(w==roles.length){suggestTeam();return;}if(w==roles.length+1){teamResults();return;}")&&ui.contains("recordTeamResult(res);teamProgress(\"\",true,true);")&&ui.contains("for(TeamAdvisor.Suggestion x:sug)teamAssign(x.role,x.route);")&&ui.contains("for(TeamAdvisor.Tally t:recs)teamAssign(t.role,t.route);"),"team suggestions and measured results wired; applied only on Apply");
   System.out.println("StreamingTest passed "+checks);
  }
 }
