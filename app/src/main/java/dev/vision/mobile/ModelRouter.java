@@ -31,6 +31,8 @@ final class ModelRouter {
  }
  /** Sends one prompt to a route. */
  interface Caller{String call(Role role,Route route,String prompt)throws IOException;}
+ /** Runs a whole team task (all at once, or in phases). */
+ interface Runner{Result go(Caller caller,Consumer<String> progress,BooleanSupplier stopped)throws IOException;}
  static final class Step {
   final Role role;final String model,outcome;final long millis;/** The route used (endpoint + model, never a key), for per-model results. */final Route route;
   Step(Role role,Route route,String outcome,long millis){this.role=role;this.route=route;this.model=route.toString();this.outcome=outcome;this.millis=millis;}
@@ -88,7 +90,10 @@ final class ModelRouter {
   }
   return new Result(plan,design,output,review,ok,done,steps);
  }
- private String step(Role role,String body,Caller caller,List<Step> steps,Consumer<String> progress,BooleanSupplier stopped)throws IOException{
+ /** The task text used to pick built-in skills for each step (PhasedTeam sets it before asking). */
+ void task(String t){currentTask=t==null?"":t;}
+ /** One role step: route, role instructions, skills, clean-up and step record. Used by run() and by PhasedTeam. */
+ String step(Role role,String body,Caller caller,List<Step> steps,Consumer<String> progress,BooleanSupplier stopped)throws IOException{
   if(stopped!=null&&stopped.getAsBoolean())throw new java.io.InterruptedIOException("Stopped by you");
   Route r=route(role);if(r==null||r.endpoint.isEmpty()||r.model.isEmpty())throw new IOException("No model for "+role.label+". Choose a default model or assign one in Team settings.");
   if(progress!=null)progress.accept(role.label+" working on "+r+"…");

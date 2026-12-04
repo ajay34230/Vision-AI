@@ -1,6 +1,8 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Team tasks can work in small phases (on by default): the planner splits the task into short phases, then each phase is coded and reviewed on its own. The plan, design, each phase's work and review, and one-line notes are saved as files on your phone, and each step reads back only what it needs, so prompts stay small. Stopping keeps the finished phases; running the same task continues where it stopped. See Settings › Team › Team work files.
+- On-device replies now reserve working memory for the actual prompt and reply instead of the full context setting. On a test machine with a 1.5B model and a short prompt this saved about 100 MB at the default setting (about 210 MB at 8,192 tokens); short prompts were also read about 5× faster than a 9,000-character one.
 - Team settings can now suggest a model for each role from the models on your phone and its memory: the smallest plans and designs, a middle-sized one codes, and the largest fixes and reviews. Each suggestion gives its reason, and nothing changes until you tap Apply.
 - "Results so far" shows, for each role and model, how often its work passed review on your phone and how long it took. Once a model has at least 3 runs in a role, Vision recommends the best one, and "Use recommended" applies it. Reviewers are never ranked, because their own verdicts can't grade them. Only role, model, counts and times are stored; no keys or task text. You can reset the results.
 - Settings and Agent tools now look like a phone's Settings app: options are left-aligned list rows with an arrow, and switches line up with them. Page titles no longer repeat ("Settings" instead of "Settings • Settings").

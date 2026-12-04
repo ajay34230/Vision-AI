@@ -85,6 +85,7 @@ public class StreamingTest {
   ok(ui.contains("addChatTurn(imgTarget,\"🎨 \"+imgChatPrompt,StudioUi.imageReply(file.getName(),msg))")&&ui.contains("imgToChat=true;imgChatPrompt=t;imgTarget=captureChat();generateImages(1);")&&ui.contains("if(pic!=null)ans.addView(chatImage(pic));"),"image from chat generated and shown inline");
   ok(ui.contains("if(convos==null||saveChat==null||!saveChat.isChecked())return null;")&&ui.contains("PremiumCore.Chat dest=target.chat;dest.add(user,reply);")&&ui.contains("if(target.chat!=chat){"),"team/image turns respect save setting and land in the chat they started in");
   ok(ui.contains("if(w==roles.length){suggestTeam();return;}if(w==roles.length+1){teamResults();return;}")&&ui.contains("recordTeamResult(res);teamProgress(\"\",true,true);")&&ui.contains("for(TeamAdvisor.Suggestion x:sug)teamAssign(x.role,x.route);")&&ui.contains("for(TeamAdvisor.Tally t:recs)teamAssign(t.role,t.route);"),"team suggestions and measured results wired; applied only on Apply");
+  ok(ui.contains("ModelRouter.Runner runner=phased?(c,p,s)->new PhasedTeam(teamDir,r,budget).run(t,refs,forced,c,p,s):(c,p,s)->r.run(t,refs,forced,3,c,p,s);")&&ui.contains("ModelRouter.Result res=runner.go(")&&ui.contains("PhasedTeam.budgetFor(lim[0],lim[1])")&&ui.contains("if(w==roles.length+2){teamFiles();return;}"),"phased team wired with context budget, resume and work files");
   System.out.println("StreamingTest passed "+checks);
  }
 }
