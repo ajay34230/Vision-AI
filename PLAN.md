@@ -119,8 +119,8 @@ Read PLAN.md, PROGRESS.md, BUGS.md and TEST_REPORT.md before each T phase. No ro
 - T04 [CORE] `DeviceDiagnostics`: logcat crash/ANR/error parsing, stack-frame → source mapping, meminfo/gfxinfo/top parsing. — VERIFIED (host)
 - T05 [CORE] `TestReport`: steps, issues, metrics, screenshots; Markdown + HTML + ZIP export. — VERIFIED (host)
 - T06 [CORE] `DeviceTools` (install via stdin, launch, stop, clear, uninstall, screencap, UI dump, input, logcat, perf) and `AppExplorer` (screen graph exploration, forms, scrolling, back navigation, monkey stress, crash/ANR/unresponsive detection, budget + emergency stop). — VERIFIED (host, simulated device)
-- T07 [ANDROID] Shizuku: dependency, provider, `ShellService` UserService over pipes, status/permission detection, `ShizukuShell`. Package-visibility queries. — NOT_STARTED
-- T08 [ANDROID] Accessibility fallback driver (`VisionAccessibility`): UI tree, click/scroll/text/back, screenshot (API 30+). — NOT_STARTED
-- T09 [UI] Testing dashboard page: status + permissions, target (import APK / installed app / project build), options, Start / Emergency stop, live progress, log, latest screenshot, pass/fail list, issues, report export (ZIP via SAF). Foreground work service. — NOT_STARTED
+- T07 [ANDROID] Shizuku: dependency, provider, `ShellService` UserService over pipes, status/permission detection, `ShizukuShell`. Package-visibility queries. — IMPLEMENTED (compiles; needs a phone with Shizuku)
+- T08 [ANDROID] Accessibility fallback driver (`VisionAccessibility`): UI tree, click/scroll/text/back, screenshot (API 30+). — IMPLEMENTED (compiles; needs a phone)
+- T09 [UI] Testing dashboard page: status + permissions, target (import APK / installed app / project build), options, Start / Emergency stop, live progress, log, latest screenshot, pass/fail list, issues, report export (ZIP via SAF). Foreground work service. APK-only inspection (`ApkInspector`). Device console. — IMPLEMENTED (host tests + Robolectric screenshots; device run pending)
 - T10 [AI] AI bug analysis with local/team models; crash → source files → GitCoder fix → CI build → artifact download → reinstall → retest loop; repository chat command. — NOT_STARTED
 - T11 [QA] Whole-project integration review, APK build, all host tests, screenshots, docs; list what needs a physical device. — NOT_STARTED

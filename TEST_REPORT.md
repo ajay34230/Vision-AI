@@ -1,5 +1,8 @@
 # TEST_REPORT.md
 
+## 2026-12-04 run (Stage T: T01–T09)
+All host suites pass (`bash scripts/test-core.sh`), including ApkTestingTest 51 (simulated device: policy, UI analysis, diagnostics, explorer, report, emergency stop) and ApkInspectorTest 24. Debug APK assembles with Shizuku 13.1.5. Robolectric screenshots of Projects › Testing (status, target, result with issues). Not run: any real-device test (Shizuku, accessibility, installs) — see DEVICE_TEST_PLAN.md.
+
 ## 2026-12-03 run (05.05 b10000, 05.14–05.19, reasoning blocks)
 29/29 JVM suites pass (MemoryEstimateTest 45, StreamingTest 38, TruncationTest 28, ModelCompatTest 34). Native ARM64
 debug APK assembled against llama.cpp b10000 (`libvision_llama.so` 11.0 MB). Host native run on b10000: 7 catalogue
