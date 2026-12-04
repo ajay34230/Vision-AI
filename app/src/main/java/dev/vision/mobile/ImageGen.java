@@ -43,7 +43,20 @@ public final class ImageGen {
   public List<ModelCatalog.Entry> entries(){List<ModelCatalog.Entry> l=new ArrayList<>();for(Part p:parts)l.add(p.entry);return l;}
   /** The request for a still with this model's defaults. */
   public Request request(String prompt,long seed){return new Request(prompt,"",side,side,steps,cfg,seed,method);}
+  /** Steps for a quality choice: one-step SDXS has no choice; SD-Turbo and SD 1.5 trade time for detail (host-measured). */
+  public int steps(Quality q){if(id.equals("sdxs")||video)return steps;int[] s=id.equals("sd-turbo")?TURBO_STEPS:SD15_STEPS;return s[q.ordinal()];}
+  /** A still with the chosen quality, style-enhanced prompt and negative prompt (the negative only matters with guidance above 1). */
+  public Request request(String prompt,String negative,Quality q,long seed){return new Request(prompt,cfg>1f?(negative==null?"":negative.trim()):"",side,side,steps(q),cfg,seed,method);}
+  /** Refine = image-to-image from a finished picture: keeps its layout and adds detail. SDXS (one step) ignores strength, so it cannot refine. */
+  public boolean canRefine(){return !video&&!id.equals("sdxs");}
+  /** The refine pass for a picture made with {@code last}: a new seed, the model's refine steps and strength. */
+  public Request refine(Request last,long seed){return new Request(last.prompt,last.negative,last.width,last.height,id.equals("sd-turbo")?TURBO_REFINE_STEPS:SD15_REFINE_STEPS,last.cfg,seed,last.method);}
+  public float refineStrength(){return id.equals("sd-turbo")?TURBO_REFINE_STRENGTH:SD15_REFINE_STRENGTH;}
  }
+ /** Picture quality choice on the Images page. */
+ public enum Quality{FAST("Fast"),BALANCED("Balanced"),BEST("Best");public final String label;Quality(String l){label=l;}}
+ static final int[] TURBO_STEPS={1,2,4},SD15_STEPS={12,20,30};
+ static final int TURBO_REFINE_STEPS=4,SD15_REFINE_STEPS=30;static final float TURBO_REFINE_STRENGTH=0.5f,SD15_REFINE_STRENGTH=0.45f;
  public static final Model M_SDXS=new Model("sdxs","SDXS 512 (fastest)","One-step model: a picture in seconds. 512×512, simple scenes.",false,512,1,1f,"euler_a","",0,0,0,3*ModelCatalog.GIB,ModelCatalog.GIB+ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SDXS));
  public static final Model M_TURBO=new Model("sd-turbo","SD-Turbo (fast, better)","Distilled Stable Diffusion 2.1: good pictures in 1–4 steps. 512×512.",false,512,2,1f,"euler_a","",0,0,0,6*ModelCatalog.GIB,4*ModelCatalog.GIB,"Host-tested, phone untested",new Part("model_path",SD_TURBO));
  public static final Model M_SD15=new Model("sd15","Stable Diffusion 1.5 (classic)","The full 1.5 model: 20 steps with guidance, best with a negative prompt. Slow on a phone (minutes).",false,512,20,7f,"euler_a","",0,0,0,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SD15));
@@ -128,6 +141,19 @@ public final class ImageGen {
   return out;
  }
  /** Luma standard deviation; low values mean a flat or washed-out (failed) frame. */
+/** Default negative prompt: the usual failure modes of Stable Diffusion at 512 px. Used only where guidance is above 1 (SD 1.5, Wan). */
+ public static final String NEGATIVE="blurry, low quality, deformed, distorted, disfigured, bad anatomy, extra limbs, extra fingers, mutated hands, poorly drawn face, duplicate, cropped, out of frame, text, watermark, jpeg artifacts";
+ /** Style choices on the Images page; "none" leaves the prompt as typed. */
+ public static final List<String> STYLES=Collections.unmodifiableList(Arrays.asList("plain","detail","photo","illustration","anime","3d","painting"));
+ public static String styleLabel(String style){switch(style){case "plain":return "As typed";case "detail":return "Auto detail";case "photo":return "Photo";case "illustration":return "Illustration";case "anime":return "Anime";case "3d":return "3D render";case "painting":return "Painting";default:return style;}}
+ private static String styleWords(String style){switch(style==null?"":style){case "photo":return "professional photograph, natural lighting, 35mm";case "illustration":return "digital illustration, clean lines, vibrant colors";case "anime":return "anime style, cel shading, vivid colors";case "3d":return "3d render, octane render, soft studio lighting";case "painting":return "oil painting, brush strokes, rich colors";default:return "";}}
+ /**
+  * Adds a style and the detail words Stable Diffusion responds to (subject centred, sharp, detailed) to a typed prompt.
+  * Words already present are not repeated; a prompt near the length limit is returned unchanged.
+  */
+ public static String enhance(String prompt,String style){String p=prompt==null?"":prompt.trim();if(p.isEmpty()||"plain".equals(style))return p;StringBuilder b=new StringBuilder(p);
+  for(String w:(styleWords(style)+(styleWords(style).isEmpty()?"":", ")+"highly detailed, sharp focus, well composed, centered subject").split(",\\s*")){if(w.isEmpty()||p.toLowerCase(Locale.ROOT).contains(w.toLowerCase(Locale.ROOT)))continue;b.append(", ").append(w);}
+  return b.length()>MAX_PROMPT?p:b.toString();}
  public static double contrast(int[] px){double m=0,v=0;for(int p:px)m+=((p>>16&255)+(p>>8&255)+(p&255))/3.0;m/=px.length;for(int p:px){double g=((p>>16&255)+(p>>8&255)+(p&255))/3.0-m;v+=g*g;}return Math.sqrt(v/px.length);}
  /** Elapsed-time based ETA in seconds for the remaining frames, or -1 when unknown. */
  public static long eta(long elapsedMs,int done,int total){if(done<=0||total<=done)return done>=total?0:-1;return (elapsedMs/done*(total-done)+999)/1000;}

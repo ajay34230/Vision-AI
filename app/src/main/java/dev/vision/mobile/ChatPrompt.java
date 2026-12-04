@@ -13,7 +13,7 @@ final class ChatPrompt {
  /** Alternating role, content: system, earlier turns (oldest first), the new user message. */
  static String[] messages(String system,List<PremiumCore.Turn> history,String user){
   List<String> m=new ArrayList<>();if(system!=null&&!system.trim().isEmpty()){m.add("system");m.add(system);}
-  if(history!=null)for(PremiumCore.Turn t:history){if(t.user==null||t.reply==null||t.user.trim().isEmpty()||t.reply.trim().isEmpty())continue;m.add("user");m.add(t.user);m.add("assistant");m.add(visible(t.reply));}
+  if(history!=null)for(PremiumCore.Turn t:history){if(t.user==null||t.reply==null||t.user.trim().isEmpty()||ChatActivity.answer(t.reply).trim().isEmpty())continue;m.add("user");m.add(t.user);m.add("assistant");m.add(visible(ChatActivity.answer(t.reply)));}
   m.add("user");m.add(user);return m.toArray(new String[0]);
  }
  /**

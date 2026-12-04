@@ -99,3 +99,25 @@ Result: 26 Android source files parsed.
 
 Also new path at 512 output tokens: Gemma-3-1B 5/5 basic checks; LFM2-700M 5/5; DeepSeek-R1-1.5B 4/5 (reasoning used the whole 512-token limit once; app default is 1024). Remaining misses are model knowledge limits of sub-1B models.
 Android build check: the app's own vision_llama.cpp compiled for arm64-v8a (NDK 27, armv8-a) and run under qemu-aarch64 answered correctly with Gemma-3-1B, Qwen3.5-0.8B, LFM2.5-1.2B and Qwen2.5-Coder-0.5B (DeepSeek-R1 Q4_0 timed out under emulation). Not yet checked on a physical phone.
+
+## Internet chat with on-device models (0.17.4)
+`scripts/host-web-chat-test.sh <models> 2 new|old <ids>` — fake web: one search result and one page per question, with facts the models cannot know (2026 cup winner, a phone price, a building height), padded with menus and cookie notices. "old" replays 0.17.3 (model asked to reply with WEB: lines first).
+
+| Model | Old (0.17.3) | New (0.17.4) |
+|---|---|---|
+| Qwen3.5-0.8B | 2/3 (printed raw WEB:/FETCH: lines once) | 3/3 |
+| LFM2.5-1.2B | 3/3 | 3/3 |
+| Gemma-3-1B | 1/3 (invented "$799.99" and "178 metres" after a WEB: line) | 3/3 |
+| Qwen2.5-Coder-0.5B | 3/3 | 3/3 |
+| **Total** | **9/12**, 138 s | **12/12**, 65 s |
+
+Live web search could not be exercised from the test machine (DuckDuckGo showed its human check and Wikipedia rate-limited the shared address); the fallback from DuckDuckGo to Wikipedia's search API, passage selection and failure reporting are covered with a fake network in `WebChatLocalTest`.
+
+## Picture quality settings (0.17.4)
+`tests/HostImageQualityTest.java`, prompt "a man riding a bicycle on a city street", seed 42, SD-Turbo 512×512, host CPU, judged by eye:
+- 1 and 2 steps: almost the same picture; usable.
+- 4 steps: cleaner structure (bike frame, rider).
+- Detail words alone (2 steps): the rear wheel turned into a ghost — so "As typed" stays the default style.
+- **Refine** (image-to-image from that broken 2-step picture, strength 0.5, 4 steps): wheel and rider repaired, realistic lighting — the clearest improvement.
+Phone timing not measured.
+

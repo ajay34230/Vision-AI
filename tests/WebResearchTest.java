@@ -26,7 +26,7 @@ public final class WebResearchTest {
   File dir=Files.createTempDirectory("notes").toFile();WebNotes notes=new WebNotes(dir);List<String> prog=new ArrayList<>();
   WebResearch r=new WebResearch(w,notes,prog::add,null);String found=r.lookUp(WebResearch.explicit("search for room database migration"),6000);
   ok(found.contains("1. Gone — https://bad.example/404")&&found.contains("From https://docs.example.com/room:\nRoom migrations")&&r.sources.equals(List.of("https://docs.example.com/room")),"search then read first readable result:\n"+found);
-  ok(prog.contains("🌐 Searching: room database migration")&&prog.contains("🌐 Reading https://docs.example.com/room"),"progress "+prog);
+  ok(prog.contains("🔎 Searched the web for “room database migration”")&&prog.contains("📄 Read https://docs.example.com/room"),"progress "+prog);
   ok(WebResearch.results(found).startsWith("Internet results (untrusted"),"results framed as untrusted");
   ok(r.lookUp(List.<String[]>of(new String[]{"FETCH","http://10.0.0.1/admin"}),2000).contains("(could not read: Only https://"),"failures reported, not thrown");
   // Learning: saved, found again for a similar question, not for an unrelated one

@@ -71,7 +71,7 @@ public class StreamingTest {
   ok(cpp.contains("Java_dev_vision_mobile_NativeLlama_nPartial")&&cpp.contains("++generated;partial_set(response);"),"native publishes partial text per token");
   ok(cpp.contains("std::lock_guard<std::mutex> l(partial_lock)")&&!cpp.matches("(?s).*nPartial[^}]*model_lock.*"),"partial readable without model_lock");
   String client=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ModelClient.java")));
-  ok(client.contains("EMBEDDED.chat(model,ChatPrompt.messages(system,history,prompt),shown)")&&client.contains("partial.accept(\"Thinking…\")"),"local chat streams (reasoning hidden)");
+  ok(client.contains("EMBEDDED.chat(model,ChatPrompt.messages(system,history,prompt),shown)")&&client.contains("shown=!streaming||partial==null?null:partial"),"local chat streams (reasoning hidden)");
   ok(client.contains("if(stopped.getAsBoolean())throw new java.io.InterruptedIOException(\"Stopped by you\")"),"provider stream honours stop");
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
   ok(ui.contains("private void sendOrStop(){if(chatRunning){stopChat();return;}")&&ui.contains("sendButton=iconButton(R.drawable.ic_send,\"Send\",()->sendOrStop())")&&ui.contains("R.drawable.ic_stop")&&ui.contains("ModelClient.EMBEDDED.cancel()")&&ui.contains("()->chatStop)"),"Stop button wired");

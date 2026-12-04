@@ -53,6 +53,17 @@ final class WebTools {
  List<String[]> results(String query)throws IOException{String q=query==null?"":query.trim();if(q.isEmpty()||q.length()>300)throw new IOException("Search for 1–300 characters");
   Page p=http.get(new URL("https://html.duckduckgo.com/html/?q="+URLEncoder.encode(q,"UTF-8")));if(p.code!=200)throw new IOException("Web search answered "+p.code);
   List<String[]> r=parseResults(p.body);if(r.isEmpty())throw new IOException(p.body.contains("anomaly")||p.body.contains("captcha")?"Web search is asking for a human check; try again later":"No web results for: "+q);return r;}
+ /**
+  * DuckDuckGo first; when it fails (no results, an error, or a human check) Wikipedia's official search API, which is free
+  * and keyless. Both failing is reported with both reasons.
+  */
+ List<String[]> searchAny(String query)throws IOException{try{return results(query);}catch(IOException ddg){List<String[]> w;try{w=wikipedia(query);}catch(IOException wiki){throw new IOException(ddg.getMessage()+"; Wikipedia: "+wiki.getMessage());}if(w.isEmpty())throw ddg;return w;}}
+ /** Wikipedia (English) search results as {title, article url, snippet}. */
+ List<String[]> wikipedia(String query)throws IOException{String q=query==null?"":query.trim();if(q.isEmpty()||q.length()>300)throw new IOException("Search for 1–300 characters");
+  Page p=http.get(new URL("https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&utf8=1&srlimit=4&srsearch="+URLEncoder.encode(q,"UTF-8")));if(p.code!=200)throw new IOException("answered "+p.code);
+  List<String[]> out=new ArrayList<>();for(Object hit:Json.arr(Json.obj(Json.parse(p.body),"query"),"search")){String title=Json.str(hit,"title");if(title.isEmpty())continue;
+   out.add(new String[]{title+" — Wikipedia","https://en.wikipedia.org/wiki/"+URLEncoder.encode(title.replace(' ','_'),"UTF-8"),htmlToText(Json.str(hit,"snippet"))});}
+  return out;}
  /** Up to {@code n} results as "title — url\nsnippet". */
  String search(String query,int n)throws IOException{return format(results(query),n);}
  static String format(List<String[]> r,int n){
