@@ -953,8 +953,9 @@ public class MainActivity extends Activity {
   if(physicalRam(mem)<m.minRam){showImageState("This device has less than "+m.minRam/ModelCatalog.GIB+" GiB RAM, which "+m.name+" needs.",false);return;}
   String freed="";if(mem.availMem<m.minAvailable&&ModelClient.EMBEDDED.loaded()!=null){try{ModelClient.EMBEDDED.unload();freed=" • unloaded the chat model to free memory";}catch(IOException ex){showImageState("Could not unload the chat model: "+ex.getMessage(),false);return;}am.getMemoryInfo(mem);}
   /* Short of free RAM: low-memory mode (weights read from the model file, tiled decoding; slower) instead of stopping. */
-  boolean lowMem=mem.availMem<m.minAvailable;if(lowMem&&mem.availMem<ImageGen.lowMemoryFloor(m)){showImageState(String.format(Locale.ROOT,"Not enough free memory even in low-memory mode (%.1f GiB free, at least %.1f GiB needed). Close other apps or restart the phone, or choose SDXS.",mem.availMem/(double)ModelCatalog.GIB,ImageGen.lowMemoryFloor(m)/(double)ModelCatalog.GIB),false);return;}
-  if(lowMem)freed+=" • low-memory mode: model read from storage, slower";
+  /* Never refused for free RAM: Android's "available" figure leaves out memory it can reclaim (other apps, RAM Plus / extended RAM), so it is only a hint. */
+  boolean lowMem=mem.availMem<m.minAvailable;
+  if(lowMem)freed+=String.format(Locale.ROOT," • low-memory mode (%.1f GiB free): model read from storage, slower",mem.availMem/(double)ModelCatalog.GIB);
   final int maxRam=m.video||lowMem?ImageGen.videoRamCap(mem.availMem):0;
   busy=true;imgStop=false;imgPhase=null;imgDone=0;imgTotal=keyframes;imgStarted=System.currentTimeMillis();final String note=freed;
   WorkStatus.start(video?"Creating video":keyframes>1?"Creating animation":"Creating image",keyframes,()->{imgStop=true;NativeImage.cancel();});WorkService.show(this);

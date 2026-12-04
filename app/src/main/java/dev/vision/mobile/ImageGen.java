@@ -72,8 +72,6 @@ public final class ImageGen {
   * Resident-weight cap for video in GiB: free memory minus 1 GiB of headroom, between 2 and 6. Under the cap the engine
   * releases idle parts (the 2.9 GB text encoder once the prompt is encoded) and re-reads them from storage when needed.
   */
- /** Below the model's normal free-RAM need, low-memory mode still runs down to this (host: SD-Turbo peak 3.8 GB → 2.5 GB, part of it re-readable file pages). */
- public static long lowMemoryFloor(Model m){return m.minAvailable/2;}
  public static int videoRamCap(long availableBytes){long g=availableBytes/ModelCatalog.GIB-1;return (int)Math.max(2,Math.min(6,g));}
  /** Wan needs 4n+1 frames and sides that are multiples of 16; null when valid. */
  public static String validateVideo(Request r,int frames){

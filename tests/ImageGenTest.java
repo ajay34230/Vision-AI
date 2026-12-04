@@ -102,7 +102,7 @@ public class ImageGenTest {
   check(ni.contains("if(!ImageGen.ROLES.contains(r))throw new IOException"),"native roles allow-listed in Java");
   String cpp=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("imagegen/src/main/cpp/vision_sd.cpp")),"UTF-8");
   check(cpp.contains("sd_generate_video(ctx, opt, &result)")&&cpp.contains("\"max_ram\"")&&cpp.contains("Java_dev_vision_mobile_NativeImage_nLoadParts"),"JNI video + max_ram");
-  check(ImageGen.lowMemoryFloor(ImageGen.M_TURBO)==2*ModelCatalog.GIB&&ui.contains("boolean lowMem=mem.availMem<m.minAvailable")&&ui.contains("m.video||lowMem?ImageGen.videoRamCap(mem.availMem):0")&&cpp.contains("sd_opt_set_bool(opt, \"enable_mmap\", true)")&&cpp.contains("vae_tiling.enabled"),"short of RAM: low-memory mode (mmap, flash attention, tiled VAE) instead of stopping");
+  check(!ui.contains("Not enough free memory (%.1f GiB free")&&!ui.contains("even in low-memory mode")&&ui.contains("boolean lowMem=mem.availMem<m.minAvailable")&&ui.contains("m.video||lowMem?ImageGen.videoRamCap(mem.availMem):0")&&cpp.contains("sd_opt_set_bool(opt, \"enable_mmap\", true)")&&cpp.contains("vae_tiling.enabled"),"short of RAM: low-memory mode (mmap, flash attention, tiled VAE) instead of stopping");
   // streamed text models load file-backed (no repacked copies)
   String ll=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/cpp/vision_llama.cpp")),"UTF-8");
   String ee=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/EmbeddedEngine.java")),"UTF-8");
