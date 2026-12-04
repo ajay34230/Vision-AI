@@ -16,10 +16,18 @@ import java.util.*;
  */
 final class GithubSync {
  /** One HTTPS call to api.github.com: method, path (starting with /), JSON body or null. */
- interface Api{Response call(String method,String path,String json)throws IOException;}
+ interface Api{Response call(String method,String path,String json)throws IOException;
+  /** GET that GitHub answers with a redirect (artifact downloads); returns the Location. The token goes only to api.github.com. */
+  default String redirect(String path)throws IOException{throw new IOException("Downloads are not available");}}
+ /** Opens a file on GitHub's artifact storage, without the token. */
+ interface Storage{InputStream open(String url)throws IOException;}
  static final class Response{final int code;final String body;Response(int code,String body){this.code=code;this.body=body==null?"":body;}}
  /** The real API: HTTPS to api.github.com only, no redirects, bounded responses; the token is sent only there. */
  static final class Https implements Api{private final String token;Https(String token)throws IOException{String t=token==null?"":token.trim();if(!t.isEmpty()&&!t.matches("[A-Za-z0-9_]{1,512}"))throw new IOException("Invalid GitHub token format");this.token=t;}
+  public String redirect(String path)throws IOException{if(path==null||!path.matches("/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/actions/artifacts/\\d+/zip"))throw new IOException("Unsupported download");
+   javax.net.ssl.HttpsURLConnection c=(javax.net.ssl.HttpsURLConnection)new java.net.URL("https://api.github.com"+path).openConnection();try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(60000);c.setUseCaches(false);
+    c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("X-GitHub-Api-Version","2022-11-28");c.setRequestProperty("User-Agent","Vision-Android");if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);
+    int code=c.getResponseCode();if(code==302||code==301||code==307){String l=c.getHeaderField("Location");if(l==null)throw new IOException("GitHub gave no download address");return l;}if(code==410)throw new IOException("This build's files have expired on GitHub");throw new IOException("GitHub download failed (HTTP "+code+")");}finally{c.disconnect();}}
   public Response call(String method,String path,String json)throws IOException{if(path==null||!path.startsWith("/")||path.contains("..")||path.contains("//")||path.contains("@"))throw new IOException("Unsupported GitHub path");
    if(!method.equals("GET")&&!method.equals("POST")&&!method.equals("PATCH"))throw new IOException("Unsupported method");java.net.URL url=new java.net.URL("https://api.github.com"+path);if(!"api.github.com".equals(url.getHost()))throw new IOException("Unsupported host");
    javax.net.ssl.HttpsURLConnection c=(javax.net.ssl.HttpsURLConnection)url.openConnection();try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(60000);c.setUseCaches(false);c.setRequestMethod(method);
@@ -158,4 +166,23 @@ final class GithubSync {
  /** A GitHub Actions workflow that builds an Android Gradle project and keeps the debug APK as a downloadable artifact. */
  static final String ANDROID_WORKFLOW_PATH=".github/workflows/vision-android-build.yml";
  static final String ANDROID_WORKFLOW="name: Android build (Vision)\n\non:\n  workflow_dispatch:\n  push:\n    branches: [ main, master ]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: '17'\n      - uses: gradle/actions/setup-gradle@v4\n      - name: Build debug APK\n        run: |\n          if [ -f ./gradlew ]; then chmod +x ./gradlew && ./gradlew assembleDebug; else gradle assembleDebug; fi\n      - uses: actions/upload-artifact@v4\n        with:\n          name: debug-apk\n          path: '**/build/outputs/apk/debug/*.apk'\n          if-no-files-found: warn\n";
+
+ // ---------- build artifacts (the APK GitHub Actions built) ----------
+ static final class Artifact{final long id,size;final String name;final boolean expired;Artifact(long id,String name,long size,boolean expired){this.id=id;this.name=name;this.size=size;this.expired=expired;}}
+ List<Artifact> artifacts(String repo,long run)throws IOException{List<Artifact> l=new ArrayList<>();for(Object o:Json.arr(get(repoPath(repo)+"/actions/runs/"+run+"/artifacts?per_page=30"),"artifacts"))l.add(new Artifact(Json.num(o,"id"),Json.str(o,"name"),Json.num(o,"size_in_bytes"),Json.bool(o,"expired")));return l;}
+ /** Only GitHub's own artifact storage may serve a download (https, no address literals, no credentials in the URL). */
+ static boolean storageHost(String url){try{java.net.URI u=new java.net.URI(url);String h=u.getHost();if(!"https".equals(u.getScheme())||h==null||u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443))return false;h=h.toLowerCase(Locale.ROOT);
+  return h.endsWith(".actions.githubusercontent.com")||h.endsWith(".blob.core.windows.net")||h.equals("objects.githubusercontent.com");}catch(Exception e){return false;}}
+ static final long MAX_APK=500_000_000L;
+ /** Downloads an artifact and saves the APK inside it to {@code dir}; returns the APK file. */
+ File downloadApk(String repo,long artifact,File dir,Storage storage)throws IOException{String loc=api.redirect(repoPath(repo)+"/actions/artifacts/"+artifact+"/zip");if(!storageHost(loc))throw new IOException("Refused download address (not GitHub storage)");try(InputStream in=storage.open(loc)){return apkFromZip(in,dir);}}
+ /** The first APK in an artifact zip (test APKs skipped), size-limited, saved under a safe name. */
+ static File apkFromZip(InputStream zip,File dir)throws IOException{dir.mkdirs();try(java.util.zip.ZipInputStream z=new java.util.zip.ZipInputStream(zip)){java.util.zip.ZipEntry e;while((e=z.getNextEntry())!=null){String n=e.getName();if(e.isDirectory()||!n.toLowerCase(Locale.ROOT).endsWith(".apk")||n.contains("androidTest"))continue;
+   String safe="ci-"+n.substring(n.lastIndexOf('/')+1).replaceAll("[^A-Za-z0-9._-]","_");File out=new File(dir,safe),tmp=new File(dir,safe+".part");long total=0;
+   try(OutputStream o=new FileOutputStream(tmp)){byte[] b=new byte[65536];int k;while((k=z.read(b))>0){total+=k;if(total>MAX_APK)throw new IOException("The APK is too large");o.write(b,0,k);}}catch(IOException x){tmp.delete();throw x;}
+   if(out.exists())out.delete();if(!tmp.renameTo(out))throw new IOException("Could not save the APK");return out;}}
+  throw new IOException("The build has no APK file");}
+ /** Plain https download from GitHub storage: no token, redirects not followed, re-checked host. */
+ static final Storage HTTPS_STORAGE=url->{if(!storageHost(url))throw new IOException("Refused download address");javax.net.ssl.HttpsURLConnection c=(javax.net.ssl.HttpsURLConnection)new java.net.URL(url).openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(120000);c.setRequestProperty("User-Agent","Vision-Android");
+  int code=c.getResponseCode();if(code!=200){c.disconnect();throw new IOException("Download failed (HTTP "+code+")");}return c.getInputStream();};
 }
