@@ -1,5 +1,8 @@
 # TEST_REPORT.md
 
+## 2026-12-04 run (Stage T complete on the host: T01–T11)
+`bash scripts/test-core.sh`: 48 suites pass, incl. ApkTestingTest 51, ApkInspectorTest 24, ArtifactDownloadTest 11, TestingWiringTest 12. Robolectric ScreenshotTest: all tests pass (every page incl. Testing, a result with issues). `gradle -PwithoutNative :app:assembleDebug`: debug APK builds (Shizuku 13.1.5). Not run: anything on a real phone, real Shizuku, real CI artifact download — see DEVICE_TEST_PLAN.md › Stage T.
+
 ## 2026-12-04 run (Stage T: T01–T09)
 All host suites pass (`bash scripts/test-core.sh`), including ApkTestingTest 51 (simulated device: policy, UI analysis, diagnostics, explorer, report, emergency stop) and ApkInspectorTest 24. Debug APK assembles with Shizuku 13.1.5. Robolectric screenshots of Projects › Testing (status, target, result with issues). Not run: any real-device test (Shizuku, accessibility, installs) — see DEVICE_TEST_PLAN.md.
 

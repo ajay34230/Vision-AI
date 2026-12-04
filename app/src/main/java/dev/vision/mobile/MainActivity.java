@@ -590,7 +590,7 @@ public class MainActivity extends Activity {
   String target=b.getString("import-target");if(target!=null)verifyEntry=ModelCatalog.find(target);
   String exp=b.getString("export-target");if(exp!=null)exportEntry=ModelCatalog.find(exp);
  }
- @Override protected void onDestroy(){if(installReceiver!=null){try{unregisterReceiver(installReceiver);}catch(RuntimeException ignored){}installReceiver=null;}if(isFinishing()&&testing!=null&&!testing.running())testing.close();if(isFinishing())importCancelled=true;if(studioAds!=null)studioAds.close();if(preview!=null)preview.close();exportSnapshot=null;pauseBatch=true;ModelClient.EMBEDDED.cancel();super.onDestroy();}
+ @Override protected void onDestroy(){ShizukuShell.unwatch(shizukuWatch);shizukuWatch=null;if(installReceiver!=null){try{unregisterReceiver(installReceiver);}catch(RuntimeException ignored){}installReceiver=null;}if(isFinishing()&&testing!=null&&!testing.running())testing.close();if(isFinishing())importCancelled=true;if(studioAds!=null)studioAds.close();if(preview!=null)preview.close();exportSnapshot=null;pauseBatch=true;ModelClient.EMBEDDED.cancel();super.onDestroy();}
  private void agentRequest(boolean edit){
  if(busy||BatchAgent.running()||workspace==null)return;
  final boolean local=localMode.isChecked();
@@ -1013,7 +1013,7 @@ public class MainActivity extends Activity {
 
  // ---------- Testing page (Stage T): test any installed app or APK on this phone through Shizuku or Accessibility ----------
  private static final int IMPORT_APK=17,EXPORT_TEST=18;private TestingSession testing;private String testTarget="";private File testApk,testExportDir;
- private TextView testDriver,testTargetLabel,testLive,testLog,testSummary;private android.widget.ImageView testShot;private LinearLayout testIssues,testRuns;private Switch testForms,testRisky,testClear;private EditText testActions,testMinutes,testMonkey,testConsole;private Button testStartButton,testStopButton;private BroadcastReceiver installReceiver;
+ private TextView testDriver,testTargetLabel,testLive,testLog,testSummary;private android.widget.ImageView testShot;private LinearLayout testIssues,testRuns;private Switch testForms,testRisky,testClear;private EditText testActions,testMinutes,testMonkey,testConsole;private Button testStartButton,testStopButton;private BroadcastReceiver installReceiver;private Object[] shizukuWatch;
  private TestingSession testing(){if(testing==null)testing=new TestingSession(this);return testing;}
  private void setupTesting(){
   group("Device access");testDriver=label("",14,"body");root.addView(testDriver);
@@ -1045,7 +1045,7 @@ public class MainActivity extends Activity {
     if(st==android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION){Intent confirm=i.getParcelableExtra(Intent.EXTRA_INTENT);if(confirm!=null){confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);try{startActivity(confirm);}catch(RuntimeException e){status.setText("Could not show Android's install prompt");}}return;}
     String pkg=i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_PACKAGE_NAME);if(st==android.content.pm.PackageInstaller.STATUS_SUCCESS){if(pkg!=null)setTestTarget(pkg);status.setText("Installed "+(pkg==null?"":pkg));testing().log("Installed "+pkg+" with Android's installer");if(pendingRetest){pendingRetest=false;startAppTest();}}else{pendingRetest=false;String m=i.getStringExtra(android.content.pm.PackageInstaller.EXTRA_STATUS_MESSAGE);status.setText("Install failed: "+(m==null?"status "+st:m));testing().log("Install failed: "+m);}refreshTestLive();}};
   IntentFilter f=new IntentFilter(TestingSession.INSTALL_DONE);if(Build.VERSION.SDK_INT>=33)registerReceiver(installReceiver,f,Context.RECEIVER_NOT_EXPORTED);else registerReceiver(installReceiver,f);
-  testTarget=getPreferences(MODE_PRIVATE).getString("test.target","");refreshTesting();}
+  testTarget=getPreferences(MODE_PRIVATE).getString("test.target","");refreshTesting();shizukuWatch=ShizukuShell.watch(()->runOnUiThread(()->{if(!isFinishing()&&!testing().running())refreshTesting();}));}
  private void refreshTesting(){if(testDriver==null)return;ShizukuShell.Status s=ShizukuShell.status(this);testDriver.setText("Shizuku: "+s.text()+"\nAccessibility tester: "+(VisionAccessibility.on()?"on":"off")+"\n"+testing().driverText());
   testTargetLabel.setText(testTarget.isEmpty()?(testApk==null?"No app chosen":"APK: "+testApk.getName()):"Testing: "+testTarget+(testApk==null?"":"\nAPK: "+testApk.getName()));refreshTestLive();refreshTestRuns();}
  private void setTestTarget(String pkg){try{testing().policy.allow(pkg);}catch(IOException e){status.setText(e.getMessage());return;}testTarget=pkg;getPreferences(MODE_PRIVATE).edit().putString("test.target",pkg).apply();refreshTesting();}
@@ -1065,7 +1065,8 @@ public class MainActivity extends Activity {
  /** Asks the owner on the screen for any command the policy marks CONFIRM (e.g. changing an app that is not the test target). Never answered automatically, autopilot included. */
  private boolean approveDeviceCommand(String what)throws InterruptedException{java.util.concurrent.CountDownLatch l=new java.util.concurrent.CountDownLatch(1);boolean[] ok={false};
   runOnUiThread(()->{if(isFinishing()){l.countDown();return;}new AlertDialog.Builder(this).setTitle("Allow this device command?").setMessage(what+"\n\nThis affects an app that is not the one being tested. Vision always asks for this, even with autopilot on.").setCancelable(false).setPositiveButton("Allow once",(d,w)->{ok[0]=true;l.countDown();}).setNegativeButton("Deny",(d,w)->l.countDown()).show();});
-  l.await();return ok[0];}
+  if(!foreground){try{startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_NEW_TASK));}catch(RuntimeException ignored){}}
+  if(!l.await(5,java.util.concurrent.TimeUnit.MINUTES)){testing().log("No answer within 5 minutes — denied: "+what.split("\n")[0]);return false;}return ok[0];}
  private int testNumber(EditText e,int def,int min,int max){try{return Math.max(min,Math.min(max,Integer.parseInt(e.getText().toString().trim())));}catch(RuntimeException x){return def;}}
  private void startAppTest(){if(testing().running()||WorkStatus.running()){status.setText("Something is already running; stop it first");return;}if(testTarget.isEmpty()){status.setText("Choose an app or import an APK first");return;}if(testing().shell()==null){status.setText("No driver: start Shizuku or turn on the accessibility service");refreshTesting();return;}
   AppExplorer.Options o=new AppExplorer.Options();o.pkg=testTarget;o.fillForms=testForms.isChecked();o.skipRisky=testRisky.isChecked();o.clearData=testClear.isChecked();o.maxActions=testNumber(testActions,150,5,2000);o.maxMillis=testNumber(testMinutes,15,1,180)*60_000L;o.monkeyEvents=testNumber(testMonkey,0,0,20000);if(workspace!=null){try{List<String> src=new ArrayList<>();for(String f:workspace.list())if(f.endsWith(".java")||f.endsWith(".kt"))src.add(f);o.projectFiles=src;}catch(IOException ignored){}}final String retest=retestTitle;retestTitle=null;

@@ -708,3 +708,7 @@ background work with progress and animations; image generation/animation; >10 to
 - Runs pass the project's .java/.kt files so crash frames map to source files.
 - Repository chat: "test the app" opens Testing and starts a run.
 - Tests: ArtifactDownloadTest 11, TestingWiringTest 12; 48 suites pass; APK builds. Not verified: a real CI artifact download and the loop on a phone.
+
+## 2026-12-04 — Stage T: T11 (integration review and QA)
+- Review fixes: approval dialog brought to the front with a 5-minute deny timeout (BUGS V-T1); Shizuku binder listeners refresh the page (V-T2); empty log box hidden (V-T3).
+- 48 host suites pass; all Robolectric screenshots pass; debug APK builds. Device checklist written (DEVICE_TEST_PLAN.md › Stage T); nothing verified on a real phone yet.

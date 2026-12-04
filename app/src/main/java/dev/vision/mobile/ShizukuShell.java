@@ -31,7 +31,11 @@ final class ShizukuShell implements DeviceShell {
   try{s.running=Shizuku.pingBinder();if(s.running){s.preV11=Shizuku.isPreV11();if(!s.preV11){s.version=Shizuku.getVersion();s.uid=Shizuku.getUid();s.granted=Shizuku.checkSelfPermission()==PackageManager.PERMISSION_GRANTED;s.denied=!s.granted&&Shizuku.shouldShowRequestPermissionRationale();}}}catch(Throwable t){s.error=t.getMessage()==null?t.toString():t.getMessage();}
   if(!s.installed&&s.running)s.installed=true;/* e.g. Sui or a renamed manager */return s;}
  /** Shows Shizuku's own permission prompt; the answer arrives at the listener. */
- static void requestPermission(Shizuku.OnRequestPermissionResultListener listener){Shizuku.addRequestPermissionResultListener(listener);Shizuku.requestPermission(REQUEST_CODE);}
+ static void requestPermission(Shizuku.OnRequestPermissionResultListener listener){Shizuku.OnRequestPermissionResultListener once=new Shizuku.OnRequestPermissionResultListener(){public void onRequestPermissionResult(int code,int result){if(code!=REQUEST_CODE)return;Shizuku.removeRequestPermissionResultListener(this);listener.onRequestPermissionResult(code,result);}};
+  Shizuku.addRequestPermissionResultListener(once);Shizuku.requestPermission(REQUEST_CODE);}
+ /** Calls {@code changed} when Shizuku's binder arrives (it comes asynchronously after start) or goes away. */
+ static Object[] watch(Runnable changed){Shizuku.OnBinderReceivedListener got=changed::run;Shizuku.OnBinderDeadListener dead=changed::run;try{Shizuku.addBinderReceivedListenerSticky(got);Shizuku.addBinderDeadListener(dead);}catch(Throwable ignored){}return new Object[]{got,dead};}
+ static void unwatch(Object[] w){if(w==null)return;try{Shizuku.removeBinderReceivedListener((Shizuku.OnBinderReceivedListener)w[0]);Shizuku.removeBinderDeadListener((Shizuku.OnBinderDeadListener)w[1]);}catch(Throwable ignored){}}
 
  private final Shizuku.UserServiceArgs args;private volatile IBinder binder;private final ServiceConnection conn;private CountDownLatch bound=new CountDownLatch(1);
  ShizukuShell(Context c,int versionCode){args=new Shizuku.UserServiceArgs(new ComponentName(c.getPackageName(),ShellService.class.getName())).daemon(false).processNameSuffix("tester").debuggable(false).version(versionCode).tag("vision-shell");

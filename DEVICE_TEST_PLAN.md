@@ -42,3 +42,19 @@ Pass criteria: real install and launch, no critical crashes or data loss, verifi
 - Composer stays above the keyboard; Send turns into Stop while a reply, team task or image runs, and Stop works for each.
 - Model sheet slides up; choosing an installed model loads it; switching back to the provider restores endpoint/model/key in the same session; the key is gone after the app process restarts.
 - Team task from chat lands in the starting conversation even after switching chats; Create image from + shows progress and the picture inline; tapping it opens Images.
+
+## Stage T — App testing engine (Projects › Testing): device checklist
+
+Status: not executed. Everything below was built and tested on a computer (host tests with a simulated phone, Robolectric screenshots, APK build) but has never run on a real phone.
+
+1. Shizuku: install Shizuku, start it with Wireless debugging (Android 11+). The Testing page should switch to "Ready • Shizuku vN • shell (ADB)" without tapping Check again. Tap "Allow Vision to use Shizuku" and allow it, then deny it once and check the message. Stop Shizuku and check the page notices.
+2. Shell service: in Device console, run `id` (expect uid=2000 shell), `getprop ro.build.version.sdk`, `dumpsys meminfo <target>`. Try `ls; rm -rf /` and `pm uninstall com.android.settings`: both must be refused. Try `am force-stop` on an app that is not the target: an approval dialog must appear, even with autopilot on.
+3. Install: import an APK (Files app / Downloads), Inspect it (check facts and findings), then Install with Shizuku (silent) and, with Shizuku stopped, through Android's prompt (allow "Install unknown apps" for Vision). Reinstall over an existing version. Android 14: an APK targeting API < 23 should be refused by Android itself.
+4. Full run (Shizuku) on a simple app you own: start, watch the live counts, log and screenshots; check the app is opened, screens explored, forms filled, Back used, risky buttons skipped; the report lists screens, actions, start time, memory, slow frames. Test Emergency stop mid-run (from the page and from the notification): the run ends and the tested app is stopped.
+5. Crash/ANR detection: use a debug app with a "crash" button and a button that blocks the main thread for 10 s. The report must show a critical crash with stack trace (and source line in source mode) and an ANR.
+6. Accessibility mode: stop Shizuku, turn on "Vision app tester" in Accessibility settings, run a test. Taps, swipes, typing and Back should work; crash dialogs should be detected; screenshots on Android 11+. Installs, logs and performance must say "needs Shizuku" (not faked). Check that relaunching the app from the background works on Android 14.
+7. Approval while testing: make a run need a CONFIRM command (e.g. a console command on another app while a run is active); Vision must come to the front and ask; no answer for 5 minutes = denied.
+8. Report export: export a ZIP; open report.html in a browser, check screenshots and logs are included.
+9. Explain with AI: with an on-device model and local-only mode on, Explain a crash; with an online Expert model and local-only mode on, it must refuse.
+10. Fix and retest: on a scratch repository you own with the Vision Android build workflow, connect it, test its debug build, open a crash and tap Fix and retest. Check: branch + PR created, CI passes, the APK artifact downloads, installs and a new run starts, and the result says whether the bug is gone.
+11. Record device, Android version, Shizuku version, and results; attach exported reports (remove anything private).
