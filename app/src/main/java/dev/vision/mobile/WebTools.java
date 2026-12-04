@@ -31,17 +31,31 @@ final class WebTools {
  private static boolean isCarrierNat(InetAddress a){byte[] b=a.getAddress();return b.length==4&&(b[0]&0xff)==100&&(b[1]&0xc0)==64;}
 
  /** Reads a page as plain text (HTML is reduced to its text), following up to 3 checked redirects. */
- String fetch(String address)throws IOException{URL url=check(address);for(int hop=0;hop<4;hop++){Page p=http.get(url);
+ String fetch(String address)throws IOException{Object[] g=load(address);Page p=(Page)g[1];return cut(textOf(p).trim(),MAX_TEXT);}
+ /** Scrapes a page: its text plus up to {@code maxLinks} links (same site first) the model may open next. */
+ String read(String address,int maxLinks)throws IOException{Object[] g=load(address);Page p=(Page)g[1];String text=cut(textOf(p).trim(),MAX_TEXT);if(maxLinks<=0||!isHtml(p))return text;
+  List<String[]> l=links(p.body,(URL)g[0],maxLinks);if(l.isEmpty())return text;StringBuilder b=new StringBuilder(text).append("\n\nLinks on this page:\n");for(String[] x:l)b.append("- ").append(x[0]).append(" — ").append(x[1]).append('\n');return b.toString().trim();}
+ private Object[] load(String address)throws IOException{URL url=check(address);for(int hop=0;hop<4;hop++){Page p=http.get(url);
    if(p.code>=300&&p.code<400&&p.location!=null){if(hop==3)throw new IOException("Too many redirects");url=check(new URL(url,p.location).toString());continue;}
    if(p.code<200||p.code>=300)throw new IOException("The page answered "+p.code+": "+url);
    String t=p.type.toLowerCase(Locale.ROOT);if(!(t.isEmpty()||t.startsWith("text/")||t.contains("json")||t.contains("xml")||t.contains("javascript")))throw new IOException("Not a text page ("+p.type+"): "+url);
-   String text=t.contains("html")||p.body.trim().startsWith("<")?htmlToText(p.body):p.body;return cut(text.trim(),MAX_TEXT);}
+   return new Object[]{url,p};}
   throw new IOException("Too many redirects");}
-
- /** Up to {@code n} results as "title — url\nsnippet". */
- String search(String query,int n)throws IOException{String q=query==null?"":query.trim();if(q.isEmpty()||q.length()>300)throw new IOException("Search for 1–300 characters");
+ private static boolean isHtml(Page p){return p.type.toLowerCase(Locale.ROOT).contains("html")||p.body.trim().startsWith("<");}
+ private static String textOf(Page p){return isHtml(p)?htmlToText(p.body):p.body;}
+ private static final Pattern ANCHOR=Pattern.compile("(?is)<a\\s[^>]*href\\s*=\\s*[\"']([^\"'#]+)[^\"']*[\"'][^>]*>(.*?)</a>");
+ /** {text, absolute https url} for links on a page; same-site links first, no duplicates, no scripts or mail links. */
+ static List<String[]> links(String html,URL base,int max){List<String[]> same=new ArrayList<>(),other=new ArrayList<>();Set<String> seen=new HashSet<>();Matcher m=ANCHOR.matcher(html==null?"":html);
+  while(m.find()){String href=decode(m.group(1)).trim(),text=htmlToText(m.group(2)).replaceAll("\\s+"," ").trim();if(text.isEmpty()||text.length()>120||href.startsWith("javascript:")||href.startsWith("mailto:"))continue;
+   try{URL u=new URL(base,href);if(!"https".equals(u.getProtocol()))continue;String s=u.toString();if(!seen.add(s)||s.equals(base.toString()))continue;(u.getHost().equalsIgnoreCase(base.getHost())?same:other).add(new String[]{text,s});}catch(MalformedURLException e){}}
+  List<String[]> out=new ArrayList<>(same);out.addAll(other);return out.subList(0,Math.min(max,out.size()));}
+ /** Search results as {title, url, snippet}. */
+ List<String[]> results(String query)throws IOException{String q=query==null?"":query.trim();if(q.isEmpty()||q.length()>300)throw new IOException("Search for 1–300 characters");
   Page p=http.get(new URL("https://html.duckduckgo.com/html/?q="+URLEncoder.encode(q,"UTF-8")));if(p.code!=200)throw new IOException("Web search answered "+p.code);
-  List<String[]> r=parseResults(p.body);if(r.isEmpty())throw new IOException(p.body.contains("anomaly")||p.body.contains("captcha")?"Web search is asking for a human check; try again later":"No web results for: "+q);
+  List<String[]> r=parseResults(p.body);if(r.isEmpty())throw new IOException(p.body.contains("anomaly")||p.body.contains("captcha")?"Web search is asking for a human check; try again later":"No web results for: "+q);return r;}
+ /** Up to {@code n} results as "title — url\nsnippet". */
+ String search(String query,int n)throws IOException{return format(results(query),n);}
+ static String format(List<String[]> r,int n){
   StringBuilder b=new StringBuilder();for(int i=0;i<Math.min(n,r.size());i++)b.append(i+1).append(". ").append(r.get(i)[0]).append(" — ").append(r.get(i)[1]).append('\n').append(r.get(i)[2].isEmpty()?"":r.get(i)[2]+"\n");return b.toString().trim();}
  private static final Pattern RESULT=Pattern.compile("<a[^>]*class=\"[^\"]*result__a[^\"]*\"[^>]*href=\"([^\"]+)\"[^>]*>(.*?)</a>(.*?)(?=<a[^>]*class=\"[^\"]*result__a|\\z)",Pattern.DOTALL),
   SNIPPET=Pattern.compile("class=\"[^\"]*result__snippet[^\"]*\"[^>]*>(.*?)</(?:a|td|div)>",Pattern.DOTALL);

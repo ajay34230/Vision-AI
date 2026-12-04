@@ -1,6 +1,11 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- **Internet everywhere, with a switch per area** (Settings › Internet): Chat, Team and GitHub coder each have their own switch (off until you turn it on, confirmed once), plus **Learn from the internet**.
+  - Paste a link and it is read; say "search for …", "look up …" or "… online" and it searches. Otherwise the model can ask for up to 3 searches or pages when it needs them.
+  - A search also reads the best result page, so answers use real page content, not only snippets. A read page lists its links so the model can follow one (scraping).
+  - Every answer that used the internet ends with its sources; while looking things up the chat shows 🌐 steps.
+  - **Learning**: answers built on web results are saved as **Web notes** on this phone (question, answer, sources) and given to the AI for similar questions later, even offline. View, delete or clear them in Settings › Internet › Web notes. This is a notes memory, not model training.
 - **Agent freedom** (Projects › GitHub › Agent freedom, the 🐙 chip, or the GitHub coder dialog; both off until you turn them on, each confirmed once):
   - **Internet**: when a model needs facts it is unsure of, it can search the web (DuckDuckGo, no key) and read pages, then answer or plan with the results. Used for questions, plans and diagnosing failed builds; every lookup is listed in the report. Only public https sites; addresses on the phone or home network are refused, redirects re-checked, pages size-limited.
   - **Autopilot**: the agent approves its own steps — pushing changes (new branch + pull request), pushing build fixes, and agent file edits and batches. Each automatic approval is recorded. It still never pushes to the main branch and never merges.

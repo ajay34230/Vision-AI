@@ -48,7 +48,7 @@ public class ModelRouterTest {
   String[] seen=new String[1];new ModelRouter(local).run("python script",null,null,1,(role,route,p)->{if(role==ModelRouter.Role.CODER)seen[0]=p;return role==ModelRouter.Role.REVIEWER?"VERDICT: PASS":"ok";},null,null);
   ok(seen[0].contains("Guidelines:")&&seen[0].contains("Python:")&&seen[0].indexOf("Guidelines:")<seen[0].indexOf("Request:"),"guidance in prompt");
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),java.nio.charset.StandardCharsets.UTF_8);
-  ok(ui.contains("r.run(t,refs,forced,3,")&&ui.contains("ensureLoaded(")&&ui.contains("teamAssign("),"team mode wired");
+  ok(ui.contains("r.run(t,refsBox[0],forced,3,")&&ui.contains("ensureLoaded(")&&ui.contains("teamAssign("),"team mode wired");
   System.out.println("ModelRouterTest passed "+checks);
  }
 }

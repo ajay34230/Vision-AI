@@ -12,6 +12,8 @@ Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Back
 
 - GitHub coder (plan → edits → review → diff approval → branch + PR → CI fix loop) DONE, fake-GitHub tested; next: try on a phone against a scratch repository (connect by address, ask, change, pull).
 
+- Internet per area + Web notes DONE (sandbox-tested). Owner question pending: agent terminal / device testing options (cloud emulator runner recommended first).
+
 ## Exact next phase
 Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,
 200/206/416 handling, Content-Range validation, truncation checks, Wi-Fi-only default + cellular opt-in, persisted
