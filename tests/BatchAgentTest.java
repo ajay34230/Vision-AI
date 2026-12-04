@@ -14,11 +14,11 @@ public class BatchAgentTest {
  reject(()->b.run(p->{throw new IOException("network unavailable");},ep,m,()->false,x->{}));check(b.describe().contains("1 / 3"));check(!BatchAgent.running());
  AtomicInteger remaining=new AtomicInteger();b.run(p->{check(p.contains("new html"));return "<vision-file>file "+remaining.incrementAndGet()+"</vision-file>";},ep,m,()->false,x->{});check(remaining.get()==2);check(w.read("style.css").equals("file 1"));check(w.read("script.js").equals("file 2"));check(b.describe().contains("3 / 3"));check(w.read(BatchAgent.REPORT).contains("[x] script.js"));
  b.run(p->{throw new AssertionError("Already complete");},ep,m,()->false,x->{});check(!BatchAgent.running());
- b.start("second task","index.html",ep,m,"");reject(()->b.run(p->{if(p.contains("Create a concise"))return "plan";w.write("index.html","external change");return "<vision-file>generated</vision-file>";},ep,m,()->false,x->{}));check(w.read("index.html").equals("external change"));check(b.describe().contains("0 / 1"));
+ b.start("second task","index.html",ep,m,"");reject(()->b.run(p->{if(p.contains("Write a short numbered implementation plan"))return "plan";w.write("index.html","external change");return "<vision-file>generated</vision-file>";},ep,m,()->false,x->{}));check(w.read("index.html").equals("external change"));check(b.describe().contains("0 / 1"));
  b.discard();reject(b::describe);check(w.read("index.html").equals("external change"));
  // Simulate interruption after the proposal is durably staged, before file write.
  b.start("recovery","index.html",ep,m,"");AtomicBoolean generated=new AtomicBoolean();AtomicInteger afterGen=new AtomicInteger();
- b.run(p->{if(p.contains("Create a concise"))return "plan";generated.set(true);return "<vision-file>recovered</vision-file>";},ep,m,()->generated.get()&&afterGen.incrementAndGet()>=2,x->{});
+ b.run(p->{if(p.contains("Write a short numbered implementation plan"))return "plan";generated.set(true);return "<vision-file>recovered</vision-file>";},ep,m,()->generated.get()&&afterGen.incrementAndGet()>=2,x->{});
  check(b.describe().contains("0 / 1"));check(w.read("index.html").equals("external change"));check(w.read(BatchAgent.STATE).contains("before="));
  // A user change must not be overwritten by a staged proposal.
  w.write("index.html","changed after staging");reject(()->b.run(p->{throw new AssertionError("No new request expected");},ep,m,()->false,x->{}));check(w.read("index.html").equals("changed after staging"));

@@ -3,7 +3,7 @@ import java.io.*;
 /** Single process-owned model. All generation is local; no HTTP transport or fallback. */
 public final class EmbeddedEngine {
  public static final String ENDPOINT="embedded://llama";
- public interface Backend {void load(String path)throws IOException;/** Streamed (very large) models keep weights file-backed (mmap, no repacked copies) so Android can page them in and out. */default void load(String path,boolean streamed)throws IOException{load(path);}void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
+ public interface Backend {void load(String path)throws IOException;/** Streamed (very large) models keep weights file-backed (mmap, no repacked copies) so Android can page them in and out. */default void load(String path,boolean streamed)throws IOException{load(path);}void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;/** Same, with text that starts the model's reply (written to the model, not returned). */default Result generate(String prompt,int context,int output,int threads,String prefill)throws IOException{return generate(prompt,context,output,threads);}void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
  public static final class Result {public final String text;public final int tokens;public final long millis;/** 05.20: output stopped at the token limit, not at end-of-generation. */public final boolean truncated;public Result(String text,int tokens,long millis){this(text,tokens,millis,false);}public Result(String text,int tokens,long millis,boolean truncated){this.text=text;this.tokens=tokens;this.millis=millis;this.truncated=truncated;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
  private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
@@ -40,9 +40,22 @@ public final class EmbeddedEngine {
   poller.setDaemon(true);poller.start();
   try{return complete(model,prompt);}finally{done.set(true);poller.interrupt();try{poller.join(1000);}catch(InterruptedException e){Thread.currentThread().interrupt();}}
  }
- public Result complete(String model,String prompt)throws IOException{
-  final int c,o,t;synchronized(this){idle();if(loaded==null||!loaded.equals(model))throw new IOException("Load the selected local model first");if(prompt==null||prompt.trim().isEmpty()||prompt.length()>100000||prompt.indexOf(0)>=0)throw new IOException("Invalid prompt");backend.prepare();cancelled=false;running=true;last=null;c=context;o=output;t=threads;}
-  try{Result result=backend.generate(prompt,c,o,t);synchronized(this){if(cancelled)throw new IOException("Local generation cancelled");last=result;return result;}}
+ public Result complete(String model,String prompt)throws IOException{return complete(model,prompt,0);}
+ /** Agent/team steps: replies must be complete, so reasoning models get up to half the context ({@link #AGENT_OUTPUT}). */
+ public static final int AGENT_OUTPUT=2048;
+ /**
+  * Output budget for one call: the user's setting, raised towards {@code minOutput} (at most half the context) only while a
+  * conservative prompt estimate (2 characters per token) still fits, so a long prompt never fails because of the raise.
+  */
+ static int budget(int context,int output,int minOutput,int promptChars){int room=context-promptChars/2-32;return Math.max(output,Math.min(Math.min(Math.min(minOutput,MAX_OUTPUT),context/2),room));}
+ /**
+  * Qwen3-family models think at length and small ones loop under greedy decoding; for agent steps their reply is started
+  * with an empty reasoning block (what their own template does with thinking switched off), so they answer directly.
+  */
+ static String agentPrefill(String model){String a=ModelCompat.catalogArchitecture(ModelCatalog.find(model));return a!=null&&a.startsWith("qwen3")?"<think>\n\n</think>\n\n":null;}
+ public Result complete(String model,String prompt,int minOutput)throws IOException{
+  final int c,o,t;synchronized(this){idle();if(loaded==null||!loaded.equals(model))throw new IOException("Load the selected local model first");if(prompt==null||prompt.trim().isEmpty()||prompt.length()>100000||prompt.indexOf(0)>=0)throw new IOException("Invalid prompt");backend.prepare();cancelled=false;running=true;last=null;c=context;o=budget(context,output,minOutput,prompt.length());t=threads;}
+  try{Result result=backend.generate(prompt,c,o,t,minOutput>0?agentPrefill(model):null);synchronized(this){if(cancelled)throw new IOException("Local generation cancelled");last=result;return result;}}
   finally{synchronized(this){running=false;}}
  }
 }

@@ -1,5 +1,11 @@
 # TEST_REPORT.md
 
+## 2026-12-04 Agent with local models (`scripts/host-agent-test.sh`)
+Task: "Add a function is_even(n) to math_utils.py" on a file that already has add(). Path = the app's embedded agent call. Check: plan, edit parsed, add() kept, is_even() added, Python parses.
+- Before the fix: 0 of 10 models passed (plan cut at 1024 tokens: Qwen2.5-0.5B, Qwen3.5-2B, LFM2.5-Thinking, LFM2.5-2.6B; format rejected: LFM2-1.2B, Gemma-3-1B, DeepSeek-R1; Qwen2.5-Coder-1.5B and LFM2.5-1.2B returned only the new function, which would have deleted add(); LFM2.5-8B ran out of tokens while reasoning).
+- Release APK 0.17.1 (permanent key, 16 KB aligned): SHA-256 f2d3dfc05a6da43ecd7fbe7458fe2ff741dc0d363dbd811484781c31b3e5c055.
+- After: all checks pass for Qwen2.5-Coder 0.5B and 1.5B, LFM2.5-1.2B, LFM2-1.2B, Gemma-3-1B, DeepSeek-R1-1.5B, LFM2.5-1.2B-Thinking, LFM2.5-2.6B, LFM2.5-8B-A1B, Qwen3.5-2B (10/11). Qwen3.5-0.8B loops while writing the file and is refused (nothing applied).
+
 ## 2026-12-04 models run (LFM, quantisations, streamed, picture and video)
 - Text (`scripts/host-native-test.sh`, b10000, 4 threads): LFM2.5-350M, LFM2-700M, LFM2.5-1.2B-Instruct, LFM2.5-1.2B-Thinking, LFM2.5-2.6B, Qwen2.5-Coder-1.5B Q8_0, LFM2.5-8B-A1B — all downloaded by the production downloader (size + SHA-256), loaded, generated, streamed and cancelled. Table in MODEL_COMPATIBILITY.md.
 - Streamed (`scripts/host-stream-test.sh`, 1.5 GiB cgroup): LFM2.5-8B-A1B (4.8 GiB) generated 48 tokens at 1.90 tok/s in streamed mode; the old load mode was OOM-killed. The three streamed catalogue models were not run.

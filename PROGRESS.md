@@ -722,3 +722,6 @@ background work with progress and animations; image generation/animation; >10 to
 - 24 text models (LFM family, Q3/Q5/Q8 variants, 3 streamed) with shapes read from the pinned GGUF headers (`scripts/gguf-shape.py`); 7 host-run and added to HOST_VERIFIED.
 - Streamed models load without weight repacking (`use_extra_bufts=false`) so weights stay file-backed: an 8B model ran in a 1.5 GiB cgroup (1.9 tok/s) where the old mode was OOM-killed.
 - Images page: model picker (SDXS, SD-Turbo, SD 1.5, Wan 2.1 video), per-file downloads, Models › Image & video filter; JNI `nLoadParts` (allow-listed roles, `max_ram`) and `nGenerateVideo`; verifier accepts safetensors only for .safetensors parts. All four host-tested; phone untested.
+
+## 2026-12-04 — Agent fixed for local models (owner report)
+- Reproduced with real models on the host (new `scripts/host-agent-test.sh`): 0/10 passed. Fixes in AgentEngine (short-plan prompt, lenient file extraction, one retry, `reconcile` guard against dropped code) and EmbeddedEngine (agent output budget up to half the context when the prompt fits; empty `<think>` prefill for Qwen3-family models via a new native prefill argument). After: 10/11 pass.

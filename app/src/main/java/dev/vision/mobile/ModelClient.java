@@ -3,7 +3,7 @@ import java.io.IOException;import org.json.*;
 public final class ModelClient {
  public static final EmbeddedEngine EMBEDDED=new EmbeddedEngine(new NativeLlama());
  public static String complete(String endpoint,String key,String model,String prompt,boolean localOnly)throws Exception{
-  EmbeddedEngine.validateRoute(endpoint,localOnly);if(EmbeddedEngine.ENDPOINT.equals(endpoint))return CompletionGuard.answerOnly(EmbeddedEngine.requireFinished(EMBEDDED.complete(model,prompt)));if(model.trim().isEmpty())throw new IOException("Model name required");
+  EmbeddedEngine.validateRoute(endpoint,localOnly);if(EmbeddedEngine.ENDPOINT.equals(endpoint))return CompletionGuard.answerOnly(EmbeddedEngine.requireFinished(EMBEDDED.complete(model,prompt,EmbeddedEngine.AGENT_OUTPUT)));if(model.trim().isEmpty())throw new IOException("Model name required");
   JSONObject body=new JSONObject().put("model",model).put("stream",false).put("messages",new JSONArray().put(new JSONObject().put("role","user").put("content",prompt)));
   String raw=ProviderTransport.post(endpoint,key,body.toString(),localOnly);
   JSONObject choice=new JSONObject(raw).getJSONArray("choices").getJSONObject(0);
