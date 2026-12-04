@@ -13,3 +13,7 @@ Static audit pending (P016, P206-P211). No real secret scan performed in this pa
 ## Permissions added 2026-12-03
 - FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC: only for user-started model downloads (TransferService, not exported).
 - POST_NOTIFICATIONS: transfer progress notification; requested once, optional.
+
+## GitHub token (2026-12-04)
+- Sent only to https://api.github.com (fixed host, redirects off). Session-only by default; "Remember" stores it AES-GCM-encrypted with a non-exportable Android Keystore key; "Forget token" deletes it. Never written to project files, logs or sync records.
+- Sync never uploads secret-like files (local.properties, .env*, *.jks/*.keystore/*.p12/*.pem/*.key, id_rsa*, google-services.json, names containing "secret") or build/tool folders, and never overwrites them from GitHub. Every upload is listed and confirmed first.

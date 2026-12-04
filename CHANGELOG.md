@@ -1,6 +1,14 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Work on GitHub directly from Projects › GitHub, so a project doesn't have to live only on your phone:
+  - **Pull** a repository and branch into the current project. You see exactly which files will be downloaded, deleted or kept first, and every download is checked against GitHub's content hash.
+  - **Changes on this phone** shows what you changed since the last sync, without using the network.
+  - **Commit and push** lists the files and asks for a message before anything is uploaded. If someone changed the same files on GitHub meanwhile, the push is refused and nothing is overwritten; changes to other files are kept.
+  - **New branch** and **Open a pull request**.
+  - **Add an Android build workflow** and **Run a build on GitHub**: the APK is built on GitHub's servers, and Recent builds, job logs and artifacts show the result.
+  - Files that may contain secrets (`local.properties`, `.env`, keystores, private keys, `google-services.json`) and build folders are never uploaded or overwritten. Simple `.gitignore` rules are respected.
+  - The token is used for this session only, unless you turn on "Remember the token on this phone", which encrypts it with the Android Keystore. It is only ever sent to api.github.com.
 - Team tasks can work in small phases (on by default): the planner splits the task into short phases, then each phase is coded and reviewed on its own. The plan, design, each phase's work and review, and one-line notes are saved as files on your phone, and each step reads back only what it needs, so prompts stay small. Stopping keeps the finished phases; running the same task continues where it stopped. See Settings › Team › Team work files.
 - On-device replies now reserve working memory for the actual prompt and reply instead of the full context setting. On a test machine with a 1.5B model and a short prompt this saved about 100 MB at the default setting (about 210 MB at 8,192 tokens); short prompts were also read about 5× faster than a 9,000-character one.
 - Team settings can now suggest a model for each role from the models on your phone and its memory: the smallest plans and designs, a middle-sized one codes, and the largest fixes and reviews. Each suggestion gives its reason, and nothing changes until you tap Apply.
