@@ -8,7 +8,7 @@ public final class EmbeddedEngine {
  private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
  /** 05.16: the single source of inference limits; vision_llama.cpp enforces the same numbers (InferenceLimitsTest). */
- public static final int MIN_CONTEXT=512,MAX_CONTEXT=65536,MIN_OUTPUT=32,MAX_OUTPUT=4096,MIN_THREADS=1,MAX_THREADS=8;
+ public static final int MIN_CONTEXT=512,MAX_CONTEXT=65536,MIN_OUTPUT=32,MAX_OUTPUT=32768,MIN_THREADS=1,MAX_THREADS=8;
  public static final int DEFAULT_CONTEXT=4096,DEFAULT_OUTPUT=1024,DEFAULT_THREADS=2;
  /** Null when valid, otherwise a user-readable reason. */
  /** Upper bound for one call's text (about 64k tokens at 4–5 characters per token). */
@@ -25,7 +25,7 @@ public final class EmbeddedEngine {
  /** For code edits and agents: a truncated reply is never usable (same rule as provider finish_reason != stop). */
  public static String requireFinished(Result r)throws IOException{if(r.truncated)throw new IOException("Local model stopped at the output limit ("+r.tokens+" tokens); nothing was applied. Increase maximum output tokens in inference settings.");if(r.text.trim().isEmpty())throw new IOException("Empty model response");return r.text;}
  /** For chat: show what was generated, clearly marked when incomplete. */
- public static String forChat(Result r)throws IOException{String v=ChatPrompt.visible(r.text);if(v.isEmpty())throw new IOException(r.truncated?"Local model used the whole output limit without visible text (e.g. long reasoning); increase maximum output tokens":"Empty model response");return r.truncated?v+"\n\n[Incomplete: stopped at the "+r.tokens+"-token output limit. Increase maximum output tokens in settings for a full answer.]":v;}
+ public static String forChat(Result r)throws IOException{String v=ChatPrompt.visible(r.text);if(v.isEmpty())throw new IOException(r.truncated?"Local model used the whole output limit without visible text (e.g. long reasoning); increase maximum output tokens":"Empty model response");return r.truncated?v+"\n\n[Incomplete: stopped at the "+r.tokens+"-token output limit. Raise maximum output tokens (and the context, if the chat is long) in Settings › Chat for a full answer, or ask it to continue.]":v;}
  public synchronized int[] limits(){return new int[]{context,output,threads};}
  public synchronized void configure(int context,int output,int threads)throws IOException{idle();String why=invalidLimits(context,output,threads);if(why!=null)throw new IOException(why);this.context=context;this.output=output;this.threads=threads;}
  private void idle()throws IOException{if(running)throw new IOException("Local generation in progress");}

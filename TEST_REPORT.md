@@ -138,3 +138,6 @@ Phone timing not measured.
 - 20 steps: 8.3 min; with the Avoid list: 11.3 min — the rider became the clear subject instead of a small figure in the distance.
 - 30 steps: 16 min, slightly crisper than 20.
 - **Refine** (strength 0.45, 30 steps over the 20-step picture): 14.8 min; same layout, the bicycle wheels and frame come out sharper. Works as intended; slow on CPU, so SD-Turbo stays the better choice on a phone.
+
+## Longer replies (0.17.6)
+Host, LFM2.5-350M, 4 threads, a "very long story" request: 16,384 context / 8,192 output → 1,851 words in one reply, finished on its own, 29 s. 1,024 context / 1,000 output with a 1,437-character prompt → before: "exceeds the context" error; now 453 words, marked incomplete at 585 tokens.
