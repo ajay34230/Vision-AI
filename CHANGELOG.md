@@ -1,6 +1,10 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- **Connect a repository by its address, then just chat** (+ › Connect a GitHub repository, or Projects › GitHub): paste `https://github.com/owner/repo` (or `owner/repo`, a `.git` or `/tree/branch` address) and a token. Vision downloads the repository into its own project and the chat becomes a repository chat (a 🐙 chip above the message box):
+  - Ask a question ("how does login work?") and it is answered from the code; nothing changes.
+  - Ask for a change ("add a logout button") and the GitHub coder runs: it starts from the latest default branch, plans, edits, reviews, shows you the diff and, after you approve, pushes to its own new branch and opens a pull request. It never stacks on the previous pull request and never pushes to the default branch.
+  - Type `pull` to get the latest from GitHub. Tap the chip for options (wait for Actions and fix failures, push build fixes without asking, open on GitHub, disconnect).
 - **GitHub coder** (+ in chat › GitHub coder, or Projects › GitHub › Code a change with AI): describe a change and the team works on the linked repository like a professional coding agent:
   - The planner reads a map of the repository and picks the files to change. The coder makes precise search/replace edits, which are checked against the real files; mismatched edits get one retry.
   - The reviewer checks the diff; if it asks for fixes, the expert fixes them and the reviewer checks again.

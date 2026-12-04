@@ -22,7 +22,7 @@ final class GitCoder {
  enum Decision{PUSH,LOCAL_ONLY,CANCEL}
  /** Downloads a failed job's log (redirects to GitHub's log storage are handled by the app). */
  interface Logs{String log(String repo,long jobId)throws IOException;}
- static final class Options{String repo="",base="",branch="";int budget=12000,maxFiles=6,ciRounds=2;boolean waitForCi=true,autoCiFixes=false;long ciTimeoutMs=25*60_000L,pollMs=20_000L,firstRunWaitMs=4*60_000L;}
+ static final class Options{String repo="",base="",branch="";int budget=12000,maxFiles=6,ciRounds=2;boolean waitForCi=true,autoCiFixes=false,syncFirst=false;long ciTimeoutMs=25*60_000L,pollMs=20_000L,firstRunWaitMs=4*60_000L;}
 
  private final Workspace ws;private final GithubSync gh;private final File stateFile;private final Model model;private final Gate gate;private final Logs logs;private final Consumer<String> progress;private final BooleanSupplier stopped;private final LongConsumer sleeper;
  GitCoder(Workspace ws,GithubSync gh,File stateFile,Model model,Gate gate,Logs logs,Consumer<String> progress,BooleanSupplier stopped,LongConsumer sleeper){this.ws=ws;this.gh=gh;this.stateFile=stateFile;this.model=model;this.gate=gate;this.logs=logs;this.progress=progress==null?x->{}:progress;this.stopped=stopped==null?()->false:stopped;this.sleeper=sleeper;}
@@ -58,9 +58,26 @@ final class GitCoder {
  static String slug(String task){String s=task.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+","-").replaceAll("^-+|-+$","");if(s.length()>40)s=s.substring(0,40).replaceAll("-+$","");return s.isEmpty()?"change":s;}
  static String title(String task){String t=task.trim().split("\n")[0];return t.length()>72?t.substring(0,71)+"…":t;}
 
+ /** Starts from the latest {@code base} on GitHub (like a fresh checkout of the default branch): files that match the last sync are updated,
+  * files changed on this phone and not pushed are kept. */
+ void sync(Report r,String base)throws IOException{check();step(r,"Getting the latest "+base+" from GitHub");GithubSync.PullPlan p=gh.switchTo(base,ws,stateFile,null);
+  if(!p.download.isEmpty()||!p.delete.isEmpty())step(r,"Updated "+p.download.size()+" file"+(p.download.size()==1?"":"s")+(p.delete.isEmpty()?"":", removed "+p.delete.size())+" from "+base);
+  if(!p.conflicts.isEmpty())step(r,"Kept your unpushed changes in: "+PhasedTeam.cut(String.join(", ",p.conflicts),200));}
+ private static final Pattern ASK=Pattern.compile("^(?:what|why|how|where|which|who|when|explain|describe|summari[sz]e|show|list|find|tell|review|check|does|do|is|are|was|were|has|have|should|would|walk)\\b"),
+  POLITE=Pattern.compile("^(?:hey|hi|ok|okay|please|pls|kindly|can you|could you|would you|will you|i want you to|i want to|i need you to|let's|lets)[,\\s]+"),
+  CHANGE=Pattern.compile("^(?:add|fix|change|make|create|remove|delete|rename|refactor|update|implement|write|build|replace|move|improve|convert|upgrade|bump|set|use|support|translate|optimi[sz]e|clean|split|merge|migrate|introduce|enable|disable|increase|decrease|handle|correct|redesign|rewrite|port|extract|insert)\\b");
+ /** True when a command asks about the code rather than asking for a change ("how does login work?" vs "add a logout button"). */
+ static boolean isQuestion(String command){String t=command.trim().toLowerCase(Locale.ROOT);String prev;do{prev=t;t=POLITE.matcher(t).replaceFirst("");}while(!t.equals(prev));
+  if(CHANGE.matcher(t).find())return false;return ASK.matcher(t).find()||t.endsWith("?");}
+ /** Answers a question about the repository from its map and the most relevant files; changes nothing. */
+ String answer(String question,int budget)throws IOException{Report r=new Report();int b=Math.max(3000,budget);check();step(r,"Reading the repository map");String map=repoMap(b/4);
+  Set<String> pick=new LinkedHashSet<>();String lq=question.toLowerCase(Locale.ROOT);for(String p:files()){String name=p.substring(p.lastIndexOf('/')+1).toLowerCase(Locale.ROOT);if(lq.contains(p.toLowerCase(Locale.ROOT))||name.length()>=5&&lq.contains(name))pick.add(p);if(pick.size()>=3)break;}
+  for(String p:relevant(question,4))if(pick.size()<4)pick.add(p);step(r,pick.isEmpty()?"Answering from the repository map":"Reading "+String.join(", ",pick));
+  check();String out=model.ask(ModelRouter.Role.EXPERT,"Question about this repository:\n"+PhasedTeam.cut(question,b/8)+"\n\nRepository map (path: names it defines):\n"+map+"\nRelevant files:\n"+filesBlock(pick,this::read,question,b/2)+"\nAnswer the question clearly. Name files by path. Do not change anything; if a change is needed, say what you would change.");
+  return ModelRouter.stripThink(out).trim();}
  /** Runs the whole task. The project must already be linked (pulled) to {@code o.repo}/{@code o.base}. */
  Report run(String task,Options o)throws IOException,InterruptedException{Report r=new Report();r.title=title(task);GithubSync.State st=GithubSync.load(stateFile);if(!st.linked())throw new IOException("Link this project to a GitHub repository first (Projects › GitHub › Pull)");
-  if(o.repo.isEmpty())o.repo=st.repo;if(o.base.isEmpty())o.base=st.branch;if(o.branch.isEmpty())o.branch="vision/"+slug(task);GithubSync.branch(o.branch);if(o.branch.equals(o.base))throw new IOException("Work goes to a separate branch, never directly to "+o.base);r.branch=o.branch;
+  if(o.repo.isEmpty())o.repo=st.repo;if(o.base.isEmpty())o.base=st.home.isEmpty()?st.branch:st.home;if(o.syncFirst)sync(r,o.base);if(o.branch.isEmpty()){String root="vision/"+slug(task);o.branch=root;for(int n=2;n<20&&gh.branchExists(o.repo,o.branch);n++)o.branch=root+"-"+n;}GithubSync.branch(o.branch);if(o.branch.equals(o.base))throw new IOException("Work goes to a separate branch, never directly to "+o.base);r.branch=o.branch;
   int b=Math.max(3000,o.budget);
   // 1. Plan
   check();step(r,"Reading the repository map");String map=repoMap(b/3);

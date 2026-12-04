@@ -48,10 +48,10 @@ final class GithubSync {
  static String branch(String b)throws IOException{if(b==null||!b.matches("[A-Za-z0-9._/-]{1,100}")||b.contains("..")||b.startsWith("/")||b.endsWith("/")||b.endsWith(".lock"))throw new IOException("Enter a valid branch name");return b;}
 
  // ---------- state ----------
- static final class State{String repo="",branch="",commit="";final Map<String,String> files=new TreeMap<>();
+ static final class State{String repo="",branch="",commit="",home="";final Map<String,String> files=new TreeMap<>();
   boolean linked(){return !repo.isEmpty()&&!branch.isEmpty();}}
- static State load(File f){State s=new State();if(f==null||!f.isFile())return s;try{Map<String,Object> m=Json.object(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));s.repo=Json.str(m,"repo");s.branch=Json.str(m,"branch");s.commit=Json.str(m,"commit");Object fs=m.get("files");if(fs instanceof Map)for(Map.Entry<?,?> e:((Map<?,?>)fs).entrySet())if(e.getValue() instanceof String)s.files.put(String.valueOf(e.getKey()),(String)e.getValue());}catch(IOException ignored){}return s;}
- static void save(File f,State s)throws IOException{File tmp=new File(f.getPath()+".tmp");Files.createDirectories(f.getParentFile().toPath());Files.write(tmp.toPath(),Json.write(Json.map("repo",s.repo,"branch",s.branch,"commit",s.commit,"files",s.files)).getBytes(StandardCharsets.UTF_8));Files.move(tmp.toPath(),f.toPath(),StandardCopyOption.REPLACE_EXISTING);}
+ static State load(File f){State s=new State();if(f==null||!f.isFile())return s;try{Map<String,Object> m=Json.object(new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8));s.repo=Json.str(m,"repo");s.branch=Json.str(m,"branch");s.commit=Json.str(m,"commit");s.home=Json.str(m,"home");Object fs=m.get("files");if(fs instanceof Map)for(Map.Entry<?,?> e:((Map<?,?>)fs).entrySet())if(e.getValue() instanceof String)s.files.put(String.valueOf(e.getKey()),(String)e.getValue());}catch(IOException ignored){}return s;}
+ static void save(File f,State s)throws IOException{File tmp=new File(f.getPath()+".tmp");Files.createDirectories(f.getParentFile().toPath());Files.write(tmp.toPath(),Json.write(Json.map("repo",s.repo,"branch",s.branch,"commit",s.commit,"home",s.home,"files",s.files)).getBytes(StandardCharsets.UTF_8));Files.move(tmp.toPath(),f.toPath(),StandardCopyOption.REPLACE_EXISTING);}
 
  // ---------- local status ----------
  static final class Changes{final List<String> added=new ArrayList<>(),modified=new ArrayList<>(),deleted=new ArrayList<>(),kept=new ArrayList<>(),tooBig=new ArrayList<>();final Map<String,String> sha=new HashMap<>();
@@ -74,6 +74,21 @@ final class GithubSync {
  private static String repoPath(String repo)throws IOException{return "/repos/"+GithubBuild.repo(repo);}
  private static String enc(String s){StringBuilder b=new StringBuilder();for(byte x:s.getBytes(StandardCharsets.UTF_8)){int c=x&0xff;if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||"-._~/".indexOf(c)>=0)b.append((char)c);else b.append(String.format(Locale.ROOT,"%%%02X",c));}return b.toString();}
 
+ /** Reads a repository address as people paste it: owner/repo, github.com/owner/repo, https://github.com/owner/repo(.git),
+  * …/tree/branch, or git@github.com:owner/repo.git. Returns {owner/repo, branch or ""}. Only github.com is accepted. */
+ static String[] address(String value)throws IOException{if(value==null)throw new IOException("Enter a GitHub address");String t=value.trim().replaceAll("[?#].*$","");
+  t=t.replaceFirst("^git@github\\.com:","").replaceFirst("^(?i)(?:https?://)?(?:www\\.)?github\\.com/","");if(t.contains("://")||t.contains("@")||t.contains(":"))throw new IOException("Only github.com repositories are supported");
+  String[] p=t.replaceAll("/+$","").split("/");if(p.length<2)throw new IOException("Enter a GitHub address like https://github.com/owner/repo");String repo=GithubBuild.repo(p[0]+"/"+p[1].replaceFirst("(?i)\\.git$",""));
+  String br="";if(p.length>=4&&p[2].equals("tree"))br=branch(String.join("/",Arrays.copyOfRange(p,3,p.length)));else if(p.length>2&&!(p.length==3&&p[2].isEmpty()))throw new IOException("Paste the repository address (github.com/owner/repo), not a file or page inside it");
+  return new String[]{repo,br};}
+ static final class RepoInfo{String repo="",defaultBranch="",description="";boolean isPrivate,canPush,archived;long sizeKb;}
+ /** Name, default branch and what the token may do there. */
+ @SuppressWarnings("unchecked") RepoInfo info(String repo)throws IOException{Map<String,Object> m=get(repoPath(repo));RepoInfo i=new RepoInfo();i.repo=Json.str(m,"full_name");if(i.repo.isEmpty())i.repo=repo;i.defaultBranch=Json.str(m,"default_branch");i.description=Json.str(m,"description");i.isPrivate=Json.bool(m,"private");i.archived=Json.bool(m,"archived");i.sizeKb=Json.num(m,"size");
+  Object perm=m.get("permissions");i.canPush=perm instanceof Map&&Json.bool(perm,"push");if(i.defaultBranch.isEmpty())throw new IOException("This repository is empty; add a first commit on GitHub, then connect it");return i;}
+ /** Moves this project to another branch (or updates it) of the same repository: files that still match the last sync are replaced, of the same repository: files that still match the last sync are replaced,
+  * files changed on this phone since then are kept (listed as conflicts when the branch also changed them). */
+ PullPlan switchTo(String branch,Workspace ws,File stateFile,java.util.function.IntConsumer progress)throws IOException{State st=load(stateFile);if(!st.linked())throw new IOException("Not linked to a repository");State as=new State();as.repo=st.repo;as.branch=branch(branch);as.commit=st.commit;as.home=st.home;as.files.putAll(st.files);
+  PullPlan p=planPull(st.repo,branch,ws,as);applyPull(p,ws,as,stateFile,progress);return p;}
  /** Account name for the token (checks it works). */
  String user()throws IOException{return Json.str(get("/user"),"login");}
  /** Head commit and its tree for a branch. */
@@ -104,7 +119,7 @@ final class GithubSync {
   for(String path:p.same)st.files.put(path,p.remote.get(path));
   for(String path:p.delete){Files.deleteIfExists(ws.resolve(path));st.files.remove(path);}
   for(String path:new ArrayList<>(st.files.keySet()))if(!p.remote.containsKey(path)&&!p.conflicts.contains(path))st.files.remove(path);
-  st.repo=p.repo;st.branch=p.branch;st.commit=p.commit;save(stateFile,st);}
+  st.repo=p.repo;st.branch=p.branch;st.commit=p.commit;if(st.home.isEmpty())st.home=p.branch;save(stateFile,st);}
 
  // ---------- push ----------
  /** Commits local changes to the branch on GitHub. Refuses when GitHub has newer changes to the same files (pull first). Returns the new commit id. */

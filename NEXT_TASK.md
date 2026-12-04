@@ -10,7 +10,7 @@ Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Back
 - Images & animation (stable-diffusion.cpp + SDXS, :imagegen module) host-verified; 63 built-in skills incl. 33 languages.
 - Next speed lever: KV-cache reuse between team steps / chat turns; then Phase 03 remainder below.
 
-- GitHub coder (plan → edits → review → diff approval → branch + PR → CI fix loop) DONE, fake-GitHub tested; next: try on a phone against a scratch repository.
+- GitHub coder (plan → edits → review → diff approval → branch + PR → CI fix loop) DONE, fake-GitHub tested; next: try on a phone against a scratch repository (connect by address, ask, change, pull).
 
 ## Exact next phase
 Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,

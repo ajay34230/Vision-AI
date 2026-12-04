@@ -673,3 +673,9 @@ background work with progress and animations; image generation/animation; >10 to
 - UI: + menu item and GitHub page button; options dialog states the data flow; blocking diff dialog (Push & open PR / Phone only / Cancel; dismiss = cancel); runs in the work service with stop; report saved as a chat turn.
 - Tests: CodeEditsTest 14, GitCoderTest 22 (against a fake GitHub, including CI failure → fix → pass), wiring checks in StreamingTest/WorkStatusTest; all core suites pass; debug APK builds (without native).
 - Not verified: no write to a real GitHub repository, no phone run, diff dialog not screenshot-tested. Small on-device models may produce edits that fail to match; the errors are shown and nothing is written then.
+
+## 2026-12-04 — Connect a repository by address; repository chat (owner request)
+- `GithubSync.address` parses pasted GitHub addresses (owner/repo, https, .git, /tree/branch, git@) and rejects other hosts and file links; `info` reads the default branch and push permission; `switchTo` moves the project to the latest home branch, keeping unpushed phone edits; the sync record now remembers the home branch.
+- `GitCoder`: `syncFirst` starts every task from the latest home branch, unique branch names (`-2`, `-3`…), `isQuestion` routes questions to `answer` (read-only, files cited by path).
+- UI: connect dialog (address, token, remember, data-flow note), new project per repository, repository chip with options, chat messages become commands (`pull`, questions, changes). Screenshots: connect dialog and repository chat (Robolectric).
+- Tests: GitCoderTest 51 (addresses, info, question routing, second task branches from latest main with a new name, keeps unpushed file, answer), wiring checks in StreamingTest. Not verified: real GitHub, phone.

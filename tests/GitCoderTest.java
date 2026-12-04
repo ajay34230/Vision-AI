@@ -62,6 +62,23 @@ public class GitCoderTest {
   // Never the base branch; unlinked project refused
   GitCoder.Options same=new GitCoder.Options();same.branch="main";boolean threw=false;try{new GitCoder(w2,sync,s2,simple,(t,x)->GitCoder.Decision.PUSH,null,null,null,ms->{}).run("x",same);}catch(IOException e){threw=e.getMessage().contains("never directly");}ok(threw,"base branch refused");
   threw=false;try{new GitCoder(w2,sync,new File(d2.getParentFile(),"none.json"),simple,null,null,null,null,ms->{}).run("x",new GitCoder.Options());}catch(IOException e){threw=e.getMessage().contains("Link this project");}ok(threw,"unlinked refused");
+  // Connect by address, then commands
+  for(String[] c:new String[][]{{"me/app","me/app",""},{"https://github.com/me/app","me/app",""},{"https://github.com/me/app.git","me/app",""},{"github.com/me/app/","me/app",""},{"git@github.com:me/app.git","me/app",""},{"https://github.com/me/app/tree/dev/x","me/app","dev/x"},{" https://www.github.com/me/app?tab=readme ","me/app",""}}){String[] r=GithubSync.address(c[0]);ok(r[0].equals(c[1])&&r[1].equals(c[2]),"address "+c[0]+" → "+Arrays.toString(r));}
+  for(String bad:new String[]{"https://gitlab.com/me/app","me","https://github.com/me/app/blob/main/README.md","http://evil.com/github.com/me/app","me/app:x"}){threw=false;try{GithubSync.address(bad);}catch(IOException e){threw=true;}ok(threw,"rejected address "+bad);}
+  GithubSync.RepoInfo info=sync.info("me/app");ok(info.repo.equals("me/app")&&info.defaultBranch.equals("main")&&info.canPush&&info.isPrivate,"repository info");
+  for(String q:new String[]{"How does login work?","explain the build setup","where is the settings screen","Can you tell me what MainActivity does","what does this repo do"})ok(GitCoder.isQuestion(q),"question: "+q);
+  for(String q:new String[]{"Add a dark mode toggle","Please fix the crash on startup","can you add a logout button?","Update the README","rename Foo to Bar"})ok(!GitCoder.isQuestion(q),"change: "+q);
+  // Each command starts from the latest default branch, gets its own branch, and never stacks on the previous pull request
+  gh.put("main",Map.of("app/Settings.kt","class Settings {\n    fun load() {}\n}\n"));File d3=Files.createTempDirectory("c3").toFile();Workspace w3=new Workspace(d3);File s3=new File(Files.createTempDirectory("s3").toFile(),"gh.json");sync.applyPull(sync.planPull("me/app","main",w3,new GithubSync.State()),w3,GithubSync.load(s3),s3,null);
+  ok(GithubSync.load(s3).home.equals("main"),"home branch remembered");
+  GitCoder.Options o1=new GitCoder.Options();o1.waitForCi=false;o1.syncFirst=true;GitCoder.Report p1=new GitCoder(w3,sync,s3,simple,(t,x)->GitCoder.Decision.PUSH,null,null,null,ms->{}).run("tidy load",o1);
+  ok(p1.pushed&&p1.branch.equals("vision/tidy-load")&&GithubSync.load(s3).branch.equals("vision/tidy-load"),"first command pushed to its branch "+p1.branch);
+  gh.put("main",Map.of("app/Settings.kt","class Settings {\n    fun load() {}\n}\n","app/New.kt","object New\n"));w3.write("notes.txt","mine\n");
+  GitCoder.Options o2=new GitCoder.Options();o2.waitForCi=false;o2.syncFirst=true;List<String> pr2=new ArrayList<>();GitCoder.Report p2=new GitCoder(w3,sync,s3,simple,(t,x)->GitCoder.Decision.PUSH,null,pr2::add,null,ms->{}).run("tidy load",o2);
+  ok(w3.exists("app/New.kt")&&w3.read("notes.txt").equals("mine\n"),"synced latest main, kept own unpushed file");
+  ok(p2.pushed&&p2.branch.equals("vision/tidy-load-2")&&gh.text("vision/tidy-load-2","app/New.kt")!=null&&gh.text("main","app/Settings.kt").contains("fun load() {}"),"second command branched from latest main with a new name: "+p2.branch+" "+pr2);
+  GitCoder.Model qa=(role,p)->{ok(role==ModelRouter.Role.EXPERT&&p.contains("--- app/Settings.kt ---")&&p.contains("Do not change anything"),"question prompt has files");return "<think>x</think>Settings.kt loads preferences.";};
+  String ans=new GitCoder(w3,sync,s3,qa,null,null,null,null,ms->{}).answer("what does Settings.kt do?",8000);ok(ans.equals("Settings.kt loads preferences."),"answer "+ans);
   System.out.println("GitCoderTest passed "+checks);
  }
 }

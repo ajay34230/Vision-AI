@@ -26,6 +26,7 @@ public class GithubSyncTest {
    Map<String,Object> body=json==null?null:Json.object(json);String base="/repos/me/app";
    if(path.equals("/user"))return r(200,Json.map("login","me"));
    if(!path.startsWith(base))return r(404,Json.map("message","Not Found"));String p=path.substring(base.length());
+   if(method.equals("GET")&&p.isEmpty())return r(200,Json.map("full_name","me/app","default_branch","main","private",true,"size",12L,"permissions",Json.map("admin",false,"push",true,"pull",true)));
    if(method.equals("GET")&&p.startsWith("/branches/")){String br=p.substring(10);String c=refs.get(br);if(c==null)return r(404,Json.map("message","Branch not found"));return r(200,Json.map("name",br,"commit",Json.map("sha",c,"commit",Json.map("tree",Json.map("sha",commits.get(c)[0])))));}
    if(method.equals("GET")&&p.startsWith("/git/trees/")){String id=p.substring(11,p.indexOf('?'));List<Object> l=new ArrayList<>();for(Map.Entry<String,String> e:trees.get(id).entrySet())l.add(Json.map("path",e.getKey(),"mode","100644","type","blob","sha",e.getValue(),"size",(long)blobs.get(e.getValue()).length));return r(200,Json.map("sha",id,"tree",l,"truncated",truncated));}
    if(method.equals("GET")&&p.startsWith("/git/blobs/")){byte[] d=blobs.get(p.substring(11));String enc=Base64.getMimeEncoder().encodeToString(d);return r(200,Json.map("sha",p.substring(11),"encoding","base64","content",enc+"\n"));}
