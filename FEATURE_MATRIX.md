@@ -5,10 +5,10 @@ Requirement IDs: BASE, ARC, DATA, UI, CHAT, MODEL, DL, IMPORT, PROVIDER, AGENT, 
 | Requirement | Primary phases | Current status | Evidence/notes |
 |---|---|---|---|
 | BASE baseline/audit | P001-P019 | IMPLEMENTED_UNVERIFIED | JVM 15/15 pass; ParseJava 26 sources; no SDK/device |
-| ARC architecture/navigation | P014,P102-P107 | IMPLEMENTED_UNVERIFIED | Native view-based UI; no Android type check |
+| ARC architecture/navigation | P014,P102-P107 | IMPLEMENTED_UNVERIFIED | Chat-first shell: side drawer (docked ≥ wide), no bottom nav; compiles (-PwithoutNative), Robolectric screenshots; device unverified |
 | DATA persistence/migration | P012,P027,P030-P032,P127-P128,P150 | IMPLEMENTED_UNVERIFIED | SharedPreferences/JSON; JVM tests |
 | UI design system/screens | P095-P126,P132-P136,P152-P153,P156,P158,P171-P172,P174,P177,P180,P182,P196-P205,P231 | IMPLEMENTED_UNVERIFIED | StudioUi tokens; MainActivity UI unverified |
-| CHAT conversations/streaming | P127-P140,P147-P149 | IMPLEMENTED_UNVERIFIED | Single bounded history and SSE; multi-conversation UI incomplete |
+| CHAT conversations/streaming | P127-P140,P147-P149 | IMPLEMENTED_UNVERIFIED | Multiple conversations in drawer (date groups, search, archive), pinned composer with send/stop, bubbles, model sheet, team reports and generated images as chat turns; JVM wiring tests; device unverified |
 | MODEL catalog/inference | P029-P040,P073-P094 | IMPLEMENTED_UNVERIFIED | 9 catalog records + custom import; native device unverified |
 | DL durable downloads | P044-P065,P116,P120-P121 | IMPLEMENTED_UNVERIFIED | ModelDownloads + policy; background/notifications incomplete |
 | IMPORT custom GGUF | P020-P043,P065,P117-P118 | IMPLEMENTED_JVM_VERIFIED | Transactional ModelImport/ModelVault (ModelImportTest); SAF size, shared validator; device unverified |

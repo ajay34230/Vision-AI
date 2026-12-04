@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Settings and Agent tools now look like a phone's Settings app: options are left-aligned list rows with an arrow, and switches line up with them. Page titles no longer repeat ("Settings" instead of "Settings • Settings").
 - Team tasks started from the chat now finish in the chat: the reviewer's report appears as a reply (the full report stays in Results), in the conversation where you started it even if you switch chats meanwhile.
 - + › Create an image now draws the picture right in the chat when the image model is installed, with live progress and Stop; the result appears as a reply you can tap to view or save. Without the model it opens the Images page with your text filled in.
 - Tap the chat title to open a model sheet: pick any model already on your phone (it loads if needed), switch back to your online or local-server provider without retyping (remembered only while the app is open, never saved), unload the on-device model, or open provider settings, the Model Hub or team roles.

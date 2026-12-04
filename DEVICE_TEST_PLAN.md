@@ -36,3 +36,9 @@ Pass criteria: real install and launch, no critical crashes or data loss, verifi
 ## v0.15.0 model downloads / agent directory
 - [ ] On ARM64 Android, select an absent 0.5B model from Agent and Models, confirm prompt and requirements. Download on Wi-Fi only. Pause mid-transfer, check bytes retained, resume and confirm HTTP Range. Repeat after force-stop/restart. Disable Wi-Fi and confirm transfer stops without cellular data. Restore Wi-Fi and retry. Cancel mid-transfer and confirm partial bytes deleted. Confirm 7B warning on a low-RAM phone. Test full download, checksum verification, native load and inference. Test corrupt partial / failed checksum, retry from zero. Test legacy system download import/removal. Ensure no duplicate transfer, installed copy retained when cancelling, and no install of unverified bytes. Check accessibility and theme in all controls.
 - [ ] Open every external agent link in browser/store and verify listing, share/copy link to iPad; check Kestrel/Nimote iPadOS compatibility on device. No silent executable install. Confirm 3B licence warning and external-only access.
+
+## Chat-first redesign (added 2026-12-04)
+- Drawer: opens from ☰ and closes with back, scrim tap and choosing a chat; docked on a tablet/landscape ≥ wide breakpoint.
+- Composer stays above the keyboard; Send turns into Stop while a reply, team task or image runs, and Stop works for each.
+- Model sheet slides up; choosing an installed model loads it; switching back to the provider restores endpoint/model/key in the same session; the key is gone after the app process restarts.
+- Team task from chat lands in the starting conversation even after switching chats; Create image from + shows progress and the picture inline; tapping it opens Images.
