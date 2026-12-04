@@ -12,11 +12,11 @@ public class GithubSyncTest {
  static byte[] b(String s){return s.getBytes(StandardCharsets.UTF_8);}
 
  /** Minimal GitHub: blobs, trees (flat path→sha), commits, branch refs, pulls, workflows. Records every call. */
- static final class FakeGithub implements GithubSync.Api{
+ static class FakeGithub implements GithubSync.Api{
   final Map<String,byte[]> blobs=new HashMap<>();final Map<String,Map<String,String>> trees=new HashMap<>();final Map<String,String[]> commits=new HashMap<>();final Map<String,String> refs=new HashMap<>();
   final List<String> calls=new ArrayList<>();final List<String> dispatched=new ArrayList<>();int seq;boolean truncated;String token="good";String sentToken="good";
   String tree(Map<String,String> files){String id="tree"+(++seq);trees.put(id,new TreeMap<>(files));return id;}
-  String commit(String tree,String parent){String id="c"+(++seq);commits.put(id,new String[]{tree,parent});return id;}
+  String commit(String tree,String parent){String id=String.format(java.util.Locale.ROOT,"%040x",++seq);commits.put(id,new String[]{tree,parent});return id;}
   void put(String branch,Map<String,String> text){Map<String,String> files=new TreeMap<>();for(Map.Entry<String,String> e:text.entrySet()){byte[] d=b(e.getValue());String sha=GithubSync.blobSha(d);blobs.put(sha,d);files.put(e.getKey(),sha);}String parent=refs.get(branch);refs.put(branch,commit(tree(files),parent));}
   Map<String,String> files(String branch){return trees.get(commits.get(refs.get(branch))[0]);}
   String text(String branch,String path){String sha=files(branch).get(path);return sha==null?null:new String(blobs.get(sha),StandardCharsets.UTF_8);}

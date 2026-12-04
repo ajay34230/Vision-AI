@@ -1,6 +1,12 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- **GitHub coder** (+ in chat › GitHub coder, or Projects › GitHub › Code a change with AI): describe a change and the team works on the linked repository like a professional coding agent:
+  - The planner reads a map of the repository and picks the files to change. The coder makes precise search/replace edits, which are checked against the real files; mismatched edits get one retry.
+  - The reviewer checks the diff; if it asks for fixes, the expert fixes them and the reviewer checks again.
+  - You see the coloured diff and choose **Push & open PR**, **Phone only** or **Cancel**. Nothing reaches GitHub before you approve.
+  - The change goes to a new branch (never the base branch) with a pull request. If GitHub Actions fail, the failing job's log goes to the expert for a fix, up to 2 rounds; each fix is shown for approval unless you turn that off.
+  - Local-only mode refuses to start if any team role uses an online model.
 - Work on GitHub directly from Projects › GitHub, so a project doesn't have to live only on your phone:
   - **Pull** a repository and branch into the current project. You see exactly which files will be downloaded, deleted or kept first, and every download is checked against GitHub's content hash.
   - **Changes on this phone** shows what you changed since the last sync, without using the network.

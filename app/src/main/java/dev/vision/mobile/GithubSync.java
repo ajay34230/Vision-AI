@@ -130,6 +130,16 @@ final class GithubSync {
  /** Starts a workflow that has a workflow_dispatch trigger on the given branch (GitHub answers 204 with no body). */
  void runWorkflow(String repo,long id,String ref)throws IOException{Response r=api.call("POST",repoPath(repo)+"/actions/workflows/"+id+"/dispatches",Json.write(Json.map("ref",branch(ref))));ok(r,"workflow "+id);}
 
+ /** One Actions run for a commit. status: queued, in_progress, completed; conclusion: success, failure, cancelled… */
+ static final class CiRun{final long id;final String name,status,conclusion,url;CiRun(long id,String name,String status,String conclusion,String url){this.id=id;this.name=name;this.status=status;this.conclusion=conclusion;this.url=url;}
+  boolean done(){return "completed".equals(status);}boolean passed(){return "success".equals(conclusion)||"skipped".equals(conclusion)||"neutral".equals(conclusion);}}
+ /** Actions runs started for a commit (newest first); empty when none has started yet. */
+ List<CiRun> ciRuns(String repo,String sha)throws IOException{if(sha==null||!sha.matches("[0-9a-f]{7,64}"))throw new IOException("Invalid commit id");List<CiRun> l=new ArrayList<>();for(Object o:Json.arr(get(repoPath(repo)+"/actions/runs?head_sha="+sha+"&per_page=10"),"workflow_runs"))l.add(new CiRun(Json.num(o,"id"),Json.str(o,"name"),Json.str(o,"status"),Json.str(o,"conclusion"),Json.str(o,"html_url")));return l;}
+ /** Failed jobs of a run: {job id, job name, failed step names}. */
+ List<String[]> failedJobs(String repo,long run)throws IOException{List<String[]> l=new ArrayList<>();for(Object o:Json.arr(get(repoPath(repo)+"/actions/runs/"+run+"/jobs?per_page=30"),"jobs")){if(!"failure".equals(Json.str(o,"conclusion")))continue;List<String> steps=new ArrayList<>();Object st=o instanceof Map?((Map<?,?>)o).get("steps"):null;if(st instanceof List)for(Object x:(List<?>)st)if("failure".equals(Json.str(x,"conclusion")))steps.add(Json.str(x,"name"));l.add(new String[]{String.valueOf(Json.num(o,"id")),Json.str(o,"name"),String.join(", ",steps)});}return l;}
+ /** True when the branch exists on GitHub. */
+ boolean branchExists(String repo,String branch)throws IOException{Response r=api.call("GET",repoPath(repo)+"/branches/"+enc(branch(branch)),null);if(r.code==404)return false;ok(r,"branch "+branch);return true;}
+
  /** A GitHub Actions workflow that builds an Android Gradle project and keeps the debug APK as a downloadable artifact. */
  static final String ANDROID_WORKFLOW_PATH=".github/workflows/vision-android-build.yml";
  static final String ANDROID_WORKFLOW="name: Android build (Vision)\n\non:\n  workflow_dispatch:\n  push:\n    branches: [ main, master ]\n  pull_request:\n\npermissions:\n  contents: read\n\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-java@v4\n        with:\n          distribution: temurin\n          java-version: '17'\n      - uses: gradle/actions/setup-gradle@v4\n      - name: Build debug APK\n        run: |\n          if [ -f ./gradlew ]; then chmod +x ./gradlew && ./gradlew assembleDebug; else gradle assembleDebug; fi\n      - uses: actions/upload-artifact@v4\n        with:\n          name: debug-apk\n          path: '**/build/outputs/apk/debug/*.apk'\n          if-no-files-found: warn\n";

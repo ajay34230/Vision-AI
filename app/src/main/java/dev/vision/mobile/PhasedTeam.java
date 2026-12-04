@@ -29,7 +29,7 @@ final class PhasedTeam {
   if(s==null||s.isEmpty()){Matcher m=DEFS.matcher(work);LinkedHashSet<String> names=new LinkedHashSet<>();while(m.find()&&names.size()<12)names.add(m.group(1));if(!names.isEmpty())s="defines "+String.join(", ",names);}
   if(s==null||s.isEmpty())for(String line:work.split("\n"))if(!line.trim().isEmpty()&&!line.trim().startsWith("```")){s=line.trim();break;}return cut(s==null?"":s,240);}
  /** Names the work defines (Python, Kotlin, Java, JS/TS, Go, Rust, C#…), used when the model skipped its SUMMARY line. */
- private static final Pattern DEFS=Pattern.compile("(?m)^\\s*(?:export\\s+)?(?:(?:public|private|protected|internal|static|final|abstract|open|data|async|override|suspend)\\s+)*(?:def|class|fun|function|interface|object|enum|struct|fn|func|type)\\s+([A-Za-z_][A-Za-z0-9_]*)");
+ static final Pattern DEFS=Pattern.compile("(?m)^\\s*(?:export\\s+)?(?:(?:public|private|protected|internal|static|final|abstract|open|data|async|override|suspend)\\s+)*(?:def|class|fun|function|interface|object|enum|struct|fn|func|type)\\s+([A-Za-z_][A-Za-z0-9_]*)");
  static String cut(String s,int max){if(s==null)return "";if(s.length()<=max)return s;return s.substring(0,Math.max(0,max-1))+"…";}
  static String tail(String s,int max){if(s==null)return "";if(s.length()<=max)return s;return "…"+s.substring(s.length()-(max-1));}
 
