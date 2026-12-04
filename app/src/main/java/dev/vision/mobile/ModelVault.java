@@ -163,7 +163,7 @@ public final class ModelVault {
     if(sourceSize>=0&&copied!=sourceSize)throw new IOException("Copied "+copied+" bytes but source reported "+sourceSize+" (truncated or changed source)");
     if(e.bytes>0&&copied!=e.bytes)throw new IOException("File is "+copied+" bytes; this model must be exactly "+e.bytes+" bytes");
     if(progress!=null)progress.verifying();
-    if(!e.sha256.equals(ModelCatalog.digestGguf(cancellable(new FileInputStream(tmp),cancel),max)))throw new IOException("Model checksum mismatch");
+    if(!e.sha256.equals(ModelCatalog.digest(e,cancellable(new FileInputStream(tmp),cancel),max)))throw new IOException("Model checksum mismatch");
     if(cancel!=null&&cancel.cancelled())throw new InterruptedIOException("Import cancelled");
     commit(tmp,dest);
     return dest;

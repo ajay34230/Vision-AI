@@ -16,6 +16,8 @@ Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Back
 
 - Stage T app testing engine DONE on the host (T01–T11): Projects › Testing with Shizuku/Accessibility drivers, APK import/inspect/install, explorer, reports, AI explain, fix → CI → reinstall → retest. **Next: run DEVICE_TEST_PLAN.md › Stage T on a real Android 14 phone** and log results in TEST_REPORT.md / BUGS.md.
 
+- Models + video DONE on the host (2026-12-04): LFM/quant/streamed text models, SD-Turbo, SD 1.5, Wan 2.1 video. **Next: on a phone, time SD-Turbo and a 9-frame Wan clip, and one streamed model** (record tok/s, peak memory, heat) in TEST_REPORT.md.
+
 ## Exact next phase
 Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,
 200/206/416 handling, Content-Range validation, truncation checks, Wi-Fi-only default + cellular opt-in, persisted

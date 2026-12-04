@@ -92,7 +92,7 @@ public class ImportScreenTest {
   String dlg=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ImportDialog.java")));
   ok(dlg.contains("setCancelable(false)")&&dlg.contains("s.canRetry()")&&dlg.contains("bar.setIndeterminate(pct<0&&s.canCancel())"),"dialog renders state");
   String vaultSrc=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/ModelVault.java")));
-  ok(vaultSrc.contains("digestGguf(cancellable(new FileInputStream(tmp),cancel),max)"),"verification polls cancel");
+  ok(vaultSrc.contains("digest(e,cancellable(new FileInputStream(tmp),cancel),max)"),"verification polls cancel");
   ModelCatalog.clearCustomEntries();
   System.out.println("ImportScreenTest passed "+checks);
  }

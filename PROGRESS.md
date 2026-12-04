@@ -716,3 +716,9 @@ background work with progress and animations; image generation/animation; >10 to
 ## 2026-12-04 — "Aurora" visual redesign (owner request)
 - Central restyle (StudioUi.Palette + MainActivity.paint): new palette with gradient colours, gradient primary buttons with press animation, gradient-border secondary buttons/cards/badges/composer, gradient headings, group accent bars, focus-highlighted fields, gradient switch tracks/progress, aurora page background, severity-coloured test issues.
 - StudioUiTest: contrast checks for white text on gradients and for severity colours; all suites pass; Robolectric screenshots of all pages in both themes reviewed.
+
+## 2026-12-04 — Permanent signing, more models, picture and video generation (owner request)
+- Release key (RSA 4096, to 2054) kept outside the repository; Gradle signs from VISION_KEYSTORE_* env vars; `.github/workflows/release.yml` builds signed releases from repository secrets.
+- 24 text models (LFM family, Q3/Q5/Q8 variants, 3 streamed) with shapes read from the pinned GGUF headers (`scripts/gguf-shape.py`); 7 host-run and added to HOST_VERIFIED.
+- Streamed models load without weight repacking (`use_extra_bufts=false`) so weights stay file-backed: an 8B model ran in a 1.5 GiB cgroup (1.9 tok/s) where the old mode was OOM-killed.
+- Images page: model picker (SDXS, SD-Turbo, SD 1.5, Wan 2.1 video), per-file downloads, Models › Image & video filter; JNI `nLoadParts` (allow-listed roles, `max_ram`) and `nGenerateVideo`; verifier accepts safetensors only for .safetensors parts. All four host-tested; phone untested.

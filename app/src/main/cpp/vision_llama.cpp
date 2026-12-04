@@ -14,8 +14,8 @@ static std::once_flag backend_once;
 static void error(JNIEnv *env,const char *msg){if(!env->ExceptionCheck())env->ThrowNew(env->FindClass("java/io/IOException"),msg);}
 static std::string bytes(JNIEnv *env,jbyteArray a){if(!a)throw std::runtime_error("Missing input");std::string s(env->GetArrayLength(a),'\0');env->GetByteArrayRegion(a,0,s.size(),reinterpret_cast<jbyte*>(s.data()));if(env->ExceptionCheck())throw std::runtime_error("JNI input failed");return s;}
 static bool abort_decode(void*){return cancelled.load();}
-extern "C" JNIEXPORT void JNICALL Java_dev_vision_mobile_NativeLlama_nLoad(JNIEnv *env,jclass,jbyteArray path){
- try{std::lock_guard<std::mutex> lock(model_lock);std::call_once(backend_once,[]{llama_backend_init();});if(model){llama_model_free(model);model=nullptr;}auto p=llama_model_default_params();p.n_gpu_layers=0;p.use_mmap=true;std::string file=bytes(env,path);model=llama_model_load_from_file(file.c_str(),p);if(!model)throw std::runtime_error("Unable to load GGUF model");}catch(const std::exception&e){error(env,e.what());}}
+extern "C" JNIEXPORT void JNICALL Java_dev_vision_mobile_NativeLlama_nLoad(JNIEnv *env,jclass,jbyteArray path,jboolean streamed){
+ try{std::lock_guard<std::mutex> lock(model_lock);std::call_once(backend_once,[]{llama_backend_init();});if(model){llama_model_free(model);model=nullptr;}auto p=llama_model_default_params();p.n_gpu_layers=0;p.use_mmap=true;if(streamed){p.use_extra_bufts=false;p.use_mlock=false;}std::string file=bytes(env,path);model=llama_model_load_from_file(file.c_str(),p);if(!model)throw std::runtime_error("Unable to load GGUF model");}catch(const std::exception&e){error(env,e.what());}}
 extern "C" JNIEXPORT void JNICALL Java_dev_vision_mobile_NativeLlama_nUnload(JNIEnv*,jclass){std::lock_guard<std::mutex> lock(model_lock);if(model){llama_model_free(model);model=nullptr;}}
 /* 05.17: text generated so far; separate lock so the UI can poll it while nGenerate holds model_lock. */
 static std::mutex partial_lock;static std::string partial_text;

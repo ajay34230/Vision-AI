@@ -73,6 +73,39 @@ public class ImageGenTest {
   BufferedImage db=ImageIO.read(new ByteArrayInputStream(bo.toByteArray()));
   for(int i=0;i<big.length;i++)check((db.getRGB(i%W,i/W)&0xFFFFFF)==(big[i]&0xFFFFFF),"large frame exact "+i);
   threw=false;try{ImageGen.writeGif(new ByteArrayOutputStream(),Collections.singletonList(new int[5]),2,2,100);}catch(IOException e){threw=true;}check(threw,"size mismatch rejected");
+  // picture/video model registry (07: SD-Turbo, SD 1.5, Wan 2.1 video)
+  check(ImageGen.MODELS.size()==4&&ImageGen.model("nope")==ImageGen.M_SDXS&&ImageGen.model("wan21")==ImageGen.M_WAN,"model lookup");
+  Set<String> pins=new HashSet<>();for(ModelCatalog.Entry e:ImageGen.allEntries()){check(ModelCatalog.known(e)&&ModelCatalog.auxiliary().contains(e),e.id+" known to downloader");check(ModelCatalog.find(e.id)==null&&ModelCatalog.findAny(e.id)==e,e.id+" kept out of text catalogue");
+   check(e.download.startsWith("https://huggingface.co/")&&e.download.matches(".*/resolve/[0-9a-f]{40}/.*"),e.id+" pinned to a commit");check(e.sha256.matches("[0-9a-f]{64}")&&pins.add(e.sha256),e.id+" unique SHA-256");check(e.bytes>100_000_000L,e.id+" size");}
+  for(ImageGen.Model m:ImageGen.MODELS){check(!m.parts.isEmpty()&&m.bytes()>0&&m.minRam>=m.minAvailable,m.id+" requirements");for(ImageGen.Part pt:m.parts)check(ImageGen.ROLES.contains(pt.role),m.id+" role allow-listed");
+   if(m.video)check(ImageGen.validateVideo(new ImageGen.Request("fox","",m.side,m.side,m.steps,m.cfg,1,m.method),m.frames)==null,m.id+" video defaults valid");else check(ImageGen.validate(m.request("fox",1))==null,m.id+" defaults valid");}
+  check(ImageGen.M_WAN.video&&ImageGen.M_WAN.parts.size()==3&&ImageGen.M_WAN.parts.get(2).entry.file.endsWith(".safetensors"),"Wan = video model + text encoder + safetensors VAE");
+  check(ImageGen.M_SD15.steps>1&&ImageGen.M_SD15.cfg>1&&ImageGen.M_TURBO.cfg==1f,"per-model defaults");
+  ImageGen.Request v=new ImageGen.Request("a fox","",256,256,8,5,1,"euler");
+  check(ImageGen.validateVideo(v,9)==null&&ImageGen.validateVideo(v,10)!=null&&ImageGen.validateVideo(v,3)!=null&&ImageGen.validateVideo(v,37)!=null,"frames must be 4n+1 in 5..33");
+  check(ImageGen.validateVideo(new ImageGen.Request("a fox","",250,256,8,5,1,""),9)!=null&&ImageGen.validateVideo(new ImageGen.Request("a fox","",528,528,8,5,1,""),9)!=null,"video side multiple of 16, max 512");
+  check(ImageGen.validateVideo(new ImageGen.Request(" ","",256,256,8,5,1,""),9)!=null&&ImageGen.validateVideo(v.withSteps(31),9)!=null,"empty prompt / steps rejected");
+  check(ImageGen.videoRamCap(ModelCatalog.GIB)==2&&ImageGen.videoRamCap(5*ModelCatalog.GIB)==4&&ImageGen.videoRamCap(20*ModelCatalog.GIB)==6,"video RAM cap 2..6 GiB");
+  // safetensors header accepted only for .safetensors parts; GGUF-only everywhere else
+  byte[] st=new byte[64];st[0]=40;st[8]='{';for(int i=9;i<48;i++)st[i]=' ';st[47]='}';
+  check(ModelCatalog.digestWeights(new ByteArrayInputStream(st),1000,true).length()==64,"safetensors header hashed");
+  try{ModelCatalog.digestGguf(new ByteArrayInputStream(st),1000);check(false,"GGUF-only path accepted safetensors");}catch(IOException e){checks++;}
+  byte[] badSt=st.clone();badSt[8]='x';try{ModelCatalog.digestWeights(new ByteArrayInputStream(badSt),1000,true);check(false,"badSt safetensors accepted");}catch(IOException e){checks++;}
+  byte[] huge=st.clone();huge[5]=1;try{ModelCatalog.digestWeights(new ByteArrayInputStream(huge),1000,true);check(false,"absurd header length accepted");}catch(IOException e){checks++;}
+  check(ModelCatalog.safetensors(ImageGen.WAN_VAE)&&!ModelCatalog.safetensors(ImageGen.WAN_DIT),"safetensors detection by file");
+  // app wiring: picker, per-file downloads, video path, allow-listed native roles
+  String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),"UTF-8");
+  check(ui.contains("for(ImageGen.Part p:m.parts)")&&ui.contains("modelDownloadControls(model,p.entry)"),"every file has download controls");
+  check(ui.contains("NativeImage.generateVideo(req,videoFrames,m.flowShift,m.fps)")&&ui.contains("ImageGen.writeGif(o,clip,side,side,1000/m.fps)"),"video generated and saved as GIF");
+  check(ui.contains("vault().verified(m.parts.get(i).entry)")&&ui.contains("ImageGen.videoRamCap(mem.availMem)"),"each part verified; RAM cap for video");
+  String ni=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/NativeImage.java")),"UTF-8");
+  check(ni.contains("if(!ImageGen.ROLES.contains(r))throw new IOException"),"native roles allow-listed in Java");
+  String cpp=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("imagegen/src/main/cpp/vision_sd.cpp")),"UTF-8");
+  check(cpp.contains("sd_generate_video(ctx, opt, &result)")&&cpp.contains("\"max_ram\"")&&cpp.contains("Java_dev_vision_mobile_NativeImage_nLoadParts"),"JNI video + max_ram");
+  // streamed text models load file-backed (no repacked copies)
+  String ll=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/cpp/vision_llama.cpp")),"UTF-8");
+  String ee=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/EmbeddedEngine.java")),"UTF-8");
+  check(ll.contains("if(streamed){p.use_extra_bufts=false;")&&ee.contains("backend.load(file.getAbsolutePath(),ModelCompat.STREAMED.contains(id))"),"streamed models skip weight repacking");
   System.out.println("ImageGenTest OK ("+checks+" checks)");
  }
  static int PALETTE(Random r){int[] lv6={0,51,102,153,204,255};int g=r.nextInt(7)*255/6;return lv6[r.nextInt(6)]<<16|g<<8|lv6[r.nextInt(6)];}

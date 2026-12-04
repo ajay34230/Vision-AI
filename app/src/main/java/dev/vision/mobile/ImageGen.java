@@ -8,6 +8,69 @@ public final class ImageGen {
   "https://huggingface.co/concedo/sdxs-512-tinySDdistilled-GGUF",
   "https://huggingface.co/concedo/sdxs-512-tinySDdistilled-GGUF/resolve/3144d898d61492f8382ffcabec055733fc5b2a0e/sdxs-512-tinySDdistilled_Q8_0.gguf",
   682_847_200L,3*ModelCatalog.GIB,ModelCatalog.GIB+ModelCatalog.GIB/2,"409ab23582ee074c6b9d5395784fc0741b0599fb9d138686c69087c71678eb6a","openrail++","Q8_0");
+ static final long MB=1024L*1024;
+ /** SD-Turbo (distilled SD 2.1, 1–4 steps, no guidance), 8-bit UNet + f16 rest. Stability AI community licence. */
+ public static final ModelCatalog.Entry SD_TURBO=new ModelCatalog.Entry("SD-Turbo-Image-GGUF","sd-turbo-f16-q8_0.gguf",
+  "https://huggingface.co/Green-Sky/SD-Turbo-GGUF",
+  "https://huggingface.co/Green-Sky/SD-Turbo-GGUF/resolve/19a31586d02d64a73b4419bc193b3ecfaf38e1f0/sd_turbo-f16-q8_0.gguf",
+  2_023_745_376L,6*ModelCatalog.GIB,4*ModelCatalog.GIB,"d50be7655f0a554cf8041c145d88b210bd5f3c545423119dee62ae08cae51580","Stability AI Community","Q8_0");
+ /** Stable Diffusion 1.5 (full multi-step model), 4-bit. CreativeML OpenRAIL-M. */
+ public static final ModelCatalog.Entry SD15=new ModelCatalog.Entry("SD-1.5-Image-GGUF","sd-1.5-q4_0.gguf",
+  "https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF",
+  "https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/031b5f5df991f511b3f5fa8fed6d99048ababb69/stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf",
+  1_566_768_416L,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f","CreativeML OpenRAIL-M","Q4_0");
+ /** Wan 2.1 text-to-video 1.3B: three files (video model, UMT5-XXL text encoder, VAE). Apache-2.0. */
+ public static final ModelCatalog.Entry WAN_DIT=new ModelCatalog.Entry("Wan2.1-T2V-1.3B-Video-GGUF","wan2.1-t2v-1.3b-q4_k_m.gguf",
+  "https://huggingface.co/samuelchristlie/Wan2.1-T2V-1.3B-GGUF",
+  "https://huggingface.co/samuelchristlie/Wan2.1-T2V-1.3B-GGUF/resolve/5a512b15fc35d1b67a074cfe55a591be9e9ef9b5/Wan2.1-T2V-1.3B-Q4_K_M.gguf",
+  982_716_640L,8*ModelCatalog.GIB,9*ModelCatalog.GIB/2,"1e22a68152e6c4432524c61c78185efa35e6b305483ceb5fe238b2d51964cea7","Apache-2.0","Q4_K_M");
+ public static final ModelCatalog.Entry WAN_T5=new ModelCatalog.Entry("UMT5-XXL-Encoder-Video-GGUF","umt5-xxl-encoder-q3_k_s.gguf",
+  "https://huggingface.co/city96/umt5-xxl-encoder-gguf",
+  "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/b535255bee98c2b0a59ea7c0ae2dcd0c6657b3b7/umt5-xxl-encoder-Q3_K_S.gguf",
+  2_858_489_696L,8*ModelCatalog.GIB,9*ModelCatalog.GIB/2,"f64f8d6dc4d8a24276df69d0ccea789aae686f7417950a41e6568c30cb478a5c","Apache-2.0","Q3_K_S");
+ public static final ModelCatalog.Entry WAN_VAE=new ModelCatalog.Entry("Wan2.1-VAE-Video","wan_2.1_vae.safetensors",
+  "https://huggingface.co/Comfy-Org/Wan-2.1",
+  "https://huggingface.co/Comfy-Org/Wan-2.1/resolve/d6258323e18f14c60d37899da97ca555f3118259/split_files/vae/wan_2.1_vae.safetensors",
+  253_815_318L,8*ModelCatalog.GIB,9*ModelCatalog.GIB/2,"2fc39d31359a4b0a64f55876d8ff7fa8d780956ae2cb13463b0223e15148976b","Apache-2.0","F16");
+
+ /** One file of a model and the engine option it is passed as. */
+ public static final class Part{public final String role;public final ModelCatalog.Entry entry;Part(String role,ModelCatalog.Entry e){this.role=role;entry=e;}}
+ /** A picture or video model as offered on the Images page, with its tuned defaults. */
+ public static final class Model{
+  public final String id,name,blurb;public final boolean video;public final List<Part> parts;public final int side,steps,frames,fps;public final float cfg,flowShift;public final String method,scheduler,status;public final long minRam,minAvailable;
+  Model(String id,String name,String blurb,boolean video,int side,int steps,float cfg,String method,String scheduler,float flowShift,int frames,int fps,long minRam,long minAvailable,String status,Part... parts){this.id=id;this.name=name;this.blurb=blurb;this.video=video;this.side=side;this.steps=steps;this.cfg=cfg;this.method=method;this.scheduler=scheduler;this.flowShift=flowShift;this.frames=frames;this.fps=fps;this.minRam=minRam;this.minAvailable=minAvailable;this.status=status;this.parts=Collections.unmodifiableList(Arrays.asList(parts));}
+  public long bytes(){long b=0;for(Part p:parts)b+=p.entry.bytes;return b;}
+  public List<ModelCatalog.Entry> entries(){List<ModelCatalog.Entry> l=new ArrayList<>();for(Part p:parts)l.add(p.entry);return l;}
+  /** The request for a still with this model's defaults. */
+  public Request request(String prompt,long seed){return new Request(prompt,"",side,side,steps,cfg,seed,method);}
+ }
+ public static final Model M_SDXS=new Model("sdxs","SDXS 512 (fastest)","One-step model: a picture in seconds. 512×512, simple scenes.",false,512,1,1f,"euler_a","",0,0,0,3*ModelCatalog.GIB,ModelCatalog.GIB+ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SDXS));
+ public static final Model M_TURBO=new Model("sd-turbo","SD-Turbo (fast, better)","Distilled Stable Diffusion 2.1: good pictures in 1–4 steps. 512×512.",false,512,2,1f,"euler_a","",0,0,0,6*ModelCatalog.GIB,4*ModelCatalog.GIB,"Host-tested, phone untested",new Part("model_path",SD_TURBO));
+ public static final Model M_SD15=new Model("sd15","Stable Diffusion 1.5 (classic)","The full 1.5 model: 20 steps with guidance, best with a negative prompt. Slow on a phone (minutes).",false,512,20,7f,"euler_a","",0,0,0,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SD15));
+ public static final Model M_WAN=new Model("wan21","Wan 2.1 text-to-video 1.3B","Real motion video from text (Apache-2.0). Three files, 4 GB. Very slow on a phone: a short clip at 256 px can take a long time. Flagship phones with 8 GB+ RAM only.",true,256,8,5f,"euler","",3f,9,8,8*ModelCatalog.GIB,9*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("diffusion_model_path",WAN_DIT),new Part("t5xxl_path",WAN_T5),new Part("vae_path",WAN_VAE));
+ public static final List<Model> MODELS=Collections.unmodifiableList(Arrays.asList(M_SDXS,M_TURBO,M_SD15,M_WAN));
+ public static Model model(String id){for(Model m:MODELS)if(m.id.equals(id))return m;return M_SDXS;}
+ /** Every file the downloader and vault may handle for pictures and video. */
+ public static List<ModelCatalog.Entry> allEntries(){List<ModelCatalog.Entry> l=new ArrayList<>();for(Model m:MODELS)for(Part p:m.parts)if(!l.contains(p.entry))l.add(p.entry);return l;}
+ /** Engine context options allowed from Java; anything else is refused before it reaches native code. */
+ public static final Set<String> ROLES=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("model_path","diffusion_model_path","t5xxl_path","vae_path")));
+ public static final int MAX_VIDEO_FRAMES=33,MAX_VIDEO_SIDE=512,MAX_VIDEO_STEPS=30;
+ /**
+  * Resident-weight cap for video in GiB: free memory minus 1 GiB of headroom, between 2 and 6. Under the cap the engine
+  * releases idle parts (the 2.9 GB text encoder once the prompt is encoded) and re-reads them from storage when needed.
+  */
+ public static int videoRamCap(long availableBytes){long g=availableBytes/ModelCatalog.GIB-1;return (int)Math.max(2,Math.min(6,g));}
+ /** Wan needs 4n+1 frames and sides that are multiples of 16; null when valid. */
+ public static String validateVideo(Request r,int frames){
+  if(r.prompt==null||r.prompt.trim().isEmpty())return "Describe the video you want";
+  if(r.prompt.length()>MAX_PROMPT||r.negative.length()>MAX_PROMPT)return "Prompt is too long (max "+MAX_PROMPT+" characters)";
+  if(r.width<128||r.height<128||r.width>MAX_VIDEO_SIDE||r.height>MAX_VIDEO_SIDE||r.width%16!=0||r.height%16!=0)return "Video size must be a multiple of 16 between 128 and "+MAX_VIDEO_SIDE;
+  if(frames<5||frames>MAX_VIDEO_FRAMES||(frames-1)%4!=0)return "Frames must be 5, 9, 13 … "+MAX_VIDEO_FRAMES;
+  if(r.steps<1||r.steps>MAX_VIDEO_STEPS)return "Steps must be 1-"+MAX_VIDEO_STEPS;
+  if(!(r.cfg>=1f&&r.cfg<=20f))return "Guidance must be 1-20";
+  if(r.seed<0)return "Seed must not be negative";
+  return null;
+ }
  public static final int MIN_SIDE=128,MAX_SIDE=768,MAX_STEPS=30,MAX_FRAMES=16,MAX_PROMPT=1000;
  public static final class Request {
   public final String prompt,negative,method;public final int width,height,steps;public final float cfg;public final long seed;

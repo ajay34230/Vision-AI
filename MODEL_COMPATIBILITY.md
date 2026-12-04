@@ -68,6 +68,68 @@ pinned from `/resolve/main/` to commit SHAs.
 - Follow-up: Qwen3.5 and DeepSeek-R1 emit `<think>…</think>` reasoning; the chat shows it, and agent/edit parsing must
   strip or reject it (tracked in NEXT_TASK).
 
+## LFM family, quantisation variants and streamed models (2026-12-04)
+24 catalogue entries added (33 text models in total). Each row's pinned commit, exact size, LFS SHA-256, architecture,
+layers and KV bytes per token were read from the pinned file's GGUF header over HTTP range requests
+(`scripts/gguf-shape.py`), not typed by hand.
+- **LFM (Liquid AI):** LFM2.5-230M (Q4_K_M, Q8_0), LFM2.5-350M (Q4_K_M, Q8_0), LFM2-350M, LFM2-700M (Q4_K_M, Q8_0),
+  LFM2.5-1.2B-Instruct (Q4_K_M, Q5_K_M, Q8_0), LFM2.5-1.2B-Thinking, LFM2.5-2.6B (Q4_K_M, Q8_0), LFM2.5-8B-A1B (MoE),
+  LFM2.5-24B-A2B (streamed).
+- **More quantisations:** Qwen2.5-Coder 0.5B Q8_0, 1.5B Q5_K_M and Q8_0, 7B Q3_K_M; Qwen3.5-2B Q8_0 and Q3_K_M;
+  Gemma-3-1B Q8_0.
+- **Streamed from storage:** Qwen2.5-Coder-14B (9 GB), Qwen3-Coder-30B-A3B (18.6 GB), LFM2.5-24B-A2B.
+
+Host run (`scripts/host-native-test.sh`, llama.cpp b10000, x86_64, 4 threads, context 2048, output limit 256; files
+downloaded by the production `ModelDownloads` with size and SHA-256 checks; same prompt as above). All 7 passed,
+including streaming of partial output and cancellation. They are now in `ModelCompat.HOST_VERIFIED`.
+
+| Model | Arch | Load ms | Output tokens | Complete | tok/s | Result |
+|---|---|---|---|---|---|---|
+| LFM2.5-350M | lfm2 | 204 | 10 | yes | 54.9 | correct `sum` function |
+| LFM2-700M | lfm2 | 371 | 18 | yes | 36.1 | correct |
+| LFM2.5-1.2B-Instruct | lfm2 | 576 | 17 | yes | 28.9 | correct |
+| LFM2.5-1.2B-Thinking | lfm2 | 555 | 256 | no (output limit) | 34.2 | reasoning in `<think>`; reported as truncated |
+| LFM2.5-2.6B | lfm2 | 1239 | 256 | no (output limit) | 18.3 | reasoning in `<think>`; reported as truncated |
+| Qwen2.5-Coder-1.5B Q8_0 | qwen2 | 242 | 16 | yes | 9.4 | correct |
+| LFM2.5-8B-A1B (MoE) | lfm2moe | 3930 | 184 | yes | 21.1 | correct after `<think>` |
+
+Variants not in this table (other quantisations of models above, the 230M, the 7B Q3_K_M) are marked untested in the
+app; their shapes come from the pinned headers.
+
+### "AirLLM-style" big models: what Vision does instead
+AirLLM is a Python/PyTorch desktop library and cannot run inside an Android app. Vision gets the same effect (a model
+larger than RAM) with llama.cpp memory-mapping: streamed models load with `use_mmap` and **without weight repacking**
+(`use_extra_bufts=false`), so the weights stay file-backed and Android pages them in from storage as layers run.
+Evidence (`scripts/host-stream-test.sh`, LFM2.5-8B-A1B, 4.8 GiB file, inside a 1.5 GiB cgroup memory limit):
+
+| Load mode | Result |
+|---|---|
+| streamed (new) | 48 tokens at **1.90 tok/s**, correct output; anonymous memory 81 MiB, file pages 1.4 GiB, cgroup peak 1.50 GiB |
+| normal (repacked weights) | **killed by the OOM killer**: llama.cpp builds a 3.75 GiB repacked copy (`CPU_REPACK`) |
+
+Limits, stated in the app: streamed models are very slow (storage speed decides tokens/s; dense 14B models read
+every weight for every token), they need free storage for the whole file, they are excluded from recommendations and
+team roles, the first load asks for confirmation, and **the three streamed catalogue models themselves have not been
+run** (host disk/time); only the mechanism was proven with the 8B file above. Phone storage is slower than the host
+SSD, so expect lower speed.
+
+## Picture and video models (2026-12-04)
+Engine: stable-diffusion.cpp `5fdf590` via `libvision_sd` (`NativeImage.load(roles, paths, threads, maxRamGiB)`; roles
+allow-listed in Java: model_path, diffusion_model_path, t5xxl_path, vae_path). Host run
+`scripts/host-image-models-test.sh`, x86_64, 4 threads; every file verified against its pinned SHA-256 first.
+
+| Model | Files (pinned) | Size | Defaults | Host time | Peak RSS | Result |
+|---|---|---|---|---|---|---|
+| SDXS-512 | concedo Q8_0 | 683 MB | 512², 1 step, cfg 1 | 6.3 s | 1.3 GiB | correct scene |
+| SD-Turbo | Green-Sky q8_0 (`19a3158`) | 2.02 GB | 512², 2 steps, cfg 1 | 39.6 s | 3.7 GiB | good detailed picture |
+| SD 1.5 | second-state Q4_0 (`031b5f5`) | 1.57 GB | 512², 20 steps, cfg 7 | 315 s | 3.2 GiB | coherent, slower |
+| Wan 2.1 T2V 1.3B | samuelchristlie Q4_K_M + city96 UMT5-XXL Q3_K_S + Comfy-Org VAE (safetensors) | 4.10 GB | 256², 9 frames, 8 steps, cfg 5, flow shift 3 | 183 s | 6.8 GiB (4.1 GiB with `max_ram` 3) | real motion (fox running in snow) |
+
+The app caps video weights at free memory − 1 GiB (2–6 GiB) so the engine frees the text encoder after encoding.
+Requirements shown in the app: SDXS 3 GiB RAM, SD-Turbo / SD 1.5 6 GiB, Wan 8 GiB RAM and 4.5 GiB free. A phone CPU is
+several times slower than this host; none of these has run on a phone (labelled "phone untested").
+Licences: SDXS openrail++, SD-Turbo Stability AI Community, SD 1.5 CreativeML OpenRAIL-M, Wan/UMT5/VAE Apache-2.0.
+
 ## Memory estimates (05.14 / 05.15)
 - Physical RAM = `MemoryInfo.advertisedMem` (API 34+) or `totalMem` rounded up to the marketed size when within 20 %
   (an "8 GB" phone reports ~7.3 GiB usable). Used for the catalogue `minRam` check and recommendations.

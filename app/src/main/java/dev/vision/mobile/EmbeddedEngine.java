@@ -3,7 +3,7 @@ import java.io.*;
 /** Single process-owned model. All generation is local; no HTTP transport or fallback. */
 public final class EmbeddedEngine {
  public static final String ENDPOINT="embedded://llama";
- public interface Backend {void load(String path)throws IOException;void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
+ public interface Backend {void load(String path)throws IOException;/** Streamed (very large) models keep weights file-backed (mmap, no repacked copies) so Android can page them in and out. */default void load(String path,boolean streamed)throws IOException{load(path);}void unload();void prepare();Result generate(String prompt,int context,int output,int threads)throws IOException;void cancel();/** Text generated so far by the running call (05.17); "" when not supported. */default String partial(){return "";}}
  public static final class Result {public final String text;public final int tokens;public final long millis;/** 05.20: output stopped at the token limit, not at end-of-generation. */public final boolean truncated;public Result(String text,int tokens,long millis){this(text,tokens,millis,false);}public Result(String text,int tokens,long millis,boolean truncated){this.text=text;this.tokens=tokens;this.millis=millis;this.truncated=truncated;}public String stats(){return tokens+" output tokens / "+millis+" ms ("+String.format(java.util.Locale.ROOT,"%.2f",tokens*1000.0/Math.max(1,millis))+" tok/s including prefill)";}}
  private final Backend backend;private String loaded;private boolean running,cancelled;private int context=DEFAULT_CONTEXT,output=DEFAULT_OUTPUT,threads=DEFAULT_THREADS;private Result last;
  public EmbeddedEngine(Backend backend){this.backend=backend;}
@@ -25,7 +25,7 @@ public final class EmbeddedEngine {
  public synchronized int[] limits(){return new int[]{context,output,threads};}
  public synchronized void configure(int context,int output,int threads)throws IOException{idle();String why=invalidLimits(context,output,threads);if(why!=null)throw new IOException(why);this.context=context;this.output=output;this.threads=threads;}
  private void idle()throws IOException{if(running)throw new IOException("Local generation in progress");}
- public synchronized void load(String id,File file)throws IOException{idle();if(!file.isFile())throw new IOException("Model file missing");ModelCompat.requireSupported(file);loaded=null;last=null;backend.unload();backend.load(file.getAbsolutePath());loaded=id;}
+ public synchronized void load(String id,File file)throws IOException{idle();if(!file.isFile())throw new IOException("Model file missing");ModelCompat.requireSupported(file);loaded=null;last=null;backend.unload();backend.load(file.getAbsolutePath(),ModelCompat.STREAMED.contains(id));loaded=id;}
  public synchronized void unload()throws IOException{idle();backend.unload();loaded=null;last=null;}
  public synchronized String loaded(){return loaded;}
  public synchronized Result last(){return last;}

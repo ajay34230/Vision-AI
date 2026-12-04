@@ -32,6 +32,7 @@ public final class ModelCompat {
   for(String id:new String[]{"Qwen2.5-Coder-0.5B-Instruct-GGUF","Qwen2.5-Coder-1.5B-Instruct-GGUF","Qwen2.5-Coder-3B-Instruct-GGUF","Qwen2.5-Coder-7B-Instruct-GGUF","DeepSeek-R1-Distill-Qwen-1.5B-GGUF"})m.put(id,"qwen2");
   m.put("Qwen3.5-0.8B-Instruct-GGUF","qwen35");m.put("Qwen3.5-2B-Instruct-GGUF","qwen35");
   m.put("LFM2-1.2B-Instruct-GGUF","lfm2");m.put("Gemma-3-1B-IT-GGUF","gemma3");
+  m.put("LFM2.5-230M-GGUF","lfm2");m.put("LFM2.5-230M-Q8_0-GGUF","lfm2");m.put("LFM2.5-350M-GGUF","lfm2");m.put("LFM2.5-350M-Q8_0-GGUF","lfm2");m.put("LFM2-350M-GGUF","lfm2");m.put("LFM2-700M-GGUF","lfm2");m.put("LFM2-700M-Q8_0-GGUF","lfm2");m.put("LFM2.5-1.2B-Instruct-GGUF","lfm2");m.put("LFM2.5-1.2B-Instruct-Q5_K_M-GGUF","lfm2");m.put("LFM2.5-1.2B-Instruct-Q8_0-GGUF","lfm2");m.put("LFM2.5-1.2B-Thinking-GGUF","lfm2");m.put("LFM2.5-2.6B-GGUF","lfm2");m.put("LFM2.5-2.6B-Q8_0-GGUF","lfm2");m.put("LFM2.5-8B-A1B-GGUF","lfm2moe");m.put("LFM2.5-24B-A2B-Streamed-GGUF","lfm2moe");m.put("Qwen2.5-Coder-0.5B-Instruct-Q8_0-GGUF","qwen2");m.put("Qwen2.5-Coder-1.5B-Instruct-Q5_K_M-GGUF","qwen2");m.put("Qwen2.5-Coder-1.5B-Instruct-Q8_0-GGUF","qwen2");m.put("Qwen2.5-Coder-7B-Instruct-Q3_K_M-GGUF","qwen2");m.put("Qwen3.5-2B-Instruct-Q8_0-GGUF","qwen35");m.put("Qwen3.5-2B-Instruct-Q3_K_M-GGUF","qwen35");m.put("Gemma-3-1B-IT-Q8_0-GGUF","gemma3");m.put("Qwen2.5-Coder-14B-Instruct-Streamed-GGUF","qwen2");m.put("Qwen3-Coder-30B-A3B-Streamed-GGUF","qwen3moe");
   CATALOG_ARCH=Collections.unmodifiableMap(m);
  }
  /** Parsed from the pinned GGUF files (scripts/host-native-test.sh re-checks this table against real downloads). */
@@ -47,13 +48,51 @@ public final class ModelCompat {
   m.put("Qwen3.5-0.8B-Instruct-GGUF",new Shape("qwen35",24,12288,248320));
   m.put("Qwen3.5-2B-Instruct-GGUF",new Shape("qwen35",24,12288,248320));
   m.put("Gemma-3-1B-IT-GGUF",new Shape("gemma3",26,26624,262144));
+  m.put("LFM2.5-230M-GGUF",new Shape("lfm2",14,12288,65536));
+  m.put("LFM2.5-230M-Q8_0-GGUF",new Shape("lfm2",14,12288,65536));
+  m.put("LFM2.5-350M-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2.5-350M-Q8_0-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2-350M-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2-700M-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2-700M-Q8_0-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2.5-1.2B-Instruct-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2.5-1.2B-Instruct-Q5_K_M-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2.5-1.2B-Instruct-Q8_0-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2.5-1.2B-Thinking-GGUF",new Shape("lfm2",16,12288,65536));
+  m.put("LFM2.5-2.6B-GGUF",new Shape("lfm2",30,16384,128000));
+  m.put("LFM2.5-2.6B-Q8_0-GGUF",new Shape("lfm2",30,16384,128000));
+  m.put("LFM2.5-8B-A1B-GGUF",new Shape("lfm2moe",24,12288,128000));
+  m.put("LFM2.5-24B-A2B-Streamed-GGUF",new Shape("lfm2moe",40,20480,128000));
+  m.put("Qwen2.5-Coder-0.5B-Instruct-Q8_0-GGUF",new Shape("qwen2",24,12288,151936));
+  m.put("Qwen2.5-Coder-1.5B-Instruct-Q5_K_M-GGUF",new Shape("qwen2",28,28672,151936));
+  m.put("Qwen2.5-Coder-1.5B-Instruct-Q8_0-GGUF",new Shape("qwen2",28,28672,151936));
+  m.put("Qwen2.5-Coder-7B-Instruct-Q3_K_M-GGUF",new Shape("qwen2",28,57344,152064));
+  m.put("Qwen3.5-2B-Instruct-Q8_0-GGUF",new Shape("qwen35",24,12288,248320));
+  m.put("Qwen3.5-2B-Instruct-Q3_K_M-GGUF",new Shape("qwen35",24,12288,248320));
+  m.put("Gemma-3-1B-IT-Q8_0-GGUF",new Shape("gemma3",26,26624,262144));
+  m.put("Qwen2.5-Coder-14B-Instruct-Streamed-GGUF",new Shape("qwen2",48,196608,152064));
+  m.put("Qwen3-Coder-30B-A3B-Streamed-GGUF",new Shape("qwen3moe",48,98304,151936));
   CATALOG_SHAPE=Collections.unmodifiableMap(m);
  }
  /** 08.08: catalogue models that loaded and answered correctly with the pinned runtime on the host harness (not on a phone). */
  static final Set<String> HOST_VERIFIED=Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
   "Qwen2.5-Coder-0.5B-Instruct-GGUF","Qwen2.5-Coder-1.5B-Instruct-GGUF","Qwen3.5-0.8B-Instruct-GGUF","Qwen3.5-2B-Instruct-GGUF",
-  "Gemma-3-1B-IT-GGUF","LFM2-1.2B-Instruct-GGUF","DeepSeek-R1-Distill-Qwen-1.5B-GGUF")));
+  "Gemma-3-1B-IT-GGUF","LFM2-1.2B-Instruct-GGUF","DeepSeek-R1-Distill-Qwen-1.5B-GGUF",
+  // 2026-12-04 host run (scripts/host-native-test.sh, b10000): LFM2/LFM2.5 family and a Q8_0 variant
+  "LFM2.5-350M-GGUF","LFM2.5-1.2B-Instruct-GGUF","LFM2.5-1.2B-Thinking-GGUF","LFM2-700M-GGUF","LFM2.5-2.6B-GGUF",
+  "Qwen2.5-Coder-1.5B-Instruct-Q8_0-GGUF","LFM2.5-8B-A1B-GGUF")));
  public static boolean hostVerified(ModelCatalog.Entry e){return e!=null&&HOST_VERIFIED.contains(e.id);}
+ /**
+  * Big models streamed from storage (the AirLLM idea, done with llama.cpp's memory-mapped weights): only a working set of
+  * the weights stays in RAM and the rest is read from storage as each layer runs. Loads with far less free RAM, but every
+  * word can take seconds. Mixture-of-experts models (few active weights per word) suffer least.
+  */
+ static final Set<String> STREAMED=Collections.unmodifiableSet(new HashSet<>(Arrays.asList("LFM2.5-24B-A2B-Streamed-GGUF","Qwen2.5-Coder-14B-Instruct-Streamed-GGUF","Qwen3-Coder-30B-A3B-Streamed-GGUF")));
+ /** Weights assumed resident while a streamed model runs; the rest stays on storage. */
+ static final long STREAM_WORKING_SET=3L*ModelCatalog.GIB/2;
+ public static boolean streamed(ModelCatalog.Entry e){return e!=null&&STREAMED.contains(e.id);}
+ /** Bytes of weights that must fit in RAM: all of them, or only the working set for streamed models. */
+ public static long residentWeights(ModelCatalog.Entry e,long weightBytes){return streamed(e)?Math.min(weightBytes,STREAM_WORKING_SET):weightBytes;}
  public static Shape catalogShape(ModelCatalog.Entry e){return e==null?null:CATALOG_SHAPE.get(e.id);}
 
  /** Matches vision_llama.cpp (n_ubatch=128): the logits buffer dominates the compute buffer. */

@@ -1,5 +1,13 @@
 # TEST_REPORT.md
 
+## 2026-12-04 models run (LFM, quantisations, streamed, picture and video)
+- Text (`scripts/host-native-test.sh`, b10000, 4 threads): LFM2.5-350M, LFM2-700M, LFM2.5-1.2B-Instruct, LFM2.5-1.2B-Thinking, LFM2.5-2.6B, Qwen2.5-Coder-1.5B Q8_0, LFM2.5-8B-A1B — all downloaded by the production downloader (size + SHA-256), loaded, generated, streamed and cancelled. Table in MODEL_COMPATIBILITY.md.
+- Streamed (`scripts/host-stream-test.sh`, 1.5 GiB cgroup): LFM2.5-8B-A1B (4.8 GiB) generated 48 tokens at 1.90 tok/s in streamed mode; the old load mode was OOM-killed. The three streamed catalogue models were not run.
+- Pictures/video (`scripts/host-image-models-test.sh`, sd.cpp `5fdf590`, 4 threads, x86_64): SDXS 6.3 s, SD-Turbo 39.6 s (2 steps), SD 1.5 315 s (20 steps), Wan 2.1 9 frames 256×256 8 steps 183 s (peak RSS 6.8 GiB; 4.1 GiB with the 3 GiB cap, same output). Pinned SHA-256 verified for all 7 files incl. the safetensors VAE; same seed reproduces the same picture; video frames change (7.7/255 mean). Outputs checked by eye.
+- `bash scripts/test-core.sh`: all suites pass (ImageGenTest and ModelHubTest extended). Robolectric screenshots of the Images page (Wan selected) and Models › Image & video.
+- Release APK: Vision-0.17.0-release.apk, 53.4 MB, signed with the permanent release key (certificate SHA-256 7f0d9385…761e18e8), 16 KB aligned, SHA-256 1347f7cc1f66a15221abf93ca1fd5ae9afdaa4d1701d53c6e3e1a4c61904128c. Debug APK with both native engines builds; the new JNI symbols are present in arm64 libvision_sd.so.
+- Not run: anything on a phone.
+
 ## 2026-12-04 release APK (Aurora redesign)
 `gradle :app:assembleRelease` with native engines (lint steps skipped: Maven Central returned HTTP 429 for lint's own dependencies), zipaligned (16 KB) and signed with a test key kept outside the repository. Result: Vision-0.16.0-release.apk, 53.4 MB, arm64-v8a (libvision_llama.so 3.5 MB, libvision_sd.so 49.4 MB), targetSdk 35, not debuggable, SHA-256 421eab0c315b9277ef0365939a62abe73e89b401c8e03f3ac3279ea177cd096e. Not yet installed on a phone.
 

@@ -19,12 +19,21 @@ public class ModelHubTest {
   ok(ids(ModelHub.filter(all,ModelHub.Tab.INSTALLED,"",ModelHub.ALL,inst,tr)).equals(Arrays.asList("Gemma-3-1B-IT-GGUF",custom.id)),"installed incl. custom");
   ok(ids(ModelHub.filter(all,ModelHub.Tab.TRANSFERS,"",ModelHub.ALL,inst,tr)).equals(Collections.singletonList("LFM2-1.2B-Instruct-GGUF")),"transfers");
   ok(ids(ModelHub.filter(all,ModelHub.Tab.IMPORT,"",ModelHub.ALL,inst,tr)).equals(Collections.singletonList(custom.id)),"import tab lists custom entries");
-  ok(ids(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"coder 7b",ModelHub.ALL,inst,tr)).equals(Collections.singletonList("Qwen2.5-Coder-7B-Instruct-GGUF")),"multi-word search");
-  ok(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"qwen35",ModelHub.ALL,inst,tr).size()==2,"search by architecture");
+  ok(ids(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"coder 7b",ModelHub.ALL,inst,tr)).equals(Arrays.asList("Qwen2.5-Coder-7B-Instruct-GGUF","Qwen2.5-Coder-7B-Instruct-Q3_K_M-GGUF")),"multi-word search");
+  ok(ids(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"coder 7b q3_k_m",ModelHub.ALL,inst,tr)).equals(Collections.singletonList("Qwen2.5-Coder-7B-Instruct-Q3_K_M-GGUF")),"search by quantisation");
+  ok(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"","LFM",inst,tr).size()==15&&ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"","Streamed",inst,tr).size()==3,"LFM family and streamed chip");
+  ok(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"qwen35",ModelHub.ALL,inst,tr).size()==4,"search by architecture");
   ok(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"MIT",ModelHub.ALL,inst,tr).size()>=1,"search by licence");
   ok(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"",ModelHub.ALL,inst,tr).size()==ModelHub.filter(all,ModelHub.Tab.AVAILABLE,null,null,inst,tr).size(),"null query/family = all");
   for(ModelCatalog.Entry e:ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"","Qwen",inst,tr))ok(ModelHub.family(e).equals("Qwen"),"family filter");
   ok(ModelHub.family(ModelCatalog.find("DeepSeek-R1-Distill-Qwen-1.5B-GGUF")).equals("DeepSeek"),"DeepSeek not counted as Qwen");
+  // picture/video models appear in the hub (set up on the Images page)
+  ok(ModelHub.media(ModelHub.Tab.AVAILABLE,"",ModelHub.ALL,m->false,m->false).size()==ImageGen.MODELS.size(),"all media models available");
+  ok(ModelHub.media(ModelHub.Tab.AVAILABLE,"video",ModelHub.MEDIA,m->false,m->false).equals(Collections.singletonList(ImageGen.M_WAN)),"video search");
+  ok(ModelHub.media(ModelHub.Tab.AVAILABLE,"",ModelHub.MEDIA,m->m==ImageGen.M_SDXS,m->false).size()==ImageGen.MODELS.size()-1,"installed media hidden from Available");
+  ok(ModelHub.media(ModelHub.Tab.INSTALLED,"",ModelHub.ALL,m->m==ImageGen.M_SDXS,m->false).equals(Collections.singletonList(ImageGen.M_SDXS)),"installed tab");
+  ok(ModelHub.media(ModelHub.Tab.TRANSFERS,"",ModelHub.ALL,m->false,m->m==ImageGen.M_TURBO).equals(Collections.singletonList(ImageGen.M_TURBO)),"transfers tab");
+  ok(ModelHub.media(ModelHub.Tab.AVAILABLE,"","LFM",m->false,m->false).isEmpty()&&ModelHub.media(ModelHub.Tab.IMPORT,"",ModelHub.ALL,m->false,m->false).isEmpty(),"other families / import tab hide media");
   for(ModelCatalog.Entry e:all)ok(Arrays.asList(ModelHub.FAMILIES).contains(ModelHub.family(e)),"every model has a filter chip: "+e.id);
   ok(ModelHub.transferState(ModelDownloads.State.PAUSED)&&ModelHub.transferState(ModelDownloads.State.FAILED)&&!ModelHub.transferState(ModelDownloads.State.INSTALLED)&&!ModelHub.transferState(ModelDownloads.State.READY),"transfer states");
   for(ModelHub.Tab t:ModelHub.Tab.values()){ok(!ModelHub.emptyText(t,false).isEmpty(),"empty text "+t);}

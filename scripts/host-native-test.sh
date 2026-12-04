@@ -12,5 +12,5 @@ BUILD=$(mktemp -d)/host; OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
 cmake -S scripts/host-native -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DLLAMA_SRC="$LLAMA_SRC" >/dev/null
 cmake --build "$BUILD" --target vision_llama -j"$(nproc)" >/dev/null
-javac --release 17 -d "$OUT" app/src/main/java/dev/vision/mobile/{ModelCatalog,ModelVault,ModelDownloads,ModelCompat,ModelCatalogueAudit,TransferRepository,TransferSupport,TransferAdvanced,EmbeddedEngine,NativeLlama,ProviderEndpoint}.java tests/HostInferenceTest.java
+javac --release 17 -d "$OUT" app/src/main/java/dev/vision/mobile/{ImageGen,ModelCatalog,ModelVault,ModelDownloads,ModelCompat,ModelCatalogueAudit,TransferRepository,TransferSupport,TransferAdvanced,EmbeddedEngine,NativeLlama,ProviderEndpoint}.java tests/HostInferenceTest.java
 java -Djava.library.path="$BUILD" -cp "$OUT" dev.vision.mobile.HostInferenceTest "$CACHE" "$@"

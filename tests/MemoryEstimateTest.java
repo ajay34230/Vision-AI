@@ -77,7 +77,16 @@ public class MemoryEstimateTest {
 
   // Wiring in the activity.
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
-  ok(ui.contains("ModelCompat.memoryRefusal(entry.minAvailable,file.length(),ModelCompat.shape(file),context,info.availMem)"),"load checks real file at configured context");
+  ok(ui.contains("ModelCompat.memoryRefusal(entry.minAvailable,ModelCompat.residentWeights(entry,file.length()),ModelCompat.shape(file),context,info.availMem)"),"load checks real file at configured context");
+  // Big models streamed from storage (AirLLM-style).
+  ModelCatalog.Entry sbig=ModelCatalog.find("Qwen3-Coder-30B-A3B-Streamed-GGUF"),dense=ModelCatalog.find("Qwen2.5-Coder-14B-Instruct-Streamed-GGUF"),small=ModelCatalog.find("LFM2.5-1.2B-Instruct-GGUF");
+  ok(sbig!=null&&dense!=null&&ModelCompat.streamed(sbig)&&ModelCompat.streamed(dense)&&!ModelCompat.streamed(small),"streamed models marked");
+  ok(ModelCompat.residentWeights(sbig,sbig.bytes)==ModelCompat.STREAM_WORKING_SET&&ModelCompat.residentWeights(small,small.bytes)==small.bytes,"only a working set of streamed weights counts as resident");
+  long need=ModelCatalog.requiredAvailable(sbig,4096);ok(need<4L*ModelCatalog.GIB&&need>=ModelCompat.STREAM_WORKING_SET,"18.6 GB streamed model needs under 4 GiB free: "+need);
+  ok(ModelCatalog.fits(sbig,12L*ModelCatalog.GIB,5L*ModelCatalog.GIB,30L*ModelCatalog.GIB,true,4096)&&!ModelCatalog.fits(sbig,12L*ModelCatalog.GIB,5L*ModelCatalog.GIB,10L*ModelCatalog.GIB,true,4096),"streamed model still needs the storage for its file");
+  ModelCatalog.Entry rec=ModelCatalog.recommend(16L*ModelCatalog.GIB,12L*ModelCatalog.GIB,100L*ModelCatalog.GIB,true,4096);ok(rec!=null&&!ModelCompat.streamed(rec),"recommendation never picks a slow streamed model: "+(rec==null?null:rec.id));
+  ok(ModelHub.family(sbig).equals("Streamed")&&java.util.Arrays.asList(ModelHub.FAMILIES).contains("Streamed")&&ModelCatalogueAudit.compatibilityLabel(sbig).contains("VERY SLOW"),"streamed filter chip and honest label");
+  ok(ui.contains("!ModelCompat.streamed(e))c.add(")&&ui.contains("Run a big model from storage?"),"team roles skip streamed models; first load asks");
   ok(ui.contains("ModelCatalog.recommend(physical,mem.availMem,free,arm,context)")&&ui.contains("m.advertisedMem"),"hub uses physical RAM and context");
   ok(!ui.contains("info.totalMem<entry.minRam"),"no raw totalMem gate");
   System.out.println("MemoryEstimateTest passed "+checks);
