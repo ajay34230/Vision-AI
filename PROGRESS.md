@@ -691,3 +691,7 @@ background work with progress and animations; image generation/animation; >10 to
 - Chat: notes → explicit lookups or hint → if the reply is only lookup lines, look up and ask again → sources appended, note saved. Streaming hides lookup lines. Team: notes and one planner lookup round before the run, added to reference text (task text unchanged so resume still works); sources appended.
 - Settings › Internet: web.chat, web.team, web.coder (migrated from the earlier switch), web.learn (on by default; stores locally only). Screenshot checked.
 - Tests: WebResearchTest 20, WebToolsTest 28, wiring checks updated. Not verified: live search (DuckDuckGo blocked in this sandbox), whether small on-device models follow the WEB:/FETCH: format reliably.
+
+## 2026-12-04 — Stage T (APK testing engine): T01–T06 core
+- New Android-free classes: `DeviceShell`, `ShellPolicy` (argv only, allowlist, target packages, protected packages, approvals, timeouts), `UiTree` (uiautomator XML, actionable controls, screen signatures, overlap/off-screen/48dp/unlabeled checks), `DeviceDiagnostics` (Java/native crashes, ANRs, error lines, source mapping, meminfo/gfxinfo/top), `TestReport` (JSON, Markdown, HTML, ZIP), `DeviceTools`, `AppExplorer` (screen exploration, forms, scrolling, back navigation, permission dialogs, risky-control skipping, monkey, performance, emergency stop).
+- tests/ApkTestingTest.java: 51 checks against a simulated device. Real-device behaviour not yet verified.

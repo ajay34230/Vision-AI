@@ -111,3 +111,16 @@ P206-P245 require device, signing and final verification. P217 JVM suite executi
 
 ## Current next phase
 P076 [MODEL] Inspect actual native backend compatibility with all architectures. Blocked locally (no NDK/device); next JVM-actionable gate is P217 [QA] rerun all JVM suites and add missing edge-case regression coverage.
+## Stage T — Autonomous APK testing & debugging engine (owner request 2026-12-04)
+Read PLAN.md, PROGRESS.md, BUGS.md and TEST_REPORT.md before each T phase. No root, no PC: shell access comes from Shizuku (public UserService API, not the private newProcess); Accessibility is the fallback driver when Shizuku is not running.
+- T01 [DOC] Plan, BUGS.md, TEST_REPORT section. — VERIFIED
+- T02 [CORE] `ShellPolicy`: argv-only commands (no shell syntax), command/subcommand allowlist, target-package allowlist, destructive-command rules, timeouts. `DeviceShell` interface. — VERIFIED (host)
+- T03 [CORE] `UiTree`: parse uiautomator XML; find actionable elements, overlaps, off-screen/too-small targets, unlabeled controls, screen signatures. — VERIFIED (host)
+- T04 [CORE] `DeviceDiagnostics`: logcat crash/ANR/error parsing, stack-frame → source mapping, meminfo/gfxinfo/top parsing. — VERIFIED (host)
+- T05 [CORE] `TestReport`: steps, issues, metrics, screenshots; Markdown + HTML + ZIP export. — VERIFIED (host)
+- T06 [CORE] `DeviceTools` (install via stdin, launch, stop, clear, uninstall, screencap, UI dump, input, logcat, perf) and `AppExplorer` (screen graph exploration, forms, scrolling, back navigation, monkey stress, crash/ANR/unresponsive detection, budget + emergency stop). — VERIFIED (host, simulated device)
+- T07 [ANDROID] Shizuku: dependency, provider, `ShellService` UserService over pipes, status/permission detection, `ShizukuShell`. Package-visibility queries. — NOT_STARTED
+- T08 [ANDROID] Accessibility fallback driver (`VisionAccessibility`): UI tree, click/scroll/text/back, screenshot (API 30+). — NOT_STARTED
+- T09 [UI] Testing dashboard page: status + permissions, target (import APK / installed app / project build), options, Start / Emergency stop, live progress, log, latest screenshot, pass/fail list, issues, report export (ZIP via SAF). Foreground work service. — NOT_STARTED
+- T10 [AI] AI bug analysis with local/team models; crash → source files → GitCoder fix → CI build → artifact download → reinstall → retest loop; repository chat command. — NOT_STARTED
+- T11 [QA] Whole-project integration review, APK build, all host tests, screenshots, docs; list what needs a physical device. — NOT_STARTED
