@@ -77,6 +77,10 @@ public class StreamingTest {
   ok(ui.contains("private void sendOrStop(){if(chatRunning){stopChat();return;}")&&ui.contains("sendButton=iconButton(R.drawable.ic_send,\"Send\",()->sendOrStop())")&&ui.contains("R.drawable.ic_stop")&&ui.contains("ModelClient.EMBEDDED.cancel()")&&ui.contains("()->chatStop)"),"Stop button wired");
   ok(ui.contains("if(chatStop)throw new java.io.InterruptedIOException(\"Stopped by you\")"),"stopped non-streaming reply discarded, not saved");
   ok(ui.contains("unload.setOnClickListener(v->{if(unloadEmbedded(e))")&&ui.contains("ModelClient.EMBEDDED.unload();status.setText"),"Unload button wired");
+  String sheet=ui.substring(ui.indexOf("private void modelSheet(){"),ui.indexOf("private TextView sheetHeader("));
+  ok(ui.contains("private void chooseRoute(){if(chatLocked())return;modelSheet();}")&&sheet.contains("else selectLocal(e);")&&sheet.contains("showPage(\"Providers\")")&&sheet.contains("showPage(\"Models\")")&&sheet.contains("teamSettings();")&&sheet.contains("restoreProvider();")&&sheet.contains("ModelClient.EMBEDDED.unload()"),"model sheet rows wired to real actions");
+  ok(!ui.matches("(?s).*put[A-Za-z]*\\([^;]*lastKey.*")&&!ui.matches("(?s).*write[A-Za-z]*\\([^;]*lastKey.*"),"remembered provider key is never persisted");
+  ok(sheet.contains("turns off local-only mode"),"switching back to a provider says it leaves local-only mode");
   System.out.println("StreamingTest passed "+checks);
  }
 }

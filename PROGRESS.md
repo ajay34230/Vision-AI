@@ -635,3 +635,8 @@ background work with progress and animations; image generation/animation; >10 to
 - B: `chatScreen` = scrolling column (empty state, messages, inline team card, live reply) + pinned composer (pill with +, `task`, send/stop icon). `sendOrStop()` replaces the separate Ask/Stop buttons; `updateSend()` polls state every 400 ms on the chat page. User turns are bubbles, assistant turns full width with Copy/Regenerate. Agent controls moved to a new "Tools" page (StudioUi). Confirmation dialog skipped for embedded, loopback/private-network hosts and hosts the user trusted (`trust:<host>` pref).
 - Evidence: 46 JVM suites pass; core APK compiles (-PwithoutNative); Robolectric screenshots (phone dark/light with drawer open, 1280×800 tablet, all pages) reviewed in the scratch harness. Device run still blocked (no emulator).
 - Next: stage C (model picker sheet), D (team result and images as chat turns), E (Settings list styling, docs, screenshots).
+
+## 2026-12-04 — Chat-first redesign, stage C: model sheet
+- `chooseRoute()` now opens `modelSheet()`, a bottom-anchored Dialog (slide-up animation, rounded top, 520dp wide on tablets). Rows call the existing actions: installed entries → `selectLocal` (licence check + `loadEmbedded`) or re-route to the already-loaded model; unload; provider row; Providers, Models, `teamSettings`.
+- `rememberProvider()`/`restoreProvider()` keep the previous provider endpoint, model and key in memory only so you can switch back after choosing on-device; StreamingTest checks `lastKey` never reaches prefs or a file, and that restoring states it leaves local-only mode.
+- Evidence: 46 suites pass (StreamingTest 41 checks), core APK compiles, sheet screenshots (dark/light) reviewed. Device run blocked.

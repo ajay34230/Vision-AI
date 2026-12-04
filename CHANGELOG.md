@@ -1,6 +1,7 @@
 # CHANGELOG.md
 
 ## Unreleased (vision-completion)
+- Tap the chat title to open a model sheet: pick any model already on your phone (it loads if needed), switch back to your online or local-server provider without retyping (remembered only while the app is open, never saved), unload the on-device model, or open provider settings, the Model Hub or team roles.
 - New chat-first design: the app opens straight into the conversation. A side menu (☰, or docked on tablets) lists your chats grouped by Today, Yesterday, Previous 7 days and so on, with search, archived chats, and links to Images, Agent tools, Projects, Models, Activity and Settings. The bottom bar is gone.
 - The message box stays at the bottom as a rounded field with + (attach a file, create an image, team, agent tools, skills) and a single Send button that turns into Stop while a reply is generated. Your message appears immediately.
 - Your messages show as bubbles on the right; replies use the full width with Copy and Regenerate underneath. An empty chat shows four suggestions.
