@@ -952,8 +952,10 @@ public class MainActivity extends Activity {
   ActivityManager am=(ActivityManager)getSystemService(ACTIVITY_SERVICE);ActivityManager.MemoryInfo mem=new ActivityManager.MemoryInfo();am.getMemoryInfo(mem);
   if(physicalRam(mem)<m.minRam){showImageState("This device has less than "+m.minRam/ModelCatalog.GIB+" GiB RAM, which "+m.name+" needs.",false);return;}
   String freed="";if(mem.availMem<m.minAvailable&&ModelClient.EMBEDDED.loaded()!=null){try{ModelClient.EMBEDDED.unload();freed=" • unloaded the chat model to free memory";}catch(IOException ex){showImageState("Could not unload the chat model: "+ex.getMessage(),false);return;}am.getMemoryInfo(mem);}
-  if(mem.availMem<m.minAvailable){showImageState(String.format(Locale.ROOT,"Not enough free memory (%.1f GiB free, %.1f GiB needed). Close other apps and try again.",mem.availMem/(double)ModelCatalog.GIB,m.minAvailable/(double)ModelCatalog.GIB),false);return;}
-  final int maxRam=m.video?ImageGen.videoRamCap(mem.availMem):0;
+  /* Short of free RAM: low-memory mode (weights read from the model file, tiled decoding; slower) instead of stopping. */
+  boolean lowMem=mem.availMem<m.minAvailable;if(lowMem&&mem.availMem<ImageGen.lowMemoryFloor(m)){showImageState(String.format(Locale.ROOT,"Not enough free memory even in low-memory mode (%.1f GiB free, at least %.1f GiB needed). Close other apps or restart the phone, or choose SDXS.",mem.availMem/(double)ModelCatalog.GIB,ImageGen.lowMemoryFloor(m)/(double)ModelCatalog.GIB),false);return;}
+  if(lowMem)freed+=" • low-memory mode: model read from storage, slower";
+  final int maxRam=m.video||lowMem?ImageGen.videoRamCap(mem.availMem):0;
   busy=true;imgStop=false;imgPhase=null;imgDone=0;imgTotal=keyframes;imgStarted=System.currentTimeMillis();final String note=freed;
   WorkStatus.start(video?"Creating video":keyframes>1?"Creating animation":"Creating image",keyframes,()->{imgStop=true;NativeImage.cancel();});WorkService.show(this);
   showImageState(video?"Starting video…":keyframes>1?"Starting animation…":"Starting…",true);uiHandler.post(imgPoll);

@@ -141,3 +141,6 @@ Phone timing not measured.
 
 ## Longer replies (0.17.6)
 Host, LFM2.5-350M, 4 threads, a "very long story" request: 16,384 context / 8,192 output → 1,851 words in one reply, finished on its own, 29 s. 1,024 context / 1,000 output with a 1,437-character prompt → before: "exceeds the context" error; now 453 words, marked incomplete at 585 tokens.
+
+## Picture low-memory mode (0.17.7)
+Host, SD-Turbo Q8_0, 512×512, 2 steps, 4 threads, same seed: normal 41 s, peak RSS 3.83 GB; low-memory mode (enable_mmap, diffusion flash attention, max_ram 2 GiB, VAE tiling) 69 s, peak RSS 2.50 GB including memory-mapped model pages. Pictures compared side by side: same composition, no tile seams. Phone not tested.

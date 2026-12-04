@@ -733,3 +733,4 @@ background work with progress and animations; image generation/animation; >10 to
 - 2026-12-04 (0.17.4): chat shows its steps live and keeps them with each reply; internet chat for on-device models grounded in page passages (9/12 → 12/12); Images page Style / Quality / Avoid and Refine (image-to-image). Phone check pending.
 - 2026-12-04 (0.17.5): context up to 64k (8-bit KV + flash attention above 8k, clamped to the model's trained context, per-call memory guard); automatic run-from-storage when RAM is short. Phone check pending.
 - 2026-12-04 (0.17.6): maximum output 32,768 tokens; chat reply limit shrinks to the room left in the context instead of failing. Host-tested.
+- 2026-12-04 (0.17.7): Images low-memory mode instead of refusing when free RAM is short (host: SD-Turbo peak 3.8 → 2.5 GB).

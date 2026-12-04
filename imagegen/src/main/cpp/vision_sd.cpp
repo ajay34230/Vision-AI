@@ -15,6 +15,7 @@ static std::string last_error;
 
 static void on_progress(int step, int steps, float, void*) { prog_step = step; prog_steps = steps; }
 static std::string str(JNIEnv* env, jstring s) { if (!s) return ""; const char* c = env->GetStringUTFChars(s, nullptr); std::string r(c ? c : ""); if (c) env->ReleaseStringUTFChars(s, c); return r; }
+static bool low_memory = false;
 static bool ok(sd_status_t st) { if (st == SD_STATUS_OK) return true; const char* e = sd_get_last_error(); last_error = e && *e ? e : "image engine error"; return false; }
 
 // keys/values are context options (model_path, diffusion_model_path, t5xxl_path, vae_path), already allow-listed in Java.
@@ -35,7 +36,12 @@ extern "C" JNIEXPORT jboolean JNICALL Java_dev_vision_mobile_NativeImage_nLoadPa
     env->DeleteLocalRef(k); env->DeleteLocalRef(v);
     good = ok(sd_opt_set_string(opt, ks.c_str(), vs.c_str()));
   }
-  if (good && maxRamGiB > 0) good = ok(sd_opt_set_string(opt, "max_ram", std::to_string(maxRamGiB).c_str()));
+  // Low-memory mode (maxRamGiB > 0): weights are memory-mapped from the model file (the OS can drop and re-read those
+  // pages instead of the app holding a copy), lighter flash attention, idle components freed, and the picture decoded
+  // in tiles (see low_memory below).
+  low_memory = maxRamGiB > 0;
+  if (good && low_memory) good = ok(sd_opt_set_string(opt, "max_ram", std::to_string(maxRamGiB).c_str())) && ok(sd_opt_set_bool(opt, "enable_mmap", true))
+   && ok(sd_opt_set_bool(opt, "diffusion_flash_attn", true));
   if (good) good = ok(sd_ctx_create(opt, &ctx));
   sd_opt_free(opt);
   if (!good) { if (ctx) { sd_ctx_free(ctx); ctx = nullptr; } return JNI_FALSE; }
@@ -58,7 +64,8 @@ extern "C" JNIEXPORT jintArray JNICALL Java_dev_vision_mobile_NativeImage_nGener
    && ok(sd_opt_set_int(opt, "video_frames", frames)) && ok(sd_opt_set_int(opt, "fps", fps))
    && ok(sd_opt_set_int(opt, "sample.steps", steps)) && ok(sd_opt_set_float(opt, "sample.guidance.txt_cfg", cfg))
    && (flowShift <= 0 || ok(sd_opt_set_float(opt, "sample.flow_shift", flowShift)))
-   && (me.empty() || ok(sd_opt_set_string(opt, "sample.method", me.c_str())));
+   && (me.empty() || ok(sd_opt_set_string(opt, "sample.method", me.c_str())))
+   && (!low_memory || ok(sd_opt_set_bool(opt, "vae_tiling.enabled", true)));
   sd_result_t* result = nullptr;
   if (good) good = ok(sd_generate_video(ctx, opt, &result));
   sd_opt_free(opt);
@@ -95,7 +102,8 @@ extern "C" JNIEXPORT jintArray JNICALL Java_dev_vision_mobile_NativeImage_nGener
   bool good = ok(sd_opt_set_string(opt, "prompt", pr.c_str())) && (ng.empty() || ok(sd_opt_set_string(opt, "negative_prompt", ng.c_str())))
    && ok(sd_opt_set_int(opt, "width", width)) && ok(sd_opt_set_int(opt, "height", height)) && ok(sd_opt_set_int(opt, "seed", seed))
    && ok(sd_opt_set_int(opt, "sample.steps", steps)) && ok(sd_opt_set_float(opt, "sample.guidance.txt_cfg", cfg))
-   && (me.empty() || ok(sd_opt_set_string(opt, "sample.method", me.c_str())));
+   && (me.empty() || ok(sd_opt_set_string(opt, "sample.method", me.c_str())))
+   && (!low_memory || ok(sd_opt_set_bool(opt, "vae_tiling.enabled", true)));
   sd_tensor_t* init_t = nullptr;
   if (good && init) {
     jsize n = env->GetArrayLength(init);
