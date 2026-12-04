@@ -1,5 +1,9 @@
 # TEST_REPORT.md
 
+## 2026-12-04 downloads (owner report: no progress / not starting)
+- Engine, every model: the production ModelDownloads started all 37 downloadable entries (33 text + 7 picture/video files, minus 3 not offered) and received data for each; the 18.6 GB Qwen3-Coder-30B was correctly refused for lack of space on the test machine. Full downloads to INSTALLED with SHA-256: LFM2.5-230M (GGUF, 5 s) and the Wan VAE (safetensors, 3 s).
+- UI (Robolectric, `tests/robolectric/DownloadUiTest.java`, real network): before the fix all 32 hub cards and the Images card stayed on "Checking model…" after a rebuild and a started download never showed progress; after the fix 0 cards are stuck in every family filter and for every picture/video model, and a real download showed 0.0 → 33.0 → 91.8 → 153.4 MB on the card.
+
 ## 2026-12-04 Agent with local models (`scripts/host-agent-test.sh`)
 Task: "Add a function is_even(n) to math_utils.py" on a file that already has add(). Path = the app's embedded agent call. Check: plan, edit parsed, add() kept, is_even() added, Python parses.
 - Before the fix: 0 of 10 models passed (plan cut at 1024 tokens: Qwen2.5-0.5B, Qwen3.5-2B, LFM2.5-Thinking, LFM2.5-2.6B; format rejected: LFM2-1.2B, Gemma-3-1B, DeepSeek-R1; Qwen2.5-Coder-1.5B and LFM2.5-1.2B returned only the new function, which would have deleted add(); LFM2.5-8B ran out of tokens while reasoning).

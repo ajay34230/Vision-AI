@@ -725,3 +725,6 @@ background work with progress and animations; image generation/animation; >10 to
 
 ## 2026-12-04 — Agent fixed for local models (owner report)
 - Reproduced with real models on the host (new `scripts/host-agent-test.sh`): 0/10 passed. Fixes in AgentEngine (short-plan prompt, lenient file extraction, one retry, `reconcile` guard against dropped code) and EmbeddedEngine (agent output budget up to half the context when the prompt fits; empty `<think>` prefill for Qwen3-family models via a new native prefill argument). After: 10/11 pass.
+
+## 2026-12-04 — Download progress fix (owner report)
+- Root cause: `modelDownloadControls` started its 700 ms poll only from onViewAttachedToWindow; cards added to an already-visible page never received that callback. Fix: also post the poll when the card is already attached. Proven with a Robolectric test (fails before, passes after); engine re-checked for every catalogue entry.

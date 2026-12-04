@@ -27,6 +27,10 @@ public class ModelHubTest {
   ok(ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"",ModelHub.ALL,inst,tr).size()==ModelHub.filter(all,ModelHub.Tab.AVAILABLE,null,null,inst,tr).size(),"null query/family = all");
   for(ModelCatalog.Entry e:ModelHub.filter(all,ModelHub.Tab.AVAILABLE,"","Qwen",inst,tr))ok(ModelHub.family(e).equals("Qwen"),"family filter");
   ok(ModelHub.family(ModelCatalog.find("DeepSeek-R1-Distill-Qwen-1.5B-GGUF")).equals("DeepSeek"),"DeepSeek not counted as Qwen");
+  // 2026-12-04 owner report "no download progress": cards rebuilt while their page is visible must start polling at once
+  String mainUi=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),"UTF-8");
+  ok(mainUi.contains("if(card.isAttachedToWindow())uiHandler.post(poll);}"),"download cards poll even when built on a visible page");
+  ok(mainUi.contains("private void beginDownload(ModelCatalog.Entry e){if(busy||BatchAgent.running()){status.setText("),"busy download start explains itself");
   // picture/video models appear in the hub (set up on the Images page)
   ok(ModelHub.media(ModelHub.Tab.AVAILABLE,"",ModelHub.ALL,m->false,m->false).size()==ImageGen.MODELS.size(),"all media models available");
   ok(ModelHub.media(ModelHub.Tab.AVAILABLE,"video",ModelHub.MEDIA,m->false,m->false).equals(Collections.singletonList(ImageGen.M_WAN)),"video search");
