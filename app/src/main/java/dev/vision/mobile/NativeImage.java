@@ -6,6 +6,9 @@ public final class NativeImage {
  static{boolean ok;try{System.loadLibrary("vision_sd");ok=true;}catch(LinkageError e){ok=false;}AVAILABLE=ok;}
  private NativeImage(){}
  public static boolean available(){return AVAILABLE;}
+ /** The engine's native code targets Android 9 (API 28) because stable-diffusion.cpp uses posix_spawn. */
+ public static final int MIN_API=28;
+ public static String unavailableReason(int sdk){return sdk<MIN_API?"Image generation needs Android 9 or newer.":"This build does not include the image engine (native arm64 build required).";}
  private static native boolean nLoad(String path,int threads);
  private static native int[] nGenerate(String prompt,String negative,int width,int height,int steps,float cfg,long seed,String method,int[] init,float strength);
  private static native int nProgress();

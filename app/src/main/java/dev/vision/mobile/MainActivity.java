@@ -615,7 +615,7 @@ public class MainActivity extends Activity {
  private void setupImages(){root=pages.get("Images");section("Images & animation","Create pictures and short animations from a description. Runs entirely on this device with an optional image model; nothing is uploaded.");
   LinearLayout model=card("card");addCard(root,model);model.addView(label("Image model • "+ImageGen.SDXS.id,17,"group"));
   model.addView(label("SDXS-512 one-step model, 8-bit (≈683 MB, licence "+ImageGen.SDXS.license+"). 512×512 output, CPU only. Needs "+ImageGen.SDXS.minRam/ModelCatalog.GIB+" GiB RAM. Pinned download from Hugging Face, verified with SHA-256 before use.",13,"muted"));
-  if(!NativeImage.available())model.addView(label("This build does not include the image engine (native arm64 build required). You can still download the model now.",13,"muted"));
+  if(!NativeImage.available())model.addView(label(NativeImage.unavailableReason(Build.VERSION.SDK_INT)+(Build.VERSION.SDK_INT>=NativeImage.MIN_API?" You can still download the model now.":""),13,"muted"));
   modelDownloadControls(model,ImageGen.SDXS);model.addView(action("Remove image model",()->new AlertDialog.Builder(this).setTitle("Remove image model?").setMessage("Deletes the downloaded SDXS weights ("+ModelDownloads.mb(ImageGen.SDXS.bytes)+"). You can download them again later.").setNegativeButton("Keep",null).setPositiveButton("Remove",(d,w)->{if(busy){status.setText("Wait for the current task to finish");return;}NativeImage.unload();imgVerified=null;try{vault().remove(ImageGen.SDXS);status.setText("Image model removed");}catch(IOException ex){status.setText(ex.getMessage());}}).show(),false));
   group("Describe it");imgPrompt=field("What should the picture show? e.g. a cozy cabin by a mountain lake at sunset, photo");imgPrompt.setMinLines(2);imgPrompt.setSingleLine(false);
   imgSeed=field("Seed (optional number; the same seed and prompt give the same picture)");imgSeed.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
@@ -629,7 +629,7 @@ public class MainActivity extends Activity {
  private void chooseAnimation(){final int[] counts={2,3,4,6,8};final int[] pick={2};String[] names=new String[counts.length];for(int i=0;i<counts.length;i++)names[i]=counts[i]+" keyframes ("+(counts[i]*5)+" frames)";
   new AlertDialog.Builder(this).setTitle("Animation length").setSingleChoiceItems(names,pick[0],(d,w)->pick[0]=w).setNegativeButton("Cancel",null).setPositiveButton("Create",(d,w)->generateImages(counts[pick[0]])).show();}
  private void generateImages(int keyframes){if(busy||BatchAgent.running()){status.setText("Wait for the current task to finish");return;}
-  if(!NativeImage.available()){showImageState("This build does not include the image engine. Install the native arm64 build to generate images.",false);return;}
+  if(!NativeImage.available()){showImageState(NativeImage.unavailableReason(Build.VERSION.SDK_INT),false);return;}
   String seedText=imgSeed.getText().toString().trim();long seed;try{seed=seedText.isEmpty()?new java.security.SecureRandom().nextInt(Integer.MAX_VALUE):Long.parseLong(seedText);}catch(NumberFormatException ex){showImageState("Seed must be a whole number",false);return;}
   ImageGen.Request req=ImageGen.sdxs(imgPrompt.getText().toString().trim(),seed);String why=ImageGen.validate(req);if(why!=null){showImageState(why,false);return;}
   try{if(!vault().installed(ImageGen.SDXS)){showImageState("Download the image model first (above).",false);return;}}catch(IOException ex){showImageState(ex.getMessage(),false);return;}

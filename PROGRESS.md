@@ -624,4 +624,9 @@ background work with progress and animations; image generation/animation; >10 to
 - ImageGenTest (GIF round-trip through the JDK's independent GIF decoder incl. LZW table resets, validation, plan,
   blend/zoom/assemble, catalogue separation, vault rejects wrong bytes). WorkStatusTest updated (4 service users).
 - Device-unverified (B2): phone speed and memory, arm64 NEON performance of sd.cpp, SAF save on real devices.
+- Android arm64 build (NDK 27.2): first attempt failed — sd.cpp's video helper calls posix_spawn_file_actions_*, which
+  bionic provides only from API 28. The image engine's native code now targets android-28 while the app stays
+  minSdk 26; on Android 8.x the library does not load, NativeImage.available() is false and the Images page says
+  "needs Android 9 or newer". Native assembleDebug OK: APK has lib/arm64-v8a/libvision_llama.so and libvision_sd.so,
+  apksigner verified; both libraries export 0 ggml symbols and only their 6 JNI functions each.
 
