@@ -105,7 +105,7 @@ public class ImageGenTest {
   // streamed text models load file-backed (no repacked copies)
   String ll=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/cpp/vision_llama.cpp")),"UTF-8");
   String ee=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/EmbeddedEngine.java")),"UTF-8");
-  check(ll.contains("if(streamed){p.use_extra_bufts=false;")&&ee.contains("backend.load(file.getAbsolutePath(),ModelCompat.STREAMED.contains(id))"),"streamed models skip weight repacking");
+  check(ll.contains("if(streamed){p.use_extra_bufts=false;")&&ee.contains("load(id,file,ModelCompat.STREAMED.contains(id))")&&ee.contains("backend.load(file.getAbsolutePath(),streamed)"),"streamed models skip weight repacking");
   System.out.println("ImageGenTest OK ("+checks+" checks)");
  }
  static int PALETTE(Random r){int[] lv6={0,51,102,153,204,255};int g=r.nextInt(7)*255/6;return lv6[r.nextInt(6)]<<16|g<<8|lv6[r.nextInt(6)];}

@@ -77,7 +77,7 @@ public class MemoryEstimateTest {
 
   // Wiring in the activity.
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
-  ok(ui.contains("ModelCompat.memoryRefusal(entry.minAvailable,ModelCompat.residentWeights(entry,file.length()),ModelCompat.shape(file),context,info.availMem)"),"load checks real file at configured context");
+  ok(ui.contains("ModelCompat.memoryRefusal(entry.minAvailable,ModelCompat.residentWeights(entry,file.length()),shape,ModelCompat.loadCheckContext(context),info.availMem)")&&ui.contains("ModelClient.EMBEDDED.load(entry.id,file,fromStorage)")&&ui.contains("offerLowMemory(entry,refusal,context)"),"load checks real file at configured context (up to the size checked at load)");
   // Big models streamed from storage (AirLLM-style).
   ModelCatalog.Entry sbig=ModelCatalog.find("Qwen3-Coder-30B-A3B-Streamed-GGUF"),dense=ModelCatalog.find("Qwen2.5-Coder-14B-Instruct-Streamed-GGUF"),small=ModelCatalog.find("LFM2.5-1.2B-Instruct-GGUF");
   ok(sbig!=null&&dense!=null&&ModelCompat.streamed(sbig)&&ModelCompat.streamed(dense)&&!ModelCompat.streamed(small),"streamed models marked");

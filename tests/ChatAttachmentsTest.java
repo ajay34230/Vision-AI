@@ -20,8 +20,9 @@ public class ChatAttachmentsTest {
   ok(ChatAttachments.cleanName("../x/`evil`\n.txt").equals("evil.txt")&&ChatAttachments.cleanName(null).equals("file"),"names cleaned");
   List<ChatAttachments.File> list=new ArrayList<>();ChatAttachments.add(list,f,true);list.add(f);
   refuses("duplicate",()->ChatAttachments.add(list,f,false));
-  ChatAttachments.File big=new ChatAttachments.File("big.txt","x".repeat(ChatAttachments.TOTAL_LOCAL));
+  ChatAttachments.File big=new ChatAttachments.File("big.txt","x".repeat(ChatAttachments.totalLocal(EmbeddedEngine.DEFAULT_CONTEXT)));
   refuses("local budget",()->ChatAttachments.add(list,big,true));
+  ok(ChatAttachments.totalLocal(65536)==120_000&&ChatAttachments.totalLocal(2048)==ChatAttachments.TOTAL_LOCAL,"local budget grows with the context");
   ChatAttachments.add(list,big,false);list.add(big);ChatAttachments.add(list,new ChatAttachments.File("c.txt","c"),false);list.add(new ChatAttachments.File("c.txt","c"));
   refuses("max files",()->ChatAttachments.add(list,new ChatAttachments.File("d.txt","d"),false));
   // Composition survives fences inside the file and round-trips through ChatFormat.
@@ -32,7 +33,7 @@ public class ChatAttachmentsTest {
   ok(b.size()==4&&b.get(1).kind==ChatFormat.Kind.CODE&&b.get(1).text.equals(md.text)&&b.get(1).language.equals("md")&&!b.get(1).open,"file kept whole: "+b);
   ok(b.get(3).kind==ChatFormat.Kind.CODE&&b.get(3).language.equals("kt")&&b.get(3).text.equals(f.text),"second file");
   ok(ChatAttachments.compose("hi",List.of()).equals("hi"),"no attachments");ok(ChatAttachments.language("Makefile").isEmpty(),"no extension");
-  ok(f.label().equals("Main.kt (26 chars)")&&big.label().equals("big.txt (8.0k chars)"),"labels "+f.label());
+  ok(f.label().equals("Main.kt (26 chars)")&&big.label().equals("big.txt (8.2k chars)"),"labels "+f.label());
   // UI wiring.
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),StandardCharsets.UTF_8);
   ok(ui.contains("ChatAttachments.compose(typed,attached)")&&ui.contains("ChatAttachments.decode(")&&ui.contains("ATTACH_FILE")&&ui.contains("workspace.list()"),"attachments wired");

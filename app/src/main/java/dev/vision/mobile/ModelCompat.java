@@ -100,14 +100,19 @@ public final class ModelCompat {
  /** Allocator, context state, sampler and JNI copies; measured compute buffers exceeded n_vocab*n_ubatch*4 by ~1 MiB. */
  static final long RUNTIME_OVERHEAD=64L*1024*1024;
  /** Estimated resident memory while generating: mapped weights + f16 KV cache at {@code context} + compute buffer + overhead. */
+ /** Above this many tokens the K/V cache is 8-bit (vision_llama.cpp): 8.5 bits per value instead of 16. */
+ public static final int QUANT_KV_ABOVE=8192;
+ public static long kvBytes(Shape s,int tokens){long f16=s.kvBytesPerToken*(long)tokens;return tokens>QUANT_KV_ABOVE?f16*17/32:f16;}
+ /** The K/V cache is sized to each call, so loading only needs room for an ordinary chat; longer calls are checked when they run. */
+ public static int loadCheckContext(int context){return Math.min(context,QUANT_KV_ABOVE);}
  public static long estimateBytes(long weightBytes,Shape s,int context){
   if(s==null||weightBytes<=0||context<=0)return -1;
-  return weightBytes+s.kvBytesPerToken*(long)context+s.vocab*UBATCH*4L+RUNTIME_OVERHEAD;
+  return weightBytes+kvBytes(s,context)+s.vocab*UBATCH*4L+RUNTIME_OVERHEAD;
  }
  /** One-line breakdown for the UI. */
  public static String estimateText(long weightBytes,Shape s,int context){
   long total=estimateBytes(weightBytes,s,context);if(total<0)return "Memory estimate unavailable (model shape unknown)";
-  return String.format(Locale.ROOT,"Estimated RAM at %d-token context: %.2f GiB (weights %.2f + KV cache %.2f + runtime %.2f)",context,gib(total),gib(weightBytes),gib(s.kvBytesPerToken*(long)context),gib(s.vocab*UBATCH*4L+RUNTIME_OVERHEAD));
+  return String.format(Locale.ROOT,"Estimated RAM at %d-token context: %.2f GiB (weights %.2f + KV cache %.2f + runtime %.2f)",context,gib(total),gib(weightBytes),gib(kvBytes(s,context)),gib(s.vocab*UBATCH*4L+RUNTIME_OVERHEAD));
  }
  /**
   * Load-time memory gate for any GGUF (catalogue or custom): null when available RAM covers both the catalogue minimum

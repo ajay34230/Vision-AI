@@ -36,11 +36,14 @@ final class ChatAttachments {
  static String cleanName(String name){String n=name==null?"":name.replace('\\','/');n=n.substring(n.lastIndexOf('/')+1).replaceAll("[\\p{Cntrl}`]","").trim();if(n.isEmpty())n="file";return n.length()>80?n.substring(0,80):n;}
 
  /** Adds a file unless the count or total budget would be exceeded. */
- static void add(List<File> current,File f,boolean local)throws IOException{
+ static void add(List<File> current,File f,boolean local)throws IOException{add(current,f,local,EmbeddedEngine.DEFAULT_CONTEXT);}
+ /** On-device budget grows with the context setting (about 2 characters per context token, at least 8,000). */
+ static int totalLocal(int context){return Math.max(TOTAL_LOCAL,Math.min(120_000,context*2));}
+ static void add(List<File> current,File f,boolean local,int context)throws IOException{
   if(current.size()>=MAX_FILES)throw new IOException("At most "+MAX_FILES+" files per message");
   for(File x:current)if(x.name.equals(f.name)&&x.text.equals(f.text))throw new IOException(f.name+" is already attached");
   int total=f.text.length();for(File x:current)total+=x.text.length();
-  int cap=local?TOTAL_LOCAL:TOTAL_ONLINE;
+  int cap=local?totalLocal(context):TOTAL_ONLINE;
   if(total>cap)throw new IOException("Attachments would total "+total+" characters; the limit is "+cap+(local?" for on-device models (small context)":"")+".");
  }
 
