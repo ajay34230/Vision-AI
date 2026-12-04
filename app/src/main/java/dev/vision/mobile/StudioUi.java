@@ -22,14 +22,17 @@ final class StudioUi {
  static String providerLabel(boolean local,String endpoint,String model){String mode=local?"Local only":"Online provider";return endpoint.trim().isEmpty()||model.trim().isEmpty()?mode+" • not configured":mode+" • "+model.trim()+" (connection unverified)";}
  static String editorInfo(String text,boolean dirty){int lines=1;for(int i=0;i<text.length();i++)if(text.charAt(i)=='\n')lines++;return lines+(lines==1?" line":" lines")+"  ·  "+text.length()+" chars  ·  "+(dirty?"Unsaved changes":"No unsaved changes");}
  static final class Palette {
-  final int bg,surface,surface2,field,ink,muted,accent,accentSoft,onAccent,border,accentText,heroStart,heroEnd,success,warning,danger,info;
+  final int bg,surface,surface2,field,ink,muted,accent,accentSoft,onAccent,border,accentText,heroStart,heroEnd,success,warning,danger,info,grad1,grad2,grad3,glow1,glow2;
+  /** "Aurora": deep violet night (dark) or lavender day (light) with violet → pink → cyan gradients for actions, borders and headings. */
   Palette(boolean dark){
-   bg=dark?0xff0c111d:0xfff2f5fb; surface=dark?0xff151e2e:0xffffffff;
-   surface2=dark?0xff1c2638:0xfff8fafc; field=dark?0xff101827:0xfff7f9fc; ink=dark?0xfff0f4fb:0xff142037;
-   muted=dark?0xffa7b6ca:0xff4b5d74; accent=dark?0xff87d9cb:0xff176b62;
-   accentSoft=dark?0xff1f3a36:0xffe6f3f0; onAccent=dark?0xff102923:0xffffffff; border=dark?0xff35435b:0xffc4cfdf;
-   accentText=dark?0xff9ee8da:0xff176b62;heroStart=dark?0xff25314b:0xffe1eef9;heroEnd=dark?0xff152b32:0xffe1f2ee;
-   success=dark?0xff7ee0a3:0xff1f8a5c; warning=dark?0xfff0c36a:0xffb8791f; danger=dark?0xfff08a8a:0xffb83232; info=dark?0xff8ab4f8:0xff2a5fb8;
+   bg=dark?0xff0a0714:0xfff7f4ff; surface=dark?0xff151027:0xffffffff;
+   surface2=dark?0xff1e1738:0xfffbf9ff; field=dark?0xff100b20:0xfff4f0ff; ink=dark?0xfff5f3ff:0xff1b1036;
+   muted=dark?0xffb6aed8:0xff5b5279; accent=dark?0xffa78bfa:0xff6d28d9;
+   accentSoft=dark?0xff2a1f52:0xffede6ff; onAccent=dark?0xff160b33:0xffffffff; border=dark?0xff3b3066:0xffd9cff5;
+   accentText=dark?0xff67e8f9:0xff6d28d9;heroStart=dark?0xff2a1860:0xffede6ff;heroEnd=dark?0xff3d0e3f:0xffffe6f2;
+   success=dark?0xff6ee7b7:0xff047857; warning=dark?0xfffcd34d:0xffb45309; danger=dark?0xfffb7185:0xffbe123c; info=dark?0xff7dd3fc:0xff1d4ed8;
+   grad1=0xff7c3aed; grad2=0xffdb2777; grad3=dark?0xff06b6d4:0xff0891b2;
+   glow1=dark?0x557c3aed:0x33a78bfa; glow2=dark?0x40db2777:0x26f472b6;
   }
  }
  /** One readable line per transfer for the Activity screen. */

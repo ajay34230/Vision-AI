@@ -712,3 +712,7 @@ background work with progress and animations; image generation/animation; >10 to
 ## 2026-12-04 — Stage T: T11 (integration review and QA)
 - Review fixes: approval dialog brought to the front with a 5-minute deny timeout (BUGS V-T1); Shizuku binder listeners refresh the page (V-T2); empty log box hidden (V-T3).
 - 48 host suites pass; all Robolectric screenshots pass; debug APK builds. Device checklist written (DEVICE_TEST_PLAN.md › Stage T); nothing verified on a real phone yet.
+
+## 2026-12-04 — "Aurora" visual redesign (owner request)
+- Central restyle (StudioUi.Palette + MainActivity.paint): new palette with gradient colours, gradient primary buttons with press animation, gradient-border secondary buttons/cards/badges/composer, gradient headings, group accent bars, focus-highlighted fields, gradient switch tracks/progress, aurora page background, severity-coloured test issues.
+- StudioUiTest: contrast checks for white text on gradients and for severity colours; all suites pass; Robolectric screenshots of all pages in both themes reviewed.
