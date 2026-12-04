@@ -595,3 +595,33 @@ background work with progress and animations; image generation/animation; >10 to
   by whitespace, so #include/#fff are not comments), -- comments, backtick strings, ~90 keywords across languages.
 - BuiltinSkillsTest 709 checks; PremiumCoreTest +8; 46/46 suites; Android compile OK.
 
+## 2026-12-04 — On-device image and animation generation (owner request "Add this too")
+- Engine: stable-diffusion.cpp pinned 5fdf590 (ggml submodule a30080c, patched ggml v1.0) fetched by
+  scripts/fetch-sd.sh (licences copied to assets). It cannot share a CMake project with llama.cpp's ggml 0.16, so it
+  lives in a separate `:imagegen` Android library module (included only in native builds). Both JNI libraries link
+  with `--exclude-libs,ALL -Bsymbolic`: libvision_sd.so exports only its 6 JNI functions (checked by
+  scripts/host-image-test.sh), so the two ggml copies cannot bind to each other.
+- JNI (imagegen/src/main/cpp/vision_sd.cpp): load, txt2img and img2img (init image + strength) → ARGB, real sampling
+  progress, cancel, unload, last error. NativeImage (Java) caches the loaded path; unloading happens before any text
+  model loads so both are never resident.
+- Model: SDXS-512 Q8_0 GGUF (682,847,200 bytes, SHA-256 409ab235…, openrail++), pinned Hugging Face revision. Kept out
+  of the text catalogue (`ModelCatalog.auxiliary()`), so recommendations and team roles never pick it; downloader,
+  queue and vault accept it via `ModelCatalog.known/findAny/all`. Custom entries cannot reuse its hash.
+- Animation: measured first. With this one-step distilled model, strength has no effect at 1 step and multi-step
+  low-strength img2img degrades into noise (contrast collapse), so "evolve by img2img" was rejected. Shipped design:
+  keyframes = img2img chain at the request's steps (keeps subject/palette, composition shifts) + crossfade tweens and
+  a slow cosine zoom (`ImageGen.assemble`), encoded by a pure-Java GIF89a encoder (LZW, 6×7×6 palette, ordered
+  dither). Labelled in the UI as keyframe animation, not motion video. Host test fails on washed-out keyframes.
+- UI: new Images page (Chat ▸ Images): model card with download/pause/cancel/remove (shared download controls),
+  prompt + optional seed, Generate image / Create animation (2–8 keyframes), progress card (determinate per keyframe,
+  ETA, Stop), pulsing preview, live keyframe previews, animation playback, Save to device (SAF). Results kept in
+  files/images (newest 12). Runs in WorkService (notification Stop cancels natively). RAM checks; unloads the chat
+  model if needed and says so.
+- Host evidence (tests/HostImageTest.java, 4-core x86, not a phone): 512×512 1-step txt2img 6.5 s; same seed →
+  identical pixels; different seed differs; 3 img2img keyframes 23.8 s; 20-frame GIF assembled+encoded 0.45 s
+  (1.5 MB); cancel during a 20-step run stops at the next step (~3 s here) and the next generation is unaffected;
+  generate after unload fails cleanly. Visual check of still and animation frames: coherent scene, no artefacts.
+- ImageGenTest (GIF round-trip through the JDK's independent GIF decoder incl. LZW table resets, validation, plan,
+  blend/zoom/assemble, catalogue separation, vault rejects wrong bytes). WorkStatusTest updated (4 service users).
+- Device-unverified (B2): phone speed and memory, arm64 NEON performance of sd.cpp, SAF save on real devices.
+

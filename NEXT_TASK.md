@@ -5,6 +5,10 @@ Reread `CLAUDE_MASTER.md` before every micro-phase.
 ## Owner priorities (2026-12-03)
 Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Background work service DONE. Animations DONE. Next in order: (5) speed: thread auto-detect DONE (batch size tested: no gain); next speed lever is KV-cache reuse between team steps/turns; (6) image generation — needs owner decision on engine size.
 
+## Done 2026-12-04
+- Images & animation (stable-diffusion.cpp + SDXS, :imagegen module) host-verified; 63 built-in skills incl. 33 languages.
+- Next speed lever: KV-cache reuse between team steps / chat turns; then Phase 03 remainder below.
+
 ## Exact next phase
 Phase 03 — complete download manager. Already present in ModelDownloads: pause/resume/cancel, trusted-host redirects,
 200/206/416 handling, Content-Range validation, truncation checks, Wi-Fi-only default + cellular opt-in, persisted
