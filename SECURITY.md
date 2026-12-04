@@ -29,3 +29,8 @@ Static audit pending (P016, P206-P211). No real secret scan performed in this pa
 - The accessibility service acts only during a run started on the Testing page; it reads the window being tested and keeps nothing.
 - Reports, screenshots and logs stay in Vision's private storage until the owner exports them. Screenshots and logs of the tested app can contain personal data: test with test accounts.
 - Explain with AI sends the issue, its log and nearby source lines to the Expert model (on-device only when local-only mode is on). Fix and retest sends them to the GitHub coder's models and the fix to GitHub; the built APK is downloaded only from GitHub's artifact storage (the token is never sent there; other hosts refused; 500 MB cap).
+
+## Release signing key (2026-12-04)
+- One permanent key (RSA 4096, PKCS12, alias `vision-release`, SHA-256 `7F:0D:93:85:CF:64:7D:3D:C1:E7:52:9F:26:50:B1:5E:70:6E:50:E5:CA:FA:49:D2:C2:97:55:1A:76:1E:18:E8`) signs every release so updates install over earlier versions.
+- The key and password are never in the repository (`*.jks`, `*.keystore` ignored). Gradle reads them only from `VISION_KEYSTORE_FILE` / `VISION_KEYSTORE_PASSWORD` environment variables; the `Signed release APK` workflow decodes the `VISION_KEYSTORE_BASE64` secret into the runner's temp folder and deletes it after the build.
+- The owner keeps the only backup. If the key is lost, existing installs cannot be updated (uninstall needed); if it leaks, others could publish updates that install over Vision.

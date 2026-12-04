@@ -4,3 +4,8 @@
 local.properties
 third_party/
 Vision-Developer-v0.15.0.zip
+
+# Release signing key (never commit)
+*.jks
+*.keystore
+keystore.base64*

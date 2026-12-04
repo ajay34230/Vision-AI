@@ -1,0 +1,64 @@
+name: Signed release APK
+# Builds the full release APK (on-device text and image engines, arm64) and signs it with the permanent Vision key.
+# Needs repository secrets: VISION_KEYSTORE_BASE64, VISION_KEYSTORE_PASSWORD (and optionally VISION_KEY_ALIAS, VISION_KEY_PASSWORD).
+on:
+  workflow_dispatch:
+  push:
+    tags: [ 'v*' ]
+permissions:
+  contents: read
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.VISION_KEYSTORE_BASE64 }}
+          PW: ${{ secrets.VISION_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then echo "::error::Add the VISION_KEYSTORE_BASE64 and VISION_KEYSTORE_PASSWORD secrets (Settings > Secrets and variables > Actions)"; exit 1; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+          cache-disabled: true
+      - run: |
+          export ANDROID_HOME=/usr/local/lib/android/sdk
+          export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/tools/bin:$PATH
+          yes | sdkmanager --licenses
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+      - run: bash scripts/test-core.sh
+      - run: bash scripts/fetch-llama.sh
+      - run: bash scripts/fetch-sd.sh
+      - name: Build and sign
+        env:
+          KS: ${{ secrets.VISION_KEYSTORE_BASE64 }}
+          VISION_KEYSTORE_PASSWORD: ${{ secrets.VISION_KEYSTORE_PASSWORD }}
+          VISION_KEY_ALIAS: ${{ secrets.VISION_KEY_ALIAS }}
+          VISION_KEY_PASSWORD: ${{ secrets.VISION_KEY_PASSWORD }}
+        run: |
+          export VISION_KEYSTORE_FILE="$RUNNER_TEMP/vision-release.jks"
+          printf '%s' "$KS" | base64 -d > "$VISION_KEYSTORE_FILE"
+          gradle --no-daemon :app:assembleRelease
+          rm -f "$VISION_KEYSTORE_FILE"
+      - name: Verify signature, alignment and native libraries
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 4 "$APK"
+          unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libvision_llama.so'
+          unzip -Z1 "$APK" | grep -Fx 'lib/arm64-v8a/libvision_sd.so'
+          sha256sum "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vision-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

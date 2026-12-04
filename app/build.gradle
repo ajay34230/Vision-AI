@@ -9,6 +9,12 @@ android {
  }
  if(nativeEnabled){ ndkVersion '27.2.12479018'; externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } } }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+ // Permanent release key: read only from environment variables (GitHub Actions secrets or a local shell), never from the repository.
+ def ksFile = System.getenv('VISION_KEYSTORE_FILE')
+ if(ksFile){
+  signingConfigs { release { storeFile file(ksFile); storePassword System.getenv('VISION_KEYSTORE_PASSWORD'); keyAlias System.getenv('VISION_KEY_ALIAS') ?: 'vision-release'; keyPassword System.getenv('VISION_KEY_PASSWORD') ?: System.getenv('VISION_KEYSTORE_PASSWORD'); storeType 'pkcs12' } }
+  buildTypes { release { signingConfig signingConfigs.release } }
+ }
 }
 
 if(nativeEnabled){ dependencies { implementation project(':imagegen') } }
