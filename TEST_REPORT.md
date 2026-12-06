@@ -2,6 +2,11 @@
 
 
 
+## 2026-12-06 Speech and fast pictures (0.19.3)
+- Core suite passes, including MediaGenTest: speech text checks, sentence chunking without lost words, WAV joining, pinned and hashed entries, LCM settings, native memory-mapping and attribution.
+- Host speech (`tests/HostAudioTest.java`, OuteTTS 0.3 500M Q4_K_M + WavTokenizer F16, 4 threads): 4.4 s of speech in 19 s; a 32-word text gave 7.4–8.3 s of speech in 32–40 s. The words were checked in the model's own output; the audio signal shows speech-like energy and pauses. Not checked by a speech recogniser (its install was blocked here). Before the fixes, one run stopped early (3.7 s) and one added invented words at the end; generation now stops after the last word and retries a part that stops early.
+- Host pictures (`tests/HostLcmTest.java`, LCM DreamShaper 7 Q5_1): 2/4/6 steps in 51/65/85 s with good detail (portrait checked by eye). SD 1.5 for comparison: 20 steps in 315 s. LCM-LoRA on 4-bit SD 1.5 was slower (applied at every step), and its merge-once mode hit GGML_ASSERT, so it was not shipped.
+
 ## 2026-12-06 Chat folders, local first, Host site (0.19.2)
 - Core suite (`scripts/test-core.sh`): all pass, including the new ChatFoldersTest (owner's two questions detected, "bus" hint, general file questions left alone, folders inside folders searched, hidden and key files never shown, local-first web rules, skills filter, hosting requests, local server serves index.html and refuses hidden, key and outside paths, bound to 127.0.0.1) and new ProjectAgentTest cases (checkpoints, PROGRESS.md logging and undo, micro-task naming, prefetch, re-read redirects, lenient code blocks).
 - Robolectric: SafFilesTest 4/4, WorkspaceUiTest 3/3 (folder attached to chat, chips).

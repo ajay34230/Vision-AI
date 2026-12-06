@@ -6,6 +6,7 @@ Reread `CLAUDE_MASTER.md` before every micro-phase.
 Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Background work service DONE. Animations DONE. Next in order: (5) speed: thread auto-detect DONE (batch size tested: no gain); next speed lever is KV-cache reuse between team steps/turns; (6) image generation — needs owner decision on engine size.
 
 ## Done 2026-12-06
+- 0.19.3: speech (+ › Speak text) and LCM DreamShaper 7. Next: phone timing for both; music/sound-effect generation has no lightweight on-device engine yet (owner decision needed before adding a large one).
 - 0.19.2: chat folder search and permission flow, chat-attached agent with checkpoints, local-first web, Host site. Next: phone check of "read my bus folder" with a real picked folder; measure a BusFleet Pro pack run on the phone; terminal on the phone is not available (no Gradle/compilers on Android without Termux), so APKs are built with GitHub Actions; consider Termux integration only if the owner wants it.
 - 0.19.0: Workspace page (phone folders via SAF, explorer, ZIP import, autonomous agent). Next: phone check with a real BusFleet folder (picker, restart keeps access, agent on Qwen3.5-2B); measure per-step time on the phone; consider showing the agent's diff per step in the panel.
 - 0.18.2: automatic chat summaries (notes + the user's own words). Next: phone check on a long chat.

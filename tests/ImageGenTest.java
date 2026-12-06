@@ -74,7 +74,7 @@ public class ImageGenTest {
   for(int i=0;i<big.length;i++)check((db.getRGB(i%W,i/W)&0xFFFFFF)==(big[i]&0xFFFFFF),"large frame exact "+i);
   threw=false;try{ImageGen.writeGif(new ByteArrayOutputStream(),Collections.singletonList(new int[5]),2,2,100);}catch(IOException e){threw=true;}check(threw,"size mismatch rejected");
   // picture/video model registry (07: SD-Turbo, SD 1.5, Wan 2.1 video)
-  check(ImageGen.MODELS.size()==4&&ImageGen.model("nope")==ImageGen.M_SDXS&&ImageGen.model("wan21")==ImageGen.M_WAN,"model lookup");
+  check(ImageGen.MODELS.size()==5&&ImageGen.model("nope")==ImageGen.M_SDXS&&ImageGen.model("wan21")==ImageGen.M_WAN,"model lookup");
   Set<String> pins=new HashSet<>();for(ModelCatalog.Entry e:ImageGen.allEntries()){check(ModelCatalog.known(e)&&ModelCatalog.auxiliary().contains(e),e.id+" known to downloader");check(ModelCatalog.find(e.id)==null&&ModelCatalog.findAny(e.id)==e,e.id+" kept out of text catalogue");
    check(e.download.startsWith("https://huggingface.co/")&&e.download.matches(".*/resolve/[0-9a-f]{40}/.*"),e.id+" pinned to a commit");check(e.sha256.matches("[0-9a-f]{64}")&&pins.add(e.sha256),e.id+" unique SHA-256");check(e.bytes>100_000_000L,e.id+" size");}
   for(ImageGen.Model m:ImageGen.MODELS){check(!m.parts.isEmpty()&&m.bytes()>0&&m.minRam>=m.minAvailable,m.id+" requirements");for(ImageGen.Part pt:m.parts)check(ImageGen.ROLES.contains(pt.role),m.id+" role allow-listed");

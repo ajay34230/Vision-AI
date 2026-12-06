@@ -16,7 +16,7 @@ public class WorkStatusTest {
   ok(m.contains("FOREGROUND_SERVICE_SPECIAL_USE")&&m.contains(".WorkService")&&m.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"),"service declared");
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
   int starts=ui.split("WorkService.show\\(this\\)",-1).length-1,finishes=ui.split("WorkStatus.finish\\(\\)",-1).length-1;
-  ok(starts==6&&ui.contains("WorkStatus.start(\"Testing \"+testTarget")&&finishes>=9&&ui.contains("WorkStatus.start(video?\"Creating video\":keyframes>1?\"Creating animation\"")&&ui.contains("NativeImage.cancel();});WorkService.show(this)"),"team, GitHub coder, chat, batch and image generation and app testing run in the service ("+starts+"/"+finishes+")");
+  ok(starts==7&&ui.contains("WorkStatus.start(\"Testing \"+testTarget")&&finishes>=9&&ui.contains("WorkStatus.start(video?\"Creating video\":keyframes>1?\"Creating animation\"")&&ui.contains("NativeImage.cancel();});WorkService.show(this)"),"team, GitHub coder, chat, batch and image generation and app testing and speech run in the service ("+starts+"/"+finishes+")");
   ok(ui.contains("teamProgress(msg,false,false)")&&ui.contains("teamProgress(\"\",true,true)")&&ui.contains("areAnimatorsEnabled()")&&ui.contains("animateLastTurn=true;renderChat();"),"progress card and animations wired");
   System.out.println("WorkStatusTest passed "+checks);
  }

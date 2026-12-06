@@ -19,6 +19,12 @@ public final class ImageGen {
   "https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF",
   "https://huggingface.co/second-state/stable-diffusion-v1-5-GGUF/resolve/031b5f5df991f511b3f5fa8fed6d99048ababb69/stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf",
   1_566_768_416L,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f","CreativeML OpenRAIL-M","Q4_0");
+ /** SD 1.5 with Latent Consistency distillation built in (DreamShaper 7): good pictures in 4 steps without guidance. */
+ public static final ModelCatalog.Entry LCM_DS7=new ModelCatalog.Entry("LCM-DreamShaper-7-Image-GGUF","lcm-dreamshaper-v7-q5_1.gguf",
+  "https://huggingface.co/acojaco/dreamshaper-lcm-gguf",
+  "https://huggingface.co/acojaco/dreamshaper-lcm-gguf/resolve/0c0cc988773d38a5b86746295515caa459961b17/LCM_Dreamshaper_v7_fp16-q5_1.gguf",
+  1_691_405_376L,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"aa6ce9a6f6eb6716f6b36deab8d0599b110ac4d78402d9ca011ba80b2a64a712","CreativeML OpenRAIL-M","Q5_1");
+ static final int[] LCM_STEPS={2,4,6};
  /** Wan 2.1 text-to-video 1.3B: three files (video model, UMT5-XXL text encoder, VAE). Apache-2.0. */
  public static final ModelCatalog.Entry WAN_DIT=new ModelCatalog.Entry("Wan2.1-T2V-1.3B-Video-GGUF","wan2.1-t2v-1.3b-q4_k_m.gguf",
   "https://huggingface.co/samuelchristlie/Wan2.1-T2V-1.3B-GGUF",
@@ -44,13 +50,13 @@ public final class ImageGen {
   /** The request for a still with this model's defaults. */
   public Request request(String prompt,long seed){return new Request(prompt,"",side,side,steps,cfg,seed,method);}
   /** Steps for a quality choice: one-step SDXS has no choice; SD-Turbo and SD 1.5 trade time for detail (host-measured). */
-  public int steps(Quality q){if(id.equals("sdxs")||video)return steps;int[] s=id.equals("sd-turbo")?TURBO_STEPS:SD15_STEPS;return s[q.ordinal()];}
+  public int steps(Quality q){if(id.equals("sdxs")||video)return steps;int[] s=id.equals("sd-turbo")?TURBO_STEPS:id.equals("lcm7")?LCM_STEPS:SD15_STEPS;return s[q.ordinal()];}
   /** A still with the chosen quality, style-enhanced prompt and negative prompt (the negative only matters with guidance above 1). */
   public Request request(String prompt,String negative,Quality q,long seed){return new Request(prompt,cfg>1f?(negative==null?"":negative.trim()):"",side,side,steps(q),cfg,seed,method);}
   /** Refine = image-to-image from a finished picture: keeps its layout and adds detail. SDXS (one step) ignores strength, so it cannot refine. */
   public boolean canRefine(){return !video&&!id.equals("sdxs");}
   /** The refine pass for a picture made with {@code last}: a new seed, the model's refine steps and strength. */
-  public Request refine(Request last,long seed){return new Request(last.prompt,last.negative,last.width,last.height,id.equals("sd-turbo")?TURBO_REFINE_STEPS:SD15_REFINE_STEPS,last.cfg,seed,last.method);}
+  public Request refine(Request last,long seed){if(id.equals("lcm7"))return new Request(last.prompt,last.negative,last.width,last.height,4,1f,seed,last.method);return new Request(last.prompt,last.negative,last.width,last.height,id.equals("sd-turbo")?TURBO_REFINE_STEPS:SD15_REFINE_STEPS,last.cfg,seed,last.method);}
   public float refineStrength(){return id.equals("sd-turbo")?TURBO_REFINE_STRENGTH:SD15_REFINE_STRENGTH;}
  }
  /** Picture quality choice on the Images page. */
@@ -59,9 +65,10 @@ public final class ImageGen {
  static final int TURBO_REFINE_STEPS=4,SD15_REFINE_STEPS=30;static final float TURBO_REFINE_STRENGTH=0.5f,SD15_REFINE_STRENGTH=0.45f;
  public static final Model M_SDXS=new Model("sdxs","SDXS 512 (fastest)","One-step model: a picture in seconds. 512×512, simple scenes.",false,512,1,1f,"euler_a","",0,0,0,3*ModelCatalog.GIB,ModelCatalog.GIB+ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SDXS));
  public static final Model M_TURBO=new Model("sd-turbo","SD-Turbo (fast, better)","Distilled Stable Diffusion 2.1: good pictures in 1–4 steps. 512×512.",false,512,2,1f,"euler_a","",0,0,0,6*ModelCatalog.GIB,4*ModelCatalog.GIB,"Host-tested, phone untested",new Part("model_path",SD_TURBO));
- public static final Model M_SD15=new Model("sd15","Stable Diffusion 1.5 (classic)","The full 1.5 model: 20 steps with guidance, best with a negative prompt. Slow on a phone (minutes).",false,512,20,7f,"euler_a","",0,0,0,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SD15));
+ public static final Model M_SD15=new Model("sd15","Stable Diffusion 1.5 (classic)","The full 1.5 model: 20 steps with guidance, best with a negative prompt. Slow on a phone (minutes); for speed use LCM DreamShaper 7.",false,512,20,7f,"euler_a","",0,0,0,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SD15));
+ public static final Model M_LCM7=new Model("lcm7","LCM DreamShaper 7 (fast, detailed)","Stable Diffusion 1.5 with LCM built in: detailed 512×512 pictures in 2–6 steps without guidance, about 10× fewer model passes than SD 1.5. 1.7 GB.",false,512,4,1f,"lcm","",0,0,0,6*ModelCatalog.GIB,7*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",LCM_DS7));
  public static final Model M_WAN=new Model("wan21","Wan 2.1 text-to-video 1.3B","Real motion video from text (Apache-2.0). Three files, 4 GB. Very slow on a phone: a short clip at 256 px can take a long time. Flagship phones with 8 GB+ RAM only.",true,256,8,5f,"euler","",3f,9,8,8*ModelCatalog.GIB,9*ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("diffusion_model_path",WAN_DIT),new Part("t5xxl_path",WAN_T5),new Part("vae_path",WAN_VAE));
- public static final List<Model> MODELS=Collections.unmodifiableList(Arrays.asList(M_SDXS,M_TURBO,M_SD15,M_WAN));
+ public static final List<Model> MODELS=Collections.unmodifiableList(Arrays.asList(M_SDXS,M_TURBO,M_LCM7,M_SD15,M_WAN));
  public static Model model(String id){for(Model m:MODELS)if(m.id.equals(id))return m;return M_SDXS;}
  /** Every file the downloader and vault may handle for pictures and video. */
  public static List<ModelCatalog.Entry> allEntries(){List<ModelCatalog.Entry> l=new ArrayList<>();for(Model m:MODELS)for(Part p:m.parts)if(!l.contains(p.entry))l.add(p.entry);return l;}
@@ -86,10 +93,12 @@ public final class ImageGen {
  }
  public static final int MIN_SIDE=128,MAX_SIDE=768,MAX_STEPS=30,MAX_FRAMES=16,MAX_PROMPT=1000;
  public static final class Request {
-  public final String prompt,negative,method;public final int width,height,steps;public final float cfg;public final long seed;
-  public Request(String prompt,String negative,int width,int height,int steps,float cfg,long seed,String method){this.prompt=prompt;this.negative=negative==null?"":negative;this.width=width;this.height=height;this.steps=steps;this.cfg=cfg;this.seed=seed;this.method=method==null?"":method;}
-  public Request withSeed(long s){return new Request(prompt,negative,width,height,steps,cfg,s,method);}
-  public Request withSteps(int s){return new Request(prompt,negative,width,height,s,cfg,seed,method);}
+  public final String prompt,negative,method,lora;public final int width,height,steps;public final float cfg;public final long seed;
+  public Request(String prompt,String negative,int width,int height,int steps,float cfg,long seed,String method){this(prompt,negative,width,height,steps,cfg,seed,method,"");}
+  /** {@code lora}: path of a LoRA applied for this picture ("" = none), e.g. the LCM speed-up. */
+  public Request(String prompt,String negative,int width,int height,int steps,float cfg,long seed,String method,String lora){this.prompt=prompt;this.negative=negative==null?"":negative;this.width=width;this.height=height;this.steps=steps;this.cfg=cfg;this.seed=seed;this.method=method==null?"":method;this.lora=lora==null?"":lora;}
+  public Request withSeed(long s){return new Request(prompt,negative,width,height,steps,cfg,s,method,lora);}
+  public Request withSteps(int s){return new Request(prompt,negative,width,height,s,cfg,seed,method,lora);}
  }
  /** Defaults tuned for SDXS: a single Euler-ancestral step without classifier-free guidance. */
  public static Request sdxs(String prompt,long seed){return new Request(prompt,"",512,512,1,1f,seed,"euler_a");}

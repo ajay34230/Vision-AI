@@ -45,7 +45,7 @@ public final class ModelCatalog {
   new Entry("Qwen3-Coder-30B-A3B-Streamed-GGUF","qwen3-coder-30b-a3b-instruct-q4_k_m.gguf","https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF","https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-Q4_K_M.gguf",18_556_689_568L,8*GIB,2*GIB+GIB/2,"fadc3e5f8d42bf7e894a785b05082e47daee4df26680389817e2093056f088ad","Apache-2.0","Q4_K_M")
  ));
  /** Non-text models (image generation). Never offered for chat, recommendations or team roles; downloadable and verifiable like the rest. */
- private static final List<Entry> AUX=Collections.unmodifiableList(ImageGen.allEntries());
+ private static final List<Entry> AUX;static{List<Entry> l=new ArrayList<>(ImageGen.allEntries());l.addAll(AudioGen.entries());AUX=Collections.unmodifiableList(l);}
  public static List<Entry> auxiliary(){return AUX;}
  /** Text and auxiliary models: everything the downloader and vault may handle. */
  public static synchronized List<Entry> all(){List<Entry> l=new ArrayList<>(entries());l.addAll(AUX);return Collections.unmodifiableList(l);}

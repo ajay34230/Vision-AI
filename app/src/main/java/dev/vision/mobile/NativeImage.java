@@ -13,7 +13,7 @@ public final class NativeImage {
  private static native boolean nLoadParts(String[] keys,String[] values,int threads,int maxRamGiB);
  private static native boolean nSupportsVideo();
  private static native int[] nGenerateVideo(String prompt,String negative,int width,int height,int frames,int steps,float cfg,long seed,String method,float flowShift,int fps);
- private static native int[] nGenerate(String prompt,String negative,int width,int height,int steps,float cfg,long seed,String method,int[] init,float strength);
+ private static native int[] nGenerate(String prompt,String negative,int width,int height,int steps,float cfg,long seed,String method,int[] init,float strength,String lora);
  private static native int nProgress();
  private static native void nCancel();
  private static native void nUnload();
@@ -42,7 +42,7 @@ public final class NativeImage {
  /** ARGB pixels, row-major. {@code init} (nullable) enables image-to-image with {@code strength} in (0,1]. */
  public static int[] generate(ImageGen.Request r,int[] init,float strength)throws IOException{
   if(!AVAILABLE)throw new IOException("Image engine not included in this build");
-  int[] px=nGenerate(r.prompt,r.negative,r.width,r.height,r.steps,r.cfg,r.seed,r.method,init,strength);
+  int[] px=nGenerate(r.prompt,r.negative,r.width,r.height,r.steps,r.cfg,r.seed,r.method,init,strength,r.lora);
   if(px==null)throw new IOException(nError());return px;
  }
  /** Sampling progress in 0..1000, or -1 when unknown. */

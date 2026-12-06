@@ -92,7 +92,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_dev_vision_mobile_NativeImage_nGener
 }
 
 // Returns ARGB pixels (width*height) or null; see nError.
-extern "C" JNIEXPORT jintArray JNICALL Java_dev_vision_mobile_NativeImage_nGenerate(JNIEnv* env, jclass, jstring prompt, jstring negative, jint width, jint height, jint steps, jfloat cfg, jlong seed, jstring method, jintArray init, jfloat strength) {
+extern "C" JNIEXPORT jintArray JNICALL Java_dev_vision_mobile_NativeImage_nGenerate(JNIEnv* env, jclass, jstring prompt, jstring negative, jint width, jint height, jint steps, jfloat cfg, jlong seed, jstring method, jintArray init, jfloat strength, jstring lora) {
   std::lock_guard<std::mutex> lock(ctx_lock);
   if (!ctx) { last_error = "load an image model first"; return nullptr; }
   prog_step = 0; prog_steps = steps;
@@ -104,6 +104,8 @@ extern "C" JNIEXPORT jintArray JNICALL Java_dev_vision_mobile_NativeImage_nGener
    && ok(sd_opt_set_int(opt, "sample.steps", steps)) && ok(sd_opt_set_float(opt, "sample.guidance.txt_cfg", cfg))
    && (me.empty() || ok(sd_opt_set_string(opt, "sample.method", me.c_str())))
    && (!low_memory || ok(sd_opt_set_bool(opt, "vae_tiling.enabled", true)));
+  std::string lo = lora ? str(env, lora) : std::string();
+  if (good && !lo.empty()) { sd_lora_t l{false, 1.0f, lo.c_str()}; good = ok(sd_opt_set_loras(opt, "loras", &l, 1)); }
   sd_tensor_t* init_t = nullptr;
   if (good && init) {
     jsize n = env->GetArrayLength(init);
