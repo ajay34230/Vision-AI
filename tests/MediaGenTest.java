@@ -15,7 +15,7 @@ public class MediaGenTest {
   ok(AudioGen.TTS.sha256.length()==64&&AudioGen.TTS.download.contains("/resolve/ae0577d")&&AudioGen.TTS.license.equals("CC-BY-SA-4.0"),"pinned, hashed, licence shown");
   ImageGen.Model m=ImageGen.model("lcm7");ImageGen.Request fast=m.request("cat",ImageGen.NEGATIVE,ImageGen.Quality.FAST,1);ImageGen.Request bal=m.request("cat",ImageGen.NEGATIVE,ImageGen.Quality.BALANCED,1);
   ok(m==ImageGen.M_LCM7&&fast.steps==2&&bal.steps==4&&m.request("cat","",ImageGen.Quality.BEST,1).steps==6&&bal.cfg==1f&&bal.method.equals("lcm")&&bal.negative.isEmpty(),"LCM DreamShaper 7: 2/4/6 steps, no guidance (SD 1.5 Best is 30 guided steps = 60 passes)");
-  ok(m.refine(bal,2).steps==4&&m.refine(bal,2).cfg==1f&&ImageGen.MODELS.indexOf(ImageGen.M_LCM7)<ImageGen.MODELS.indexOf(ImageGen.M_SD15),"Refine stays fast; offered before classic SD 1.5");
+  ok(m.refine(bal,2).steps==8&&m.refine(bal,2).cfg==1f&&Math.abs(m.refineStrength()-0.3f)<1e-6&&(int)Math.floor(8*m.refineStrength())==2&&ImageGen.MODELS.indexOf(ImageGen.M_LCM7)<ImageGen.MODELS.indexOf(ImageGen.M_SD15),"LCM refine: 8 steps at 0.3 runs only the last 2 (keeps the layout, adds detail); offered before classic SD 1.5");
   String sd=new String(Files.readAllBytes(Paths.get("imagegen/src/main/cpp/vision_sd.cpp")));String tts=new String(Files.readAllBytes(Paths.get("app/src/main/cpp/vision_tts.cpp")));
   ok(tts.contains("mp.use_mmap=true")&&tts.contains("llama_model_free")&&tts.contains("MIT licence"),"native: speech weights memory-mapped, one model resident at a time; attribution kept");
   if(failed>0){System.out.println(failed+" failed");System.exit(1);}System.out.println("MediaGenTest passed");}

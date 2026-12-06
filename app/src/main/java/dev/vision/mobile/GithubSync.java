@@ -73,6 +73,24 @@ final class GithubSync {
 
  // ---------- API helpers ----------
  private final Api api;GithubSync(Api api){this.api=api;}
+ /* ---- New repositories from chat ---- */
+ private static final java.util.regex.Pattern NEW_REPO=java.util.regex.Pattern.compile("(?i)\\b(create|make|start|set up|setup|open|init(ialise|ialize)?|new)\\b.{0,40}\\b(github|git hub)?\\s*(repo|repository)\\b|\\bnew\\s+(github\\s+)?(repo|repository)\\b"),
+  REPO_NAMED=java.util.regex.Pattern.compile("(?i)\\b(?:repo|repository)\\b[^\\n]{0,20}?\\b(?:called|named|name(?:d)?\\s*(?:is|:|=)?)\\s*[\"'“`]?([A-Za-z0-9._-]{1,100})");
+ /** "create a GitHub repo called notes-app", "make a new private repository": the app creates it through the GitHub API. */
+ static boolean asksToCreateRepo(String text){if(text==null)return false;String t=text.trim();if(t.isEmpty()||t.length()>400)return false;String first=t.split("\n")[0];
+  if(!NEW_REPO.matcher(first).find())return false;return first.toLowerCase(Locale.ROOT).matches("(?s).*\\b(github|git hub|repo|repository)\\b.*")&&!first.matches("(?i).*\\b(how (do|to|can)|what is|explain|why)\\b.*");}
+ /** The repository name the message gives ("called notes-app"), cleaned, or "". */
+ static String repoNameHint(String text){if(text==null)return "";java.util.regex.Matcher m=REPO_NAMED.matcher(text);if(!m.find())return "";String n=m.group(1).replaceAll("[.]+$","");try{return repoName(n);}catch(IOException e){return "";}}
+ /** True when the message asks for a public repository; private is the default. */
+ static boolean asksPublic(String text){return text!=null&&text.matches("(?is).*\\bpublic\\b.*")&&!text.matches("(?is).*\\b(not public|private)\\b.*");}
+ /** A name GitHub accepts: letters, digits, '.', '-', '_', at most 100, not "." or "..". */
+ static String repoName(String name)throws IOException{String n=name==null?"":name.trim().replaceAll("\\s+","-");if(!n.matches("[A-Za-z0-9._-]{1,100}")||n.equals(".")||n.equals("..")||n.toLowerCase(Locale.ROOT).endsWith(".git"))throw new IOException("Repository names use letters, digits, '.', '-' or '_' (at most 100), for example notes-app");return n;}
+ /** Creates a repository for the token's account (POST /user/repos); returns {full name, web address, default branch}. */
+ String[] createRepo(String name,String description,boolean isPrivate,boolean readme)throws IOException{String n=repoName(name);String d=description==null?"":description.trim();if(d.length()>350)d=d.substring(0,350);
+  Response r=api.call("POST","/user/repos",Json.write(Json.map("name",n,"description",d,"private",isPrivate,"auto_init",readme)));
+  if(r.code==422){String msg="";try{msg=r.body.contains("name already exists")?"you already have a repository named "+n:Json.str(Json.object(r.body),"message");}catch(IOException ignored){}throw new IOException("GitHub could not create it: "+(msg.isEmpty()?"invalid details":msg)+".");}
+  if(r.code==403||r.code==404)throw new IOException("GitHub refused ("+r.code+"). The token needs permission to create repositories: a classic token with the repo scope, or a fine-grained token with Administration: read and write for all repositories.");
+  Map<String,Object> m=Json.object(ok(r,"/user/repos"));return new String[]{Json.str(m,"full_name"),Json.str(m,"html_url"),Json.str(m,"default_branch")};}
  private Map<String,Object> get(String path)throws IOException{return Json.object(ok(api.call("GET",path,null),path));}
  private Map<String,Object> send(String method,String path,Object body)throws IOException{Response r=api.call(method,path,Json.write(body));return Json.object(ok(r,path));}
  static String ok(Response r,String what)throws IOException{if(r.code>=200&&r.code<300)return r.body;String msg="";try{msg=Json.str(Json.object(r.body),"message");}catch(IOException ignored){}

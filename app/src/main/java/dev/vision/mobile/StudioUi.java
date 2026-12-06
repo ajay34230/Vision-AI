@@ -111,7 +111,7 @@ final class StudioUi {
  }
  /** Chat replies that carry a generated picture start with this marker; only names Vision itself writes are accepted. */
  static final String IMAGE_MARK="[[image:";
- private static final java.util.regex.Pattern IMAGE_NAME=java.util.regex.Pattern.compile("(?:image|animation)-[0-9]{8}-[0-9]{6}-[0-9]{1,19}\\.(?:png|gif)");
+ private static final java.util.regex.Pattern IMAGE_NAME=java.util.regex.Pattern.compile("(?:image|animation|video|refined)-[0-9]{8}-[0-9]{6}-[0-9]{1,19}\\.(?:png|gif)");
  static String imageReply(String file,String caption){if(file==null||!IMAGE_NAME.matcher(file).matches())throw new IllegalArgumentException("Not a Vision image file name");return IMAGE_MARK+file+"]]\n"+(caption==null?"":caption.trim());}
  /** The image file named by a reply's marker, or null when there is none or the name is not one Vision writes. */
  static String imageFile(String reply){if(reply==null||!reply.startsWith(IMAGE_MARK))return null;int end=reply.indexOf("]]");if(end<0)return null;String name=reply.substring(IMAGE_MARK.length(),end);return IMAGE_NAME.matcher(name).matches()?name:null;}

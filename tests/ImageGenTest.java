@@ -97,12 +97,14 @@ public class ImageGenTest {
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),"UTF-8");
   check(ui.contains("for(ImageGen.Part p:m.parts)")&&ui.contains("modelDownloadControls(model,p.entry)"),"every file has download controls");
   check(ui.contains("NativeImage.generateVideo(req,videoFrames,m.flowShift,m.fps)")&&ui.contains("ImageGen.writeGif(o,clip,side,side,1000/m.fps)"),"video generated and saved as GIF");
-  check(ui.contains("vault().verified(m.parts.get(i).entry)")&&ui.contains("ImageGen.videoRamCap(mem.availMem)"),"each part verified; RAM cap for video");
+  check(ui.contains("vault().verified(m.parts.get(i).entry)")&&ui.contains("ImageGen.memoryPlan(m,physicalRam(mem),mem.availMem)"),"each part verified; memory plan decides cap or lean mode");
+  long G=ModelCatalog.GIB;check(ImageGen.memoryPlan(ImageGen.M_LCM7,8*G,2*G)==-1&&ImageGen.memoryPlan(ImageGen.M_LCM7,8*G,6*G)==0,"owner report (12–19 min pictures): a picture model that fits in RAM is never capped (the cap streamed weights from storage every step); low free RAM uses lean mmap mode");
+  check(ImageGen.memoryPlan(ImageGen.M_WAN,12*G,6*G)>0&&ImageGen.memoryPlan(ImageGen.M_SD15,3*G,1*G)>0,"video, or a model larger than the phone's RAM, keeps the RAM cap");
   String ni=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/NativeImage.java")),"UTF-8");
   check(ni.contains("if(!ImageGen.ROLES.contains(r))throw new IOException"),"native roles allow-listed in Java");
   String cpp=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("imagegen/src/main/cpp/vision_sd.cpp")),"UTF-8");
   check(cpp.contains("sd_generate_video(ctx, opt, &result)")&&cpp.contains("\"max_ram\"")&&cpp.contains("Java_dev_vision_mobile_NativeImage_nLoadParts"),"JNI video + max_ram");
-  check(!ui.contains("Not enough free memory (%.1f GiB free")&&!ui.contains("even in low-memory mode")&&ui.contains("boolean lowMem=mem.availMem<m.minAvailable")&&ui.contains("m.video||lowMem?ImageGen.videoRamCap(mem.availMem):0")&&cpp.contains("sd_opt_set_bool(opt, \"enable_mmap\", true)")&&cpp.contains("vae_tiling.enabled"),"short of RAM: low-memory mode (mmap, flash attention, tiled VAE) instead of stopping");
+  check(!ui.contains("Not enough free memory (%.1f GiB free")&&!ui.contains("even in low-memory mode")&&ui.contains("final int maxRam=ImageGen.memoryPlan(")&&cpp.contains("low_memory = maxRamGiB != 0")&&cpp.contains("sd_opt_set_bool(opt, \"enable_mmap\", true)")&&cpp.contains("vae_tiling.enabled"),"short of RAM: low-memory mode (mmap, flash attention, tiled VAE) instead of stopping");
   // streamed text models load file-backed (no repacked copies)
   String ll=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/cpp/vision_llama.cpp")),"UTF-8");
   String ee=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/EmbeddedEngine.java")),"UTF-8");

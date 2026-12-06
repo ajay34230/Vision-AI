@@ -21,7 +21,7 @@ public final class NativeImage {
  private static String loaded;
  public static synchronized void load(String path,int threads)throws IOException{load(new String[]{"model_path"},new String[]{path},threads,0);}
  /**
-  * Loads a model from one or more files. {@code roles} are engine options from {@link ImageGen#ROLES}; {@code maxRamGiB}
+  * Loads a model from one or more files. {@code roles} are engine options from {@link ImageGen#ROLES}; {@code maxRamGiB}: 0 = normal, -1 = lean (memory-mapped, tiled; see {@link ImageGen#memoryPlan}),
   * (0 = none) caps resident weights so the engine frees idle parts (e.g. the text encoder) and re-reads them from storage.
   */
  public static synchronized void load(String[] roles,String[] paths,int threads,int maxRamGiB)throws IOException{
@@ -29,7 +29,7 @@ public final class NativeImage {
   if(roles.length==0||roles.length!=paths.length)throw new IOException("No model files");
   for(String r:roles)if(!ImageGen.ROLES.contains(r))throw new IOException("Unsupported model part: "+r);
   String key=key(roles,paths,maxRamGiB);if(key.equals(loaded))return;loaded=null;
-  if(!nLoadParts(roles,paths,Math.max(1,threads),Math.max(0,maxRamGiB)))throw new IOException("Could not load image model: "+nError());loaded=key;}
+  if(!nLoadParts(roles,paths,Math.max(1,threads),Math.max(-1,maxRamGiB)))throw new IOException("Could not load image model: "+nError());loaded=key;}
  static String key(String[] roles,String[] paths,int maxRam){StringBuilder b=new StringBuilder();for(int i=0;i<roles.length;i++)b.append(roles[i]).append('=').append(paths[i]).append(';');return b.append("ram=").append(maxRam).toString();}
  public static synchronized boolean loaded(String path){return path!=null&&key(new String[]{"model_path"},new String[]{path},0).equals(loaded);}
  public static synchronized boolean loaded(String[] roles,String[] paths,int maxRam){return key(roles,paths,maxRam).equals(loaded);}

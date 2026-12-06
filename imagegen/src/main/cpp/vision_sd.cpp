@@ -39,9 +39,12 @@ extern "C" JNIEXPORT jboolean JNICALL Java_dev_vision_mobile_NativeImage_nLoadPa
   // Low-memory mode (maxRamGiB > 0): weights are memory-mapped from the model file (the OS can drop and re-read those
   // pages instead of the app holding a copy), lighter flash attention, idle components freed, and the picture decoded
   // in tiles (see low_memory below).
-  low_memory = maxRamGiB > 0;
-  if (good && low_memory) good = ok(sd_opt_set_string(opt, "max_ram", std::to_string(maxRamGiB).c_str())) && ok(sd_opt_set_bool(opt, "enable_mmap", true))
-   && ok(sd_opt_set_bool(opt, "diffusion_flash_attn", true));
+  // maxRamGiB == -1 is lean mode: the same mapping, flash attention and tiles but no cap. A cap smaller than weights plus
+  // working memory makes sd.cpp stream weights from storage in segments at every step (an SD 1.5 picture took 19+ min
+  // on a phone that way), so the cap is only for models that cannot fit at all (video).
+  low_memory = maxRamGiB != 0;
+  if (good && maxRamGiB > 0) good = ok(sd_opt_set_string(opt, "max_ram", std::to_string(maxRamGiB).c_str()));
+  if (good && low_memory) good = ok(sd_opt_set_bool(opt, "enable_mmap", true)) && ok(sd_opt_set_bool(opt, "diffusion_flash_attn", true));
   if (good) good = ok(sd_ctx_create(opt, &ctx));
   sd_opt_free(opt);
   if (!good) { if (ctx) { sd_ctx_free(ctx); ctx = nullptr; } return JNI_FALSE; }

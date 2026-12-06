@@ -742,3 +742,11 @@ background work with progress and animations; image generation/animation; >10 to
 - 2026-12-06 (0.19.1): ZIP attachments in chat; chat told what it can see; Team ignores copied placeholder web lookups (owner screenshot).
 - 2026-12-06 (0.19.2): chat reads folders through the app (folder named in chat, or the picker asks for access; recursive search; answer from real files); chat-attached folder agent with checkpoints, PROGRESS.md logging and auto-continue; local-first web; accurate capability prompt; relevant skills only for on-device models; local website hosting at 127.0.0.1.
 - 2026-12-06 (0.19.3): on-device speech (OuteTTS 0.3 + WavTokenizer via llama.cpp, memory-mapped, one model resident at a time); LCM DreamShaper 7 picture model (2–6 steps, about 5–7× faster than SD 1.5 on the host).
+
+## v0.20.0 — Pictures in chat, faster pictures, repos and skills from chat
+- Image mode in the chat composer with model/style/quality chips; Wan 2.1 video in the chat model list; Refine, Variation and Save under chat pictures; failures shown as replies.
+- Root cause of 12–19 minute pictures fixed: the engine RAM cap (weights re-read from storage every step) is used only for video and models larger than RAM; lean mmap mode otherwise; step counter.
+- Refine works from the saved file with the picture's prompt and an installed refine-capable model; LCM refine 8 steps / 0.3.
+- Background: partial wake lock while work runs; battery-optimisation exemption asked once; work is not cancelled when Android closes the screen.
+- Chat creates GitHub repositories (form, POST /user/repos); Skills from GitHub (pinned catalog, install/remove, automatic download of fitting skills, never in local-only mode).
+- Tests: core suite and Robolectric 9/9 pass. Phone timings and real-GitHub runs not yet measured.

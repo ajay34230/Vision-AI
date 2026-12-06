@@ -56,12 +56,14 @@ public final class ImageGen {
   /** Refine = image-to-image from a finished picture: keeps its layout and adds detail. SDXS (one step) ignores strength, so it cannot refine. */
   public boolean canRefine(){return !video&&!id.equals("sdxs");}
   /** The refine pass for a picture made with {@code last}: a new seed, the model's refine steps and strength. */
-  public Request refine(Request last,long seed){if(id.equals("lcm7"))return new Request(last.prompt,last.negative,last.width,last.height,4,1f,seed,last.method);return new Request(last.prompt,last.negative,last.width,last.height,id.equals("sd-turbo")?TURBO_REFINE_STEPS:SD15_REFINE_STEPS,last.cfg,seed,last.method);}
-  public float refineStrength(){return id.equals("sd-turbo")?TURBO_REFINE_STRENGTH:SD15_REFINE_STRENGTH;}
+  public Request refine(Request last,long seed){if(id.equals("lcm7"))return new Request(last.prompt,last.negative,last.width,last.height,LCM_REFINE_STEPS,1f,seed,last.method);return new Request(last.prompt,last.negative,last.width,last.height,id.equals("sd-turbo")?TURBO_REFINE_STEPS:SD15_REFINE_STEPS,last.cfg,seed,last.method);}
+  public float refineStrength(){return id.equals("lcm7")?LCM_REFINE_STRENGTH:id.equals("sd-turbo")?TURBO_REFINE_STRENGTH:SD15_REFINE_STRENGTH;}
  }
  /** Picture quality choice on the Images page. */
  public enum Quality{FAST("Fast"),BALANCED("Balanced"),BEST("Best");public final String label;Quality(String l){label=l;}}
  static final int[] TURBO_STEPS={1,2,4},SD15_STEPS={12,20,30};
+ /** LCM refine: 8 steps at strength 0.3 runs the last 2 steps (host test: keeps the layout, sharper detail); 4 steps at 0.45 redrew too much. */
+ static final int LCM_REFINE_STEPS=8;static final float LCM_REFINE_STRENGTH=0.3f;
  static final int TURBO_REFINE_STEPS=4,SD15_REFINE_STEPS=30;static final float TURBO_REFINE_STRENGTH=0.5f,SD15_REFINE_STRENGTH=0.45f;
  public static final Model M_SDXS=new Model("sdxs","SDXS 512 (fastest)","One-step model: a picture in seconds. 512×512, simple scenes.",false,512,1,1f,"euler_a","",0,0,0,3*ModelCatalog.GIB,ModelCatalog.GIB+ModelCatalog.GIB/2,"Host-tested, phone untested",new Part("model_path",SDXS));
  public static final Model M_TURBO=new Model("sd-turbo","SD-Turbo (fast, better)","Distilled Stable Diffusion 2.1: good pictures in 1–4 steps. 512×512.",false,512,2,1f,"euler_a","",0,0,0,6*ModelCatalog.GIB,4*ModelCatalog.GIB,"Host-tested, phone untested",new Part("model_path",SD_TURBO));
@@ -79,6 +81,14 @@ public final class ImageGen {
   * Resident-weight cap for video in GiB: free memory minus 1 GiB of headroom, between 2 and 6. Under the cap the engine
   * releases idle parts (the 2.9 GB text encoder once the prompt is encoded) and re-reads them from storage when needed.
   */
+ /**
+  * How to load a model: 0 = normally, -1 = lean (weights memory-mapped from the file so Android can reclaim them
+  * instead of the app being killed; tiled decoding), or a cap in GiB for models that cannot fit in RAM at all (Wan video,
+  * or weights plus about 1.25 GiB of working memory over 3/4 of the phone's RAM). Only a cap makes the engine re-read
+  * weights from storage during sampling, which is very slow, so stills that fit never get one.
+  */
+ public static int memoryPlan(Model m,long physicalBytes,long availableBytes){if(m.video)return videoRamCap(availableBytes);
+  if(m.bytes()+ModelCatalog.GIB*5/4>physicalBytes*3/4)return videoRamCap(availableBytes);return availableBytes<m.minAvailable?-1:0;}
  public static int videoRamCap(long availableBytes){long g=availableBytes/ModelCatalog.GIB-1;return (int)Math.max(2,Math.min(6,g));}
  /** Wan needs 4n+1 frames and sides that are multiples of 16; null when valid. */
  public static String validateVideo(Request r,int frames){

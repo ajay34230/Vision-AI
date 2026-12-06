@@ -14,9 +14,11 @@ public class WorkStatusTest {
   WorkStatus.start("Reply",0,null);ok(WorkStatus.percent()==-1&&!WorkStatus.line(0).contains("step"),"unknown total is indeterminate");WorkStatus.requestStop();WorkStatus.finish();
   String m=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/AndroidManifest.xml")));
   ok(m.contains("FOREGROUND_SERVICE_SPECIAL_USE")&&m.contains(".WorkService")&&m.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"),"service declared");
+  String ws=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/WorkService.java")));
+  ok(ws.contains("PARTIAL_WAKE_LOCK")&&ws.contains("releaseCpu()")&&m.contains("android.permission.WAKE_LOCK")&&m.contains("REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"),"owner request: work keeps running when the app is minimised (CPU kept awake while work runs, battery exemption asked once)");
   String ui=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
-  int starts=ui.split("WorkService.show\\(this\\)",-1).length-1,finishes=ui.split("WorkStatus.finish\\(\\)",-1).length-1;
-  ok(starts==7&&ui.contains("WorkStatus.start(\"Testing \"+testTarget")&&finishes>=9&&ui.contains("WorkStatus.start(video?\"Creating video\":keyframes>1?\"Creating animation\"")&&ui.contains("NativeImage.cancel();});WorkService.show(this)"),"team, GitHub coder, chat, batch and image generation and app testing and speech run in the service ("+starts+"/"+finishes+")");
+  int starts=ui.split("showWork\\(\\);",-1).length-1,finishes=ui.split("WorkStatus.finish\\(\\)",-1).length-1;
+  ok(starts==7&&ui.contains("WorkStatus.start(\"Testing \"+testTarget")&&finishes>=9&&ui.contains("WorkStatus.start(video?\"Creating video\":keyframes>1?\"Creating animation\"")&&ui.contains("NativeImage.cancel();});showWork()")&&ui.contains("private void showWork(){WorkService.show(this);"),"team, GitHub coder, chat, batch and image generation and app testing and speech run in the service ("+starts+"/"+finishes+")");
   ok(ui.contains("teamProgress(msg,false,false)")&&ui.contains("teamProgress(\"\",true,true)")&&ui.contains("areAnimatorsEnabled()")&&ui.contains("animateLastTurn=true;renderChat();"),"progress card and animations wired");
   System.out.println("WorkStatusTest passed "+checks);
  }

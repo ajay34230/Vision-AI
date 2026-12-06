@@ -1,6 +1,13 @@
 # TEST_REPORT.md
 
 
+## 2026-12-06 Pictures in chat, faster pictures, GitHub repos, skills (0.20.0)
+- Core suite (`scripts/test-core.sh`): all pass. New `SkillHubTest`: catalog from SKILL.md folders at one pinned commit (scripts, hidden and oversized files skipped, only GitHub hosts), folded YAML descriptions, matching (PDF and frontend requests pick their skills; ordinary chat downloads nothing), save/load; repo creation requests recognised (questions are not), name from the message, private by default, POST /user/repos body, duplicate-name and permission errors explained. ImageGenTest: memory plan (a picture model that fits is never capped; lean mode when free RAM is short; cap only for video or models larger than RAM). MediaGenTest: LCM refine 8 steps / 0.3. WorkStatusTest: wake lock and battery-exemption permission.
+- Robolectric: new `ChatImageUiTest` 2/2 (+ menu turns on image mode; chips and hint; model sheet lists all four picture models and Wan 2.1 video; Refine/Variation/Save under a chat picture; refine names; "create a GitHub repo called notes-app" opens the form with the name filled), SafFilesTest 4/4, WorkspaceUiTest 3/3. Screenshots checked.
+- Host (earlier in this session, AVX build): LCM DreamShaper 7 at 4 steps — normal 67 s / 3.5 GB peak, lean 99 s / 2.2 GB, 2 GiB cap 103 s; refine at 8 steps / 0.25–0.3 keeps the composition. The phone slowdown itself (storage re-reads under the cap) could not be reproduced on this host, which has plenty of RAM: **phone timing after the fix is not measured yet.**
+- Not tested: GitHub repo creation and skill downloads against the real GitHub (fake API in tests), background work with the screen off on a phone.
+
+
 
 ## 2026-12-06 Speech and fast pictures (0.19.3)
 - Core suite passes, including MediaGenTest: speech text checks, sentence chunking without lost words, WAV joining, pinned and hashed entries, LCM settings, native memory-mapping and attribution.

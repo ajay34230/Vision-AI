@@ -13,11 +13,15 @@ public final class WorkService extends Service {
  static final String ACTION_SHOW="dev.vision.mobile.work.SHOW",ACTION_STOP="dev.vision.mobile.work.STOP",CHANNEL="vision-work";
  static final int NOTIFICATION_ID=4108;
  private final Handler handler=new Handler(Looper.getMainLooper());private final Runnable tick=this::refresh;private boolean foreground;
+ /** Keeps the CPU running while work is in progress with the screen off (a foreground service alone does not stop the CPU sleeping). Released when the work ends; capped at 2 hours per hold. */
+ private PowerManager.WakeLock cpu;
+ private void holdCpu(){if(cpu==null){cpu=((PowerManager)getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,"vision:work");cpu.setReferenceCounted(false);}if(!cpu.isHeld())cpu.acquire(2*60*60*1000L);}
+ private void releaseCpu(){if(cpu!=null&&cpu.isHeld())cpu.release();}
 
  static void show(Context c){Intent i=new Intent(c,WorkService.class).setAction(ACTION_SHOW);try{if(Build.VERSION.SDK_INT>=26)c.startForegroundService(i);else c.startService(i);}catch(RuntimeException notAllowed){/* work continues while the app is visible */}}
  @Override public IBinder onBind(Intent i){return null;}
  @Override public int onStartCommand(Intent intent,int flags,int id){
-  ensureChannel();goForeground(build());
+  ensureChannel();goForeground(build());holdCpu();
   if(intent!=null&&ACTION_STOP.equals(intent.getAction()))WorkStatus.requestStop();
   handler.removeCallbacks(tick);handler.post(tick);return START_NOT_STICKY;
  }
@@ -34,6 +38,6 @@ public final class WorkService extends Service {
  }
  private void ensureChannel(){if(Build.VERSION.SDK_INT<26)return;NotificationChannel c=new NotificationChannel(CHANNEL,"AI work in progress",NotificationManager.IMPORTANCE_LOW);c.setDescription("Progress of AI tasks you started");c.setShowBadge(false);((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}
  private void goForeground(Notification n){if(Build.VERSION.SDK_INT>=34)startForeground(NOTIFICATION_ID,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);else startForeground(NOTIFICATION_ID,n);foreground=true;}
- private void stop(){handler.removeCallbacks(tick);if(foreground){stopForeground(STOP_FOREGROUND_REMOVE);foreground=false;}stopSelf();}
- @Override public void onDestroy(){handler.removeCallbacks(tick);super.onDestroy();}
+ private void stop(){handler.removeCallbacks(tick);releaseCpu();if(foreground){stopForeground(STOP_FOREGROUND_REMOVE);foreground=false;}stopSelf();}
+ @Override public void onDestroy(){handler.removeCallbacks(tick);releaseCpu();super.onDestroy();}
 }
