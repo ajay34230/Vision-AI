@@ -9,6 +9,7 @@ final class PremiumCore {
   Chat(File f)throws IOException{file=f;if(f.exists())try(DataInputStream in=new DataInputStream(new BufferedInputStream(new FileInputStream(f)))){if(in.readInt()!=0x56434831)throw new IOException("Unknown chat format");int n=in.readInt();if(n<0||n>MAX_TURNS)throw new IOException("Invalid chat count");for(int i=0;i<n;i++)turns.add(new Turn(read(in),read(in)));if(in.read()!=-1)throw new IOException("Unexpected chat data");}}
   private static String read(DataInputStream in)throws IOException{int n=in.readInt();if(n<0||n>MAX_TEXT*4)throw new IOException("Invalid chat size");byte[] b=new byte[n];in.readFully(b);String s=new String(b,StandardCharsets.UTF_8);if(s.length()>MAX_TEXT)throw new IOException("Chat too long");return s;}
   private static void write(DataOutputStream out,String s)throws IOException{byte[] b=s.getBytes(StandardCharsets.UTF_8);out.writeInt(b.length);out.write(b);}
+  File file(){return file;}
   synchronized List<Turn> all(){return new ArrayList<>(turns);}
   synchronized List<Turn> recent(int budget){List<Turn> result=new ArrayList<>();for(int i=turns.size()-1;i>=0;i--){Turn t=turns.get(i);int size=t.user.length()+t.reply.length()+40;if(size>budget)break;budget-=size;result.add(0,t);}return result;}
   synchronized void add(String u,String r)throws IOException{if(u.isEmpty()||r.isEmpty()||u.length()>MAX_TEXT||r.length()>MAX_TEXT)throw new IOException("Invalid chat turn size");List<Turn> next=all();next.add(new Turn(u,r));if(next.size()>MAX_TURNS)next.remove(0);save(next);turns.clear();turns.addAll(next);}

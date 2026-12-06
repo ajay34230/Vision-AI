@@ -60,7 +60,7 @@ final class Conversations {
  synchronized void touched(String id,String firstUser)throws IOException{Info i=infos.get(id);if(i==null)return;i.updated=System.currentTimeMillis();if(DEFAULT_TITLE.equals(i.title))i.title=titleFrom(firstUser);save();}
  synchronized void rename(String id,String title)throws IOException{Info i=infos.get(id);if(i==null)throw new IOException("Conversation not found");i.title=cleanTitle(title);save();}
  synchronized void archive(String id,boolean archived)throws IOException{Info i=infos.get(id);if(i==null)throw new IOException("Conversation not found");i.archived=archived;if(archived&&id.equals(current))current=firstActive();save();}
- synchronized void delete(String id)throws IOException{if(!infos.containsKey(id))throw new IOException("Conversation not found");Files.deleteIfExists(file(id).toPath());infos.remove(id);if(id.equals(current))current=firstActive();save();}
+ synchronized void delete(String id)throws IOException{if(!infos.containsKey(id))throw new IOException("Conversation not found");Files.deleteIfExists(file(id).toPath());Files.deleteIfExists(ChatSummary.fileFor(file(id)).toPath());infos.remove(id);if(id.equals(current))current=firstActive();save();}
 
  /** Newest first. {@code query} matches the title or any message text, case-insensitively. */
  synchronized List<Info> list(boolean archived,String query){

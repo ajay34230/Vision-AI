@@ -6,6 +6,7 @@ Reread `CLAUDE_MASTER.md` before every micro-phase.
 Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Background work service DONE. Animations DONE. Next in order: (5) speed: thread auto-detect DONE (batch size tested: no gain); next speed lever is KV-cache reuse between team steps/turns; (6) image generation — needs owner decision on engine size.
 
 ## Done 2026-12-06
+- 0.18.2: automatic chat summaries (notes + the user's own words). Next: phone check on a long chat.
 - 0.18.0: edit/delete/select chat messages; automatic Team for hard coding tasks in chat. Next: phone check of both; tune the hard-task rule from real messages.
 
 ## Done 2026-12-04

@@ -144,3 +144,16 @@ Host, LFM2.5-350M, 4 threads, a "very long story" request: 16,384 context / 8,19
 
 ## Picture low-memory mode (0.17.7)
 Host, SD-Turbo Q8_0, 512×512, 2 steps, 4 threads, same seed: normal 41 s, peak RSS 3.83 GB; low-memory mode (enable_mmap, diffusion flash attention, max_ram 2 GiB, VAE tiling) 69 s, peak RSS 2.50 GB including memory-mapped model pages. Pictures compared side by side: same composition, no tile seams. Phone not tested.
+
+## Chat summaries (0.18.2)
+`tests/HostSummaryTest.java`: the first message says "My dog is called Biscuit and I live in Pune"; 9 later Kotlin questions with real-length answers push it out of a 4096-token chat's history window (3 turns summarised, 7 kept). Asked "What is my dog's name, and which city do I live in?":
+
+| Model | Without summary | With summary | Summary time |
+|---|---|---|---|
+| LFM2.5-350M | "Max, New York" | Biscuit, Pune | 1.4 s |
+| Qwen3.5-0.8B | "I am an AI…" | Biscuit, Pune | 8.0 s |
+| Gemma-3-1B | refused | Biscuit, Pune | 7.6 s |
+| LFM2.5-1.2B | "no access" | Biscuit, Pune | 5.8 s |
+| Qwen2.5-Coder-0.5B | off-topic | Biscuit, Pune | 4.8 s |
+
+Findings along the way: model notes alone lost the fact on LFM2.5-350M and Gemma invented facts ("Alex", "a cat named Pixel"), so the user's own words are kept as well; a neutral "summary" heading made Gemma and LFM2.5-1.2B refuse as if it were private data, so the notes are introduced as "the user told you these things". Greedy decoding made Qwen3.5 loop for 2048 tokens; summaries use chat sampling.

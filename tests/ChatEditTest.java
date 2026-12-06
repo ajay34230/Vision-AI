@@ -18,7 +18,7 @@ public class ChatEditTest {
   ok(ChatActivity.answer(edited).equals("new text")&&ChatActivity.stepsOf(edited).equals(ChatActivity.stepsOf(saved)),"edited reply keeps its steps line");
   ok(ChatActivity.withAnswer("plain","x").equals("x"),"plain reply replaced");
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),"UTF-8");
-  ok(ui.contains("h.removeIf(x->x.reply.isEmpty())"),"deleted replies are not sent to the model");
+  ok(ChatSummary.plan(Arrays.asList(new PremiumCore.Turn("a",""),new PremiumCore.Turn("b","c")),2,false,24,Collections.emptySet()).history.size()==1,"deleted replies are not sent to the model");
   ok(ui.contains("x.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);selectingTurns=true;selectedTurns.add(index);"),"press and hold selects a message (WhatsApp style)");
   ok(ui.contains("if(selectedTurns.contains(index))selectedTurns.remove(index);else"),"tap adds or removes more messages while selecting");
   ok(ui.contains("R.drawable.ic_copy")&&ui.contains("R.drawable.ic_edit")&&ui.contains("R.drawable.ic_delete")&&ui.contains("R.drawable.ic_select_all")&&ui.contains("R.drawable.ic_close"),"action bar: close, copy, edit, select all, delete");
