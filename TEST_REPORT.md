@@ -1,6 +1,11 @@
 # TEST_REPORT.md
 
 
+
+## 2026-12-06 ZIP in chat and placeholder lookups (0.19.1)
+- `ZipChatTest` (core suite): ZIP detection, listing + contents, binary entries skipped, on-device budget (small files first, rest listed), traversal refused, no-text and no-room messages, chat instruction, placeholder WEB/FETCH lines ignored, Team lookups must relate to the task: all pass.
+- Host: Qwen2.5-Coder-0.5B and Qwen3.5-2B answered correctly about an attached 3-file BusFleet ZIP; asked "Do it support zip", Qwen3.5-2B named + › Attach a file and Projects › Workspace (0.5B: "Yes, it supports ZIP files").
+
 ## 2026-12-06 workspace folders and agent (0.19.0)
 - `ProjectAgentTest` (core suite, scripted model): every action, path and secret-file refusals, delete approval and refusal, undo, format re-ask, loop detection, model failure → FAILED → resume, pause/checkpoint/restart/resume, cancel, context reset with factual notes, step and write limits, 80-line READ windows, line INSERT/REPLACE, brace and empty-DONE checks: all pass.
 - `SafFilesTest` (Robolectric, real DocumentsProvider): list/read/stat, create/edit/rename/move/delete, cannot leave the granted folder (including a forged document id): 4/4.

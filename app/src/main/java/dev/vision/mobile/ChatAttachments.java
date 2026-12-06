@@ -35,6 +35,24 @@ final class ChatAttachments {
  }
  static String cleanName(String name){String n=name==null?"":name.replace('\\','/');n=n.substring(n.lastIndexOf('/')+1).replaceAll("[\\p{Cntrl}`]","").trim();if(n.isEmpty())n="file";return n.length()>80?n.substring(0,80):n;}
 
+ static final int MAX_ZIP_BYTES=20_000_000;
+ static boolean isZip(String name,byte[] data){return name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".zip")||data!=null&&data.length>=4&&data[0]=='P'&&data[1]=='K'&&data[2]==3&&data[3]==4;}
+ /** Room left for another attachment. */
+ static int room(List<File> current,boolean local,int context){int cap=local?totalLocal(context):TOTAL_ONLINE;int used=0;for(File x:current)used+=x.text.length();return cap-used;}
+ /**
+  * A ZIP as one attachment: the list of its text files, then as many whole files as fit {@code maxChars} (small ones
+  * first, so more files fit). Checked like a project import (no "..", hidden or key files, size and bomb limits).
+  */
+ static File fromZip(String name,byte[] data,int maxChars)throws IOException{String n=cleanName(name);if(data==null||data.length>MAX_ZIP_BYTES)throw new IOException(n+" is larger than "+MAX_ZIP_BYTES/1_000_000+" MB");if(maxChars<400)throw new IOException("No room left for "+n+" in this message; remove an attachment or use Projects › Workspace › Import ZIP");
+  ProjectTools.ArchivePreview p;try{p=ProjectTools.readArchive(new java.io.ByteArrayInputStream(data));}catch(IOException ex){String m=String.valueOf(ex.getMessage());throw new IOException(m.startsWith("No importable")?n+" has no text or code files that can be attached (binary, hidden and unsafe entries such as ../ paths are skipped)":n+": "+m);}
+  if(p.files.isEmpty())throw new IOException(n+" has no text or code files"+(p.skipped.isEmpty()?"":" ("+p.skipped.size()+" binary or unsafe entries skipped)"));
+  StringBuilder head=new StringBuilder("ZIP archive "+n+": "+p.files.size()+" text file"+(p.files.size()==1?"":"s")+(p.strippedRoot.isEmpty()?"":" (top folder "+p.strippedRoot+"/ removed)")+(p.skipped.isEmpty()?"":", "+p.skipped.size()+" binary or unsafe entries skipped")+"\nFiles:");
+  int listed=0;for(Map.Entry<String,String> e:p.files.entrySet()){if(head.length()>maxChars/3){head.append("\n… ").append(p.files.size()-listed).append(" more");break;}head.append("\n- ").append(e.getKey()).append(" (").append(e.getValue().length()).append(" chars)");listed++;}
+  List<Map.Entry<String,String>> bySize=new ArrayList<>(p.files.entrySet());bySize.sort(Comparator.comparingInt(e->e.getValue().length()));
+  StringBuilder body=new StringBuilder();int shown=0;for(Map.Entry<String,String> e:bySize){String part="\n\n--- "+e.getKey()+" ---\n"+e.getValue();if(head.length()+body.length()+part.length()+120>maxChars)break;body.append(part);shown++;}
+  String tail=shown==p.files.size()?"":"\n\n("+(p.files.size()-shown)+" larger file"+(p.files.size()-shown==1?" is":"s are")+" not included: the message limit was reached. For the whole project use Projects › Workspace › Import ZIP.)";
+  return new File(n,head.toString()+(shown==0?"":"\n\nContents of "+(shown==p.files.size()?"all files":shown+" files")+":")+body+tail);}
+
  /** Adds a file unless the count or total budget would be exceeded. */
  static void add(List<File> current,File f,boolean local)throws IOException{add(current,f,local,EmbeddedEngine.DEFAULT_CONTEXT);}
  /** On-device budget grows with the context setting (about 2 characters per context token, at least 8,000). */

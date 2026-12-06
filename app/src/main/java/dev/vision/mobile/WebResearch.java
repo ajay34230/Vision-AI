@@ -13,7 +13,12 @@ import java.util.regex.*;
  * {@link WebNotes} and offered again for similar questions. Android-free.
  */
 final class WebResearch {
- static final String HINT="You may use the internet when you need facts you are unsure of or that may have changed (news, prices, versions, library APIs, error messages, documentation). To do that, reply ONLY with up to 3 lines like\nWEB: search words\nFETCH: https://exact.page/address\nand you will be given the results. Otherwise answer normally.";
+ static final String HINT="You may use the internet when you need facts you are unsure of or that may have changed (news, prices, versions, library APIs, error messages, documentation). To do that, reply ONLY with up to 3 lines: WEB: followed by what to search for, or FETCH: followed by a full https link you already know, and you will be given the results. Otherwise answer normally.";
+ /** Values copied from instructions or examples instead of real lookups (small models do this). */
+ static boolean placeholder(String v){String s=v.toLowerCase(Locale.ROOT).trim();return s.isEmpty()||s.contains("<")||s.contains(">")||s.contains("exact.page")||s.contains("example.com")||s.matches("(?:search words|what to search for|your search|query|search terms?|keywords?|none|nothing|n/?a|https?://)\\.?")||s.contains("followed by");}
+ /** Keeps only requests that are about the task (share a word of 4+ letters with it) and are not placeholders. */
+ static List<String[]> relevant(List<String[]> req,String task){List<String[]> out=new ArrayList<>();Set<String> words=new HashSet<>();for(String w:(task==null?"":task).toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))if(w.length()>=4)words.add(w);
+  for(String[] r:req){if(placeholder(r[1]))continue;if(r[0].equals("FETCH")&&task!=null&&task.contains(r[1])){out.add(r);continue;}boolean hit=false;for(String w:r[1].toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+"))if(w.length()>=4&&words.contains(w))hit=true;if(hit)out.add(r);}return out;}
  private static final Pattern LINE=Pattern.compile("(?m)^\\s*(?:[-*]\\s*)?(WEB|SEARCH|FETCH)\\s*:\\s*(.+?)\\s*$"),
   URL_IN=Pattern.compile("https://[^\\s<>\"'`)\\]]+"),
   ASK=Pattern.compile("(?i)^\\s*(?:please\\s+)?(?:can you\\s+|could you\\s+)?(?:search(?:\\s+the\\s+(?:web|internet))?(?:\\s+for)?|look\\s+up|google|find\\s+(?:out\\s+)?(?:online|on the (?:web|internet))\\s*:?)\\s+(.+)$"),
@@ -21,7 +26,7 @@ final class WebResearch {
 
  /** Up to 3 {kind, value} requests written as WEB:/FETCH: lines. */
  static List<String[]> requests(String text){List<String[]> out=new ArrayList<>();Matcher m=LINE.matcher(ModelRouter.stripThink(text==null?"":text));
-  while(m.find()&&out.size()<3){String k=m.group(1).equals("FETCH")?"FETCH":"WEB",v=m.group(2).replaceAll("^[`\"']+|[`\"']+$","");if(!v.isEmpty())out.add(new String[]{k,v});}return out;}
+  while(m.find()&&out.size()<3){String k=m.group(1).equals("FETCH")?"FETCH":"WEB",v=m.group(2).replaceAll("^[`\"']+|[`\"']+$","");if(!v.isEmpty()&&!placeholder(v))out.add(new String[]{k,v});}return out;}
  /** True when a (possibly partial) reply consists only of lookup requests, so it is not an answer yet. */
  static boolean onlyRequests(String reply){String t=ModelRouter.stripThink(reply==null?"":reply).trim();if(t.isEmpty())return false;for(String l:t.split("\n")){if(l.trim().isEmpty())continue;if(!LINE.matcher(l).matches())return false;}return true;}
  static boolean startsWithRequest(String partial){String t=ModelRouter.stripThink(partial==null?"":partial).trim();return t.matches("(?s)^(?:[-*]\\s*)?(?:WEB|SEARCH|FETCH)\\s*:.*")||t.matches("^(?:W|WE|S|SE|SEA|SEAR|SEARC|F|FE|FET|FETC)$");}

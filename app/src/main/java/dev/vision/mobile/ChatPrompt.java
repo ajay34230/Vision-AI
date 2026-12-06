@@ -8,7 +8,7 @@ import java.util.*;
  */
 final class ChatPrompt {
  private ChatPrompt(){}
- static final String SYSTEM="You are Vision, a helpful assistant running on the user's phone. Answer the user's latest message directly and accurately, in the language they write in. Keep answers focused; give code when asked for code. If you are not sure of a fact, say so instead of guessing.";
+ static final String SYSTEM="You are Vision, a helpful assistant running on the user's phone. Answer the user's latest message directly and accurately, in the language they write in. Keep answers focused; give code when asked for code. If you are not sure of a fact, say so instead of guessing. You can only see files whose contents are in the conversation; never claim to have opened or processed a file you were not given. In this app the user can attach text files or a ZIP with + › Attach a file, and work on whole project folders or ZIPs in Projects › Workspace.";
  static String system(String skills){return skills==null||skills.trim().isEmpty()?SYSTEM:SYSTEM+"\n\nReference instructions — follow them when they are relevant to the request:\n"+skills.trim();}
  /** Alternating role, content: system, earlier turns (oldest first), the new user message. */
  static String[] messages(String system,List<PremiumCore.Turn> history,String user){
