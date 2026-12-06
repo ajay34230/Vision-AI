@@ -55,4 +55,14 @@ public class ChatImageUiTest {
   boolean named=false;ArrayDeque<View> q=new ArrayDeque<>();q.add(d);while(!q.isEmpty()){View x=q.poll();if(x instanceof EditText&&((EditText)x).getText().toString().equals("notes-app"))named=true;if(x instanceof android.view.ViewGroup)for(int i=0;i<((android.view.ViewGroup)x).getChildCount();i++)q.add(((android.view.ViewGroup)x).getChildAt(i));}
   assertTrue("name filled from the message",named);shot(a,"chat-create-repo");
  }
+
+ @Test public void chatBuildsAppWithPlatformAndRepo()throws Exception{
+  MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();idle();call(a,"showPage",new Class<?>[]{String.class},"Agent");
+  ((EditText)field(a,"task")).setText("Create an advanced expense tracker app and upload it to a GitHub repo called money-app");call(a,"askChat",new Class<?>[]{});idle();View d=dialogView();
+  assertTrue(shows(d,"Build an app")&&shows(d,"Android app")&&shows(d,"Web app")&&shows(d,"Python app")&&shows(d,"When finished, upload it to a new GitHub repository"));
+  List<String> fields=new ArrayList<>();ArrayDeque<View> q=new ArrayDeque<>();q.add(d);while(!q.isEmpty()){View x=q.poll();if(x instanceof EditText)fields.add(((EditText)x).getText().toString());if(x instanceof android.view.ViewGroup)for(int i=0;i<((android.view.ViewGroup)x).getChildCount();i++)q.add(((android.view.ViewGroup)x).getChildAt(i));}
+  assertTrue(fields.toString(),fields.contains("expense-tracker-app")&&fields.contains("money-app"));shot(a,"chat-build-app");
+  android.app.AlertDialog ad=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();ad.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();idle();
+  assertTrue("platform must be chosen when the message names none",ad.isShowing()&&shows(d,"Choose the platform"));
+ }
 }

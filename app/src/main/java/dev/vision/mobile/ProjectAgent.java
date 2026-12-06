@@ -42,8 +42,10 @@ final class ProjectAgent {
  boolean continuous,autoContinue=true;int maxRounds=20,rounds=0,changeMark=0;final List<String> completed=new ArrayList<>();private boolean doneChallenged,bracesChecked,prefetched;
  /** Files read in this task (newest last), shown so a small model does not read the same file again and again. */
  final LinkedHashSet<String> readFiles=new LinkedHashSet<>();
+ /** Instruction documents (README, START_HERE.txt, a plan) are pinned; code files named in the task are read normally, with line numbers to edit by (owner report: a pinned js/app.js could not be READ, so a 2B model re-read it until it paused). */
+ static boolean instructionFile(String path){String n=path.toLowerCase(java.util.Locale.ROOT);return n.endsWith(".md")||n.endsWith(".txt")||n.endsWith(".rst")||!n.contains(".");}
  /** Opens short files the task names ("Read START_HERE.txt and QUICK_RULES.txt") before the first step. */
- private void prefetch(){int total=0;for(String f:namedFiles().split(", ")){if(f.isEmpty())continue;try{ProjectFiles.Entry e=files.stat(f);if(e==null||e.folder||e.size>2500||total+e.size>3500||!ProjectFiles.textName(e.name))continue;total+=e.size;
+ private void prefetch(){int total=0;for(String f:namedFiles().split(", ")){if(f.isEmpty())continue;try{ProjectFiles.Entry e=files.stat(f);if(e==null||e.folder||e.size>2500||total+e.size>3500||!ProjectFiles.textName(e.name)||!instructionFile(f))continue;total+=e.size;
    String text=files.read(f).trim();pinned+=(pinned.isEmpty()?"":"\n")+"=== "+f+" ===\n"+text;readFiles.add(f);log("📌 Opened "+f+" (kept in view for the whole task)");}catch(IOException ignored){}}}
  /** The content block after an action line: a ``` fence (also one the model never closed, e.g. cut off by the output limit), or the plain text. */
  static String block(String body)throws AgentEngine.FormatException{String b=body==null?"":body.replace("\r\n","\n");String[] lines=b.split("\n",-1);int open=-1;for(int i=0;i<lines.length;i++)if(lines[i].trim().startsWith("```")){open=i;break;}
@@ -93,6 +95,7 @@ final class ProjectAgent {
    if(a==null){formatErrors++;step++;sinceReset++;record("(no valid action)","Your reply had no ACTION line. Reply with exactly one line like: ACTION: READ "+exampleFile());
     if(formatErrors>=MAX_FORMAT_ERRORS){status=Status.PAUSED;lastError="The model did not follow the action format "+formatErrors+" times";save();log("⏸ "+lastError+". Try a larger model, then Resume.");return status;}save();continue;}
    formatErrors=0;
+   if(a.kind.matches("WRITE|INSERT|REPLACE|EDIT")&&a.body.trim().isEmpty()&&!cancelAsked&&!pauseAsked)a=withBody(a);
    if(repeats(a.line())>=MAX_REPEATS){step++;sinceReset++;record(a.line(),"You already did exactly this "+MAX_REPEATS+" times. Do something different, or DONE if the task is complete.");
     if(repeats(a.line())>=MAX_REPEATS+2){status=Status.PAUSED;lastError="The model is repeating the same action";save();log("⏸ "+lastError+". Resume to let it try again.");return status;}save();continue;}
    String result;
@@ -114,6 +117,11 @@ final class ProjectAgent {
  }
 
  // ---------------------------------------------------------------- actions
+/** Small models often stop right after "ACTION: WRITE file"; ask once for the content that belongs under that line. */
+ private Action withBody(Action a){String what=a.kind.equals("WRITE")?"the whole content of "+a.arg:a.kind.equals("EDIT")?"the SEARCH/REPLACE block for "+a.arg:"the new lines for "+a.arg;
+  try{String again=ModelRouter.stripThink(model.reply(system(),prompt()+"\n\nYou answered:\nACTION: "+a.line()+"\n\nThat line needs its content below it. Now write "+what+(a.kind.equals("EDIT")?"":" in one ``` block")+". Reply with only that, no ACTION line."));
+   Action b=parse(again);String body=b!=null&&b.kind.equals(a.kind)?b.body:b==null?again:"";if(!body.trim().isEmpty()){log("↻ Asked for the content of "+a.arg);return new Action(a.kind,a.arg,"\n"+body);}}catch(Exception ignored){}
+  return a;}
  static final class Action{final String kind,arg,body;Action(String k,String a,String b){kind=k;arg=a;body=b;}String line(){return kind+(arg.isEmpty()?"":" "+arg);}}
  private static final Pattern ACTION=Pattern.compile("(?im)^[ \\t>*`#-]*(?:\\d+[.)]\\s*)?(?:\\*\\*)?(?:ACTION\\s*:?\\s*)?(?:\\*\\*)?\\s*(LIST|READ|SEARCH|WRITE|EDIT|INSERT|REPLACE|RENAME|DELETE|MKDIR|NOTE|DONE|FINISH)\\b[ \\t:]*(.*)$");
  static Action parse(String reply){if(reply==null)return null;String r=ModelRouter.stripThink(reply).replace("\r\n","\n");Matcher m=ACTION.matcher(r);if(!m.find())return null;
@@ -134,7 +142,7 @@ final class ProjectAgent {
     if(p[1]==null)for(Step r:recent)if(r.action.startsWith("READ ")&&r.result.startsWith(f+" (")&&!changed.contains(f))return "You already read "+f+"; its content is in the steps above. Do not read it again: do what it says next (READ another file, or change a file).";
     if(!files.exists(f))throw new IOException("Not found: "+f+". It does not exist yet. To create it reply: ACTION: WRITE "+f+" and then its whole content in a ``` block.");
     readFiles.remove(f);readFiles.add(f);
-    if(p[1]==null&&!changed.contains(f)&&!pinned.contains("=== "+f+" ===")&&(pinned.contains(f)||task.contains(f))&&!phasePin.startsWith("=== "+f+" ===")){String c=files.read(f).trim();if(c.length()<=2500){phasePin="=== "+f+" ===\n"+c;log("📌 Keeping "+f+" in view (named in the instructions)");}}String text=files.read(f);String[] lines=text.split("\n",-1);int total=text.endsWith("\n")?lines.length-1:lines.length;
+    if(p[1]==null&&instructionFile(f)&&!changed.contains(f)&&!pinned.contains("=== "+f+" ===")&&(pinned.contains(f)||task.contains(f))&&!phasePin.startsWith("=== "+f+" ===")){String c=files.read(f).trim();if(c.length()<=2500){phasePin="=== "+f+" ===\n"+c;log("📌 Keeping "+f+" in view (named in the instructions)");}}String text=files.read(f);String[] lines=text.split("\n",-1);int total=text.endsWith("\n")?lines.length-1:lines.length;
     int from=p[1]==null?1:Math.max(1,Integer.parseInt(p[1])),to=p[2]==null?from+READ_LINES-1:Math.min(Integer.parseInt(p[2]),from+READ_LINES-1);to=Math.min(to,total);
     if(total==0)return f+" is empty.";if(from>total)throw new IOException(f+" has only "+total+" lines");
     StringBuilder b=new StringBuilder(f+" ("+total+" lines), lines "+from+"-"+to+":");for(int i=from;i<=to;i++)b.append("\n").append(i).append("| ").append(lines[i-1]);

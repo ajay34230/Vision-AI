@@ -68,6 +68,9 @@ public class ProjectAgentTest {
   ok(ag3.run(null)==ProjectAgent.Status.PAUSED&&m3.prompts.get(2).contains("no ACTION line"),"bad format: reminder, then pause after 3");
   Script m3b=new Script("THOUGHT: I should read Fleet.kt first.","ACTION: READ src/Fleet.kt","ACTION: DONE read it");ProjectFiles.Local fs3=busFleet();fs3.write("app/src/main/Fleet.kt","class Fleet\n");ProjectAgent ag3b=new ProjectAgent(fs3,tmp("a3b"),m3b,null,null);ag3b.start("x");
   ok(ag3b.run(null)==ProjectAgent.Status.DONE&&m3b.prompts.get(1).contains("You answered:\nTHOUGHT: I should read Fleet.kt first.")&&ag3b.recent.get(0).result.startsWith("app/src/main/Fleet.kt (1 lines)"),"a thought without an action is re-asked once; a near-miss path resolves to the unique file");
+  // owner host run: a 2B model answered "ACTION: WRITE file" and stopped; the agent asks once for the content
+  Script m3c=new Script("ACTION: WRITE docs/Plan.md","# Plan\n\nBuy two buses.\n","ACTION: DONE written");ProjectFiles.Local fs3c=busFleet();ProjectAgent ag3c=new ProjectAgent(fs3c,tmp("a3c"),m3c,null,null);ag3c.start("Write the plan");
+  ok(ag3c.run(null)==ProjectAgent.Status.DONE&&fs3c.exists("docs/Plan.md")&&fs3c.read("docs/Plan.md").contains("Buy two buses")&&m3c.prompts.get(1).contains("needs its content"),"WRITE without content: the agent asks for it once and writes the file");
   // repeated action loop
   Script m4=new Script("ACTION: LIST .","ACTION: LIST .","ACTION: LIST .","ACTION: LIST .","ACTION: LIST .","ACTION: LIST .");ProjectAgent ag4=new ProjectAgent(busFleet(),tmp("a4"),m4,null,null);ag4.start("x");
   ok(ag4.run(null)==ProjectAgent.Status.PAUSED&&ag4.lastError.contains("repeating"),"loops detected and paused");

@@ -179,6 +179,14 @@ final class WorkspaceUi {
   final ProjectAgent ag=agent;final boolean project=activeFolder()==null;stopModel=false;chatRun=cb;RUNNING.set(true);a.runOnUiThread(this::renderAgent);WorkStatus.start("Agent in "+activeName(),0,()->{ag.pause();stopModel=true;ModelClient.EMBEDDED.cancel();});WorkService.show(a);
   new Thread(()->{String report;boolean fin=false;try{ProjectAgent.Status st=ag.run(null);fin=st==ProjectAgent.Status.DONE;report=chatReport(ag,st);}catch(Throwable t){report="The agent stopped: "+t.getMessage();}
    RUNNING.set(false);WorkStatus.finish();chatRun=null;final String r=report;final boolean f=fin;a.runOnUiThread(()->{if(project)h.projectChanged();renderAgent();renderList();cb.end(r,f);});},"chat-agent").start();}
+ /** A job that talks to the model directly, file by file (the app builder); it gets the active workspace and the chat's model. */
+ interface Direct{String run(ProjectFiles fs,ProjectAgent.Model model,java.util.function.Consumer<String> log,java.util.function.BooleanSupplier stop)throws Exception;}
+ /** Runs {@code job} like a chat folder run: progress lines and the report go to {@code cb}; {@code finished} is true when the job returned normally. */
+ void runDirect(String title,Direct job,ChatRun cb){if(RUNNING.get()){cb.refused("The agent is already working.");return;}
+  final ProjectAgent.Model m;final ProjectFiles fs;try{m=h.model(()->stopModel);fs=files();}catch(Exception ex){cb.refused(ex.getMessage()==null?ex.toString():ex.getMessage());return;}
+  final boolean project=activeFolder()==null;stopModel=false;chatRun=cb;RUNNING.set(true);a.runOnUiThread(this::renderAgent);WorkStatus.start(title,0,()->{stopModel=true;ModelClient.EMBEDDED.cancel();});WorkService.show(a);
+  new Thread(()->{String report;boolean fin=false;try{report=job.run(fs,m,this::onStep,()->stopModel);fin=true;}catch(Throwable t){report="⏸ **Paused.** "+(t.getMessage()==null?t.toString():t.getMessage())+" Say **continue** to try this step again.";}
+   RUNNING.set(false);WorkStatus.finish();chatRun=null;final String r=report;final boolean f=fin;a.runOnUiThread(()->{if(project)h.projectChanged();renderAgent();renderList();cb.end(r,f);});},"chat-direct").start();}
  /** What the chat shows when a run ends. */
  static String chatReport(ProjectAgent ag,ProjectAgent.Status st){StringBuilder b=new StringBuilder();
   switch(st){case DONE:b.append("✔ **Finished.** ").append(ag.summary);break;case CANCELLED:b.append("■ **Cancelled.**");break;case FAILED:b.append("✕ **Stopped:** ").append(ag.lastError).append(" Say **continue** to try again.");break;default:b.append("⏸ **Paused.** ").append(ag.lastError.isEmpty()?"":ag.lastError+".").append(" Say **continue** to go on.");}

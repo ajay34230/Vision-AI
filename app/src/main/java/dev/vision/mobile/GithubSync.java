@@ -73,6 +73,9 @@ final class GithubSync {
 
  // ---------- API helpers ----------
  private final Api api;GithubSync(Api api){this.api=api;}
+ /** Links a project to a repository just created with a README (waits briefly: GitHub may not show its branch at once). */
+ State linkNew(String repo,String branch,File stateFile)throws IOException{String[] h=null;IOException last=null;for(int i=0;i<6&&h==null;i++){try{h=head(repo,branch);}catch(IOException e){last=e;try{Thread.sleep(1500);}catch(InterruptedException x){Thread.currentThread().interrupt();throw new IOException("Stopped");}}}
+  if(h==null)throw last;State st=new State();st.repo=repo;st.branch=branch;st.commit=h[0];Map<String,String> sha=new HashMap<>();remoteTree(repo,h[1],sha);st.files.putAll(sha);save(stateFile,st);return st;}
  /* ---- New repositories from chat ---- */
  private static final java.util.regex.Pattern NEW_REPO=java.util.regex.Pattern.compile("(?i)\\b(create|make|start|set up|setup|open|init(ialise|ialize)?|new)\\b.{0,40}\\b(github|git hub)?\\s*(repo|repository)\\b|\\bnew\\s+(github\\s+)?(repo|repository)\\b"),
   REPO_NAMED=java.util.regex.Pattern.compile("(?i)\\b(?:repo|repository)\\b[^\\n]{0,20}?\\b(?:called|named|name(?:d)?\\s*(?:is|:|=)?)\\s*[\"'“`]?([A-Za-z0-9._-]{1,100})");

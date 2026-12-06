@@ -750,3 +750,8 @@ background work with progress and animations; image generation/animation; >10 to
 - Background: partial wake lock while work runs; battery-optimisation exemption asked once; work is not cancelled when Android closes the screen.
 - Chat creates GitHub repositories (form, POST /user/repos); Skills from GitHub (pinned catalog, install/remove, automatic download of fitting skills, never in local-only mode).
 - Tests: core suite and Robolectric 9/9 pass. Phone timings and real-GitHub runs not yet measured.
+
+## v0.21.0 — Build an app, file by file
+- Implemented: `AppBuilder` (detection, platform guess, names, scaffolds with a small plug-in core per platform, planner prompt, SPEC.md checklist) and `AppWriter` (one model question per file, cut-off joining, bracket/string/placeholder checks, one retry naming the problem, automatic wiring, whole-item retry). Chat dialog "Build an app", optional new GitHub repository with the chosen name, upload through the git data API. Team asks before resuming an old task. Folder agent: content asked for when WRITE has none; code files are no longer pinned as instructions.
+- Verified on host: AppBuilderTest, AppWriterTest (scripted models: cut-off join, retries, python, android lists), ProjectAgentTest, StreamingTest, Robolectric chat test; real Qwen3.5-2B runs (see TEST_REPORT.md).
+- Not verified: Android generated code compiles (GitHub Action only), generated features behave as described, LFM2.5-2.6B in the folder agent, anything on the owner's phone.
