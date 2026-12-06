@@ -16,6 +16,12 @@ final class PremiumCore {
   /** 07.09: replace the last turn (regenerate). */
   synchronized void replaceLast(String u,String r)throws IOException{if(turns.isEmpty())throw new IOException("Nothing to regenerate");if(u.isEmpty()||r.isEmpty()||u.length()>MAX_TEXT||r.length()>MAX_TEXT)throw new IOException("Invalid chat turn size");List<Turn> next=all();next.set(next.size()-1,new Turn(u,r));save(next);turns.clear();turns.addAll(next);}
   synchronized int size(){return turns.size();}
+  /** Delete whole turns (message and its reply) by index. */
+  synchronized void remove(Collection<Integer> indexes)throws IOException{Set<Integer> drop=new HashSet<>(indexes);for(int i:drop)if(i<0||i>=turns.size())throw new IOException("No such message");List<Turn> next=new ArrayList<>();for(int i=0;i<turns.size();i++)if(!drop.contains(i))next.add(turns.get(i));save(next);turns.clear();turns.addAll(next);}
+  /** Edit a turn in place; an empty reply means the reply was deleted (the message stays). */
+  synchronized void set(int i,String u,String r)throws IOException{if(i<0||i>=turns.size())throw new IOException("No such message");if(u==null||r==null||u.trim().isEmpty()||u.length()>MAX_TEXT||r.length()>MAX_TEXT)throw new IOException("Invalid chat turn size");List<Turn> next=all();next.set(i,new Turn(u,r));save(next);turns.clear();turns.addAll(next);}
+  /** Keep only the first n turns (editing an earlier message continues the chat from there). */
+  synchronized void keepFirst(int n)throws IOException{if(n<0||n>turns.size())throw new IOException("No such message");List<Turn> next=new ArrayList<>(turns.subList(0,n));save(next);turns.clear();turns.addAll(next);}
   private void save(List<Turn> next)throws IOException{File tmp=File.createTempFile("chat-",".tmp",file.getParentFile());try{try(FileOutputStream fos=new FileOutputStream(tmp);DataOutputStream out=new DataOutputStream(fos)){out.writeInt(0x56434831);out.writeInt(next.size());for(Turn t:next){write(out,t.user);write(out,t.reply);}out.flush();fos.getFD().sync();}Files.move(tmp.toPath(),file.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}finally{Files.deleteIfExists(tmp.toPath());}}
  }
  static final class TreeRow{final String path;final int depth;final boolean folder;TreeRow(String p,int d,boolean f){path=p;depth=d;folder=f;}String name(){return path.substring(path.lastIndexOf('/')+1);}}

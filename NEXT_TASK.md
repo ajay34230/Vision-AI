@@ -5,6 +5,9 @@ Reread `CLAUDE_MASTER.md` before every micro-phase.
 ## Owner priorities (2026-12-03)
 Team mode DONE (see PROGRESS). Skill packs and Settings consolidation DONE. Background work service DONE. Animations DONE. Next in order: (5) speed: thread auto-detect DONE (batch size tested: no gain); next speed lever is KV-cache reuse between team steps/turns; (6) image generation — needs owner decision on engine size.
 
+## Done 2026-12-06
+- 0.18.0: edit/delete/select chat messages; automatic Team for hard coding tasks in chat. Next: phone check of both; tune the hard-task rule from real messages.
+
 ## Done 2026-12-04
 - 0.17.7: image low-memory mode (mmap, flash attention, tiled VAE). Next: phone check of SD-Turbo with ~3.5 GiB free.
 - 0.17.6: output up to 32k tokens; chat replies shrink to the room left. Next: phone check of an 8k-token reply (speed, heat).

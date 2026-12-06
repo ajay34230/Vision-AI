@@ -62,6 +62,17 @@ final class ModelRouter {
  static boolean needsDesign(String task){return containsAny(task,DESIGN);}
  /** Auto mode: the expert coder for hard or long tasks and bug hunts, otherwise the coder. */
  static Role codingRole(String task){String t=task==null?"":task;return containsAny(t,HARD)||containsAny(t,BUG)||t.length()>1500?Role.EXPERT:Role.CODER;}
+ private static final String[] BUILD={"build","create","make","write","implement","develop","code ","program","refactor","fix","debug","design","convert","port ","optimi","add "};
+ private static final String[] TARGET={"app","application","code","function","program","script","website","web page","api","game","class","module","bug","project","database","server","backend","frontend","algorithm","feature","component","library","android","python","java","kotlin","c++","html","css","sql","react","flutter","plugin","bot"};
+ private static final String[] BIG={"complete","full ","entire","whole","from scratch","production","step by step","end to end","end-to-end","with login","authentication","multiple","several"};
+ /**
+  * Chat auto-Team: a request to build or fix software that is also hard (expert words, a bug hunt, a long or
+  * multi-part spec, or "complete/from scratch"). Questions, small snippets and everyday chat stay in normal chat.
+  */
+ static boolean hardChatTask(String text){if(text==null)return false;String t=text.trim();if(t.length()<25)return false;
+  if(!containsAny(t,BUILD)||!containsAny(t,TARGET))return false;
+  int parts=0;for(String line:t.split("\n"))if(line.trim().matches("^([-*•]|\\d+[.)]).+"))parts++;
+  return codingRole(t)==Role.EXPERT||containsAny(t,BIG)||parts>=3||t.length()>400;}
  private static boolean containsAny(String text,String[] words){String t=" "+(text==null?"":text.toLowerCase(Locale.ROOT))+" ";for(String w:words){String p=w.length()<=3?" "+w+" ":w;if(t.contains(p)||(w.length()<=3&&(t.contains(" "+w+",")||t.contains(" "+w+"."))))return true;}return false;}
  /** PASS only if the first verdict line (after any reasoning block, within the first lines) says PASS. */
  static boolean passed(String review){if(review==null)return false;String r=stripThink(review);int seen=0;for(String line:r.split("\n")){String l=line.trim().replace("*","").replace("#","").trim();if(l.isEmpty())continue;String u=l.toUpperCase(Locale.ROOT).replace(" ","");if(u.startsWith("VERDICT:"))return u.startsWith("VERDICT:PASS");if(++seen>=3)return false;}return false;}

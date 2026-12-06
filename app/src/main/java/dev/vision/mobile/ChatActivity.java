@@ -24,6 +24,8 @@ final class ChatActivity {
  /** Steps stored in a saved reply (empty when none). */
  static List<String> stepsOf(String reply){if(reply==null||!reply.startsWith(MARK))return Collections.emptyList();int nl=reply.indexOf('\n');String line=reply.substring(MARK.length(),nl<0?reply.length():nl);return Arrays.asList(line.split(java.util.regex.Pattern.quote(SEP)));}
  /** A saved reply without its steps line. */
+ /** The same reply with its answer text replaced; the saved steps line is kept. */
+ static String withAnswer(String reply,String answer){if(reply==null||!reply.startsWith(MARK))return answer;int nl=reply.indexOf('\n');return (nl<0?reply:reply.substring(0,nl))+"\n"+answer;}
  static String answer(String reply){if(reply==null||!reply.startsWith(MARK))return reply;int nl=reply.indexOf('\n');return nl<0?"":reply.substring(nl+1);}
  /** One-line summary for the collapsed header, e.g. "Searched the web · read 2 pages · thought 6 s". */
  static String summary(List<String> steps){int searches=0,pages=0;String thought=null;boolean failed=false;for(String s:steps){if(s.startsWith("🔎"))searches++;else if(s.startsWith("📄"))pages++;else if(s.startsWith("💭 Thought for "))thought=s.substring("💭 Thought for ".length());else if(s.startsWith("⚠️"))failed=true;}
