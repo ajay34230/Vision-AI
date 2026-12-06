@@ -1,5 +1,13 @@
 # TEST_REPORT.md
 
+
+## 2026-12-06 workspace folders and agent (0.19.0)
+- `ProjectAgentTest` (core suite, scripted model): every action, path and secret-file refusals, delete approval and refusal, undo, format re-ask, loop detection, model failure → FAILED → resume, pause/checkpoint/restart/resume, cancel, context reset with factual notes, step and write limits, 80-line READ windows, line INSERT/REPLACE, brace and empty-DONE checks: all pass.
+- `SafFilesTest` (Robolectric, real DocumentsProvider): list/read/stat, create/edit/rename/move/delete, cannot leave the granted folder (including a forged document id): 4/4.
+- `WorkspaceUiTest` (Robolectric, the real app): folder picker result → persisted read/write grant, switching, browsing, create/rename/search/delete, editor Save through SAF, ZIP import, an interrupted agent task offered for Resume after an app restart, removing the folder releases the grant; + menu opens the page: 2/2.
+- `HostProjectAgentTest` with Qwen3.5-2B Q4_K_M (4 threads, 8k context) on a sample BusFleet project: 3/3 runs added a correct `totalSeats()` inside the class, 4 steps, 53–70 s. Not yet run on a phone.
+- Full core suite (`scripts/test-core.sh`) passes.
+
 ## 2026-12-04 downloads (owner report: no progress / not starting)
 - Engine, every model: the production ModelDownloads started all 37 downloadable entries (33 text + 7 picture/video files, minus 3 not offered) and received data for each; the 18.6 GB Qwen3-Coder-30B was correctly refused for lack of space on the test machine. Full downloads to INSTALLED with SHA-256: LFM2.5-230M (GGUF, 5 s) and the Wan VAE (safetensors, 3 s).
 - UI (Robolectric, `tests/robolectric/DownloadUiTest.java`, real network): before the fix all 32 hub cards and the Images card stayed on "Checking model…" after a rebuild and a started download never showed progress; after the fix 0 cards are stuck in every family filter and for every picture/video model, and a real download showed 0.0 → 33.0 → 91.8 → 153.4 MB on the card.
