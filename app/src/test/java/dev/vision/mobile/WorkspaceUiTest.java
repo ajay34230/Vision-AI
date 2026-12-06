@@ -123,6 +123,27 @@ public class WorkspaceUiTest {
   await(()->!shows(page2,"▣ BusFleet"),"folder removed");assertTrue(b.getContentResolver().getPersistedUriPermissions().isEmpty());assertTrue(new File(storage,"BusFleet/README.md").isFile());
  }
 
+ @Test public void folderAttachedToChat()throws Exception{
+  MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();idle();
+  Intent picked=new Intent().setData(tree).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+  // + › Attach a project folder › Add a folder from this phone… › (picker) BusFleet
+  call(a,"attachFolderToChat",new Class<?>[]{});idle();android.app.AlertDialog d=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();ListView lv=d.getListView();
+  assertTrue(String.valueOf(lv.getAdapter().getItem(0)).contains("Vision project"));int add=lv.getAdapter().getCount()-1;assertTrue(String.valueOf(lv.getAdapter().getItem(add)).contains("Add a folder"));
+  org.robolectric.Shadows.shadowOf(lv).performItemClick(add);idle();
+  Intent asked=org.robolectric.Shadows.shadowOf(a).getNextStartedActivityForResult().intent;assertEquals(Intent.ACTION_OPEN_DOCUMENT_TREE,asked.getAction());
+  call(a,"onActivityResult",new Class<?>[]{int.class,int.class,Intent.class},WorkspaceUi.OPEN_TREE,Activity.RESULT_OK,picked);idle();
+  View chat=a.getWindow().getDecorView();
+  assertTrue(shows(chat,"📁 BusFleet • agent works here"));assertTrue(shows(chat,"⟳ Auto-continue"));
+  shot(a,"chat-folder-attached");
+  // no model chosen: nothing starts, the message stays in the box and the reason is shown
+  EditText box=(EditText)field(a,"task");box.setText("Read START_HERE.txt and start B00-01");call(a,"askChat",new Class<?>[]{});idle();
+  assertEquals("Read START_HERE.txt and start B00-01",box.getText().toString());assertTrue(shows(chat,"Choose a model first"));assertFalse((Boolean)field(a,"busy"));
+  // the auto-continue chip toggles; detaching returns to normal chat
+  button(chat,"⟳ Auto-continue").performClick();idle();assertTrue(shows(chat,"⏸ Waits for continue"));
+  button(chat,"📁 BusFleet • agent works here   ✕").performClick();idle();assertFalse(shows(chat,"agent works here"));
+  assertTrue(WorkspaceUi.isContinue("continue")&&WorkspaceUi.isContinue("Please continue.")&&WorkspaceUi.isContinue("go on")&&!WorkspaceUi.isContinue("continue with D00"));
+ }
+
  @Test public void plusMenuOpensWorkspace()throws Exception{
   MainActivity a=Robolectric.buildActivity(MainActivity.class).setup().get();idle();call(a,"plusMenu",new Class<?>[]{});idle();
   android.app.AlertDialog d=(android.app.AlertDialog)org.robolectric.shadows.ShadowDialog.getLatestDialog();ListView lv=d.getListView();int idx=-1;for(int i=0;i<lv.getAdapter().getCount();i++)if(String.valueOf(lv.getAdapter().getItem(i)).contains("Workspace"))idx=i;

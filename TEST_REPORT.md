@@ -2,6 +2,12 @@
 
 
 
+## 2026-12-06 Chat folders, local first, Host site (0.19.2)
+- Core suite (`scripts/test-core.sh`): all pass, including the new ChatFoldersTest (owner's two questions detected, "bus" hint, general file questions left alone, folders inside folders searched, hidden and key files never shown, local-first web rules, skills filter, hosting requests, local server serves index.html and refuses hidden, key and outside paths, bound to 127.0.0.1) and new ProjectAgentTest cases (checkpoints, PROGRESS.md logging and undo, micro-task naming, prefetch, re-read redirects, lenient code blocks).
+- Robolectric: SafFilesTest 4/4, WorkspaceUiTest 3/3 (folder attached to chat, chips).
+- Host, real models (`tests/HostChatFolderTest.java`): with the folder read by the app, Qwen2.5-Coder-0.5B and Qwen3.5-2B both answered "When does the first bus on route 7 leave?" correctly (05:40) from a file two folders deep. For "read bus folder files" the 0.5B model repeated the files back and the 2B model listed them. Asked bare, the 0.5B model still claims "Sure, I can read my internal folders", which is why the app now handles that question itself.
+- Host, BusFleet Pro mock pack with the owner's prompt (`tests/HostPackAgentTest.java`, Qwen3.5-2B): the best run completed B00-01 (docs/TOOLS.md) and B00-02 (Bus.kt) with PROGRESS.md lines; other runs looped on an INSERT without code. Not reliable enough to claim unattended completion of large packs.
+
 ## 2026-12-06 ZIP in chat and placeholder lookups (0.19.1)
 - `ZipChatTest` (core suite): ZIP detection, listing + contents, binary entries skipped, on-device budget (small files first, rest listed), traversal refused, no-text and no-room messages, chat instruction, placeholder WEB/FETCH lines ignored, Team lookups must relate to the task: all pass.
 - Host: Qwen2.5-Coder-0.5B and Qwen3.5-2B answered correctly about an attached 3-file BusFleet ZIP; asked "Do it support zip", Qwen3.5-2B named + › Attach a file and Projects › Workspace (0.5B: "Yes, it supports ZIP files").

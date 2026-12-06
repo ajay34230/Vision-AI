@@ -740,3 +740,4 @@ background work with progress and animations; image generation/animation; >10 to
 - 2026-12-06 (0.18.2): automatic summaries of older chat messages; host 0/5 → 5/5 models recall an early fact.
 - 2026-12-06 (0.19.0): external workspaces via the Storage Access Framework (persisted tree grants), file explorer, ZIP import, and a checkpointed autonomous workspace agent (pause/resume/cancel/undo, context resets, delete approval). Qwen3.5-2B host run 3/3. Phone check pending.
 - 2026-12-06 (0.19.1): ZIP attachments in chat; chat told what it can see; Team ignores copied placeholder web lookups (owner screenshot).
+- 2026-12-06 (0.19.2): chat reads folders through the app (folder named in chat, or the picker asks for access; recursive search; answer from real files); chat-attached folder agent with checkpoints, PROGRESS.md logging and auto-continue; local-first web; accurate capability prompt; relevant skills only for on-device models; local website hosting at 127.0.0.1.

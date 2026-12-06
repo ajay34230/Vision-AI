@@ -24,7 +24,7 @@ public class ChatPromptTest {
   boolean bad=false;try{e.chat("Gemma-3-1B-IT-GGUF",new String[]{"user"},null);}catch(IOException ex){bad=true;}ok(bad,"odd conversation refused");
   // Wiring
   String act=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
-  ok(!act.contains("\"Task:\\n\"+user")&&act.contains("ChatPrompt.system(SkillStore.context("),"chat no longer wraps the message");
+  ok(!act.contains("\"Task:\\n\"+user")&&act.contains("ChatPrompt.system(") && act.contains("SkillStore.relevantContext("),"chat no longer wraps the message");
   String cpp=new String(Files.readAllBytes(Paths.get("app/src/main/cpp/vision_llama.cpp")));
   ok(cpp.contains("nChat")&&cpp.contains("llama_sampler_init_penalties")&&cpp.contains("llama_sampler_init_greedy"),"native chat sampling; agents stay greedy");
   if(failed>0)System.exit(1);

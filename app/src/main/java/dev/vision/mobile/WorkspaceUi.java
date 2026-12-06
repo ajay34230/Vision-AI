@@ -60,7 +60,7 @@ final class WorkspaceUi {
  boolean onResult(int req,int code,Intent data){
   if(req==OPEN_TREE){if(code!=Activity.RESULT_OK||data==null||data.getData()==null){h.status("No folder chosen");return true;}Uri u=data.getData();
    try{a.getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);}catch(SecurityException ex){h.status("Android did not give lasting access to that folder: "+ex.getMessage());return true;}
-   try{if(folders==null)throw new IOException("Workspace list unavailable");Folders.Folder f=folders.add(Folders.nameFrom(u.toString()),u.toString());switchTo(f.id);h.status("Added "+f.name+": Vision can read and write only inside this folder");}catch(IOException ex){h.status(ex.getMessage());}return true;}
+   try{if(folders==null)throw new IOException("Workspace list unavailable");Folders.Folder f=folders.add(Folders.nameFrom(u.toString()),u.toString());switchTo(f.id);h.status("Added "+f.name+": Vision can read and write only inside this folder");Runnable after=afterFolderAdded;afterFolderAdded=null;if(after!=null)after.run();}catch(IOException ex){h.status(ex.getMessage());}return true;}
   if(req==IMPORT_ZIP){if(code!=Activity.RESULT_OK||data==null||data.getData()==null){h.status("No ZIP chosen");return true;}previewZip(data.getData());return true;}
   return false;}
  private void switchTo(String id){if(RUNNING.get()){h.status("Pause the agent before switching workspace");return;}try{folders.activate(id);}catch(IOException ex){h.status(ex.getMessage());return;}dir="";agent=null;agentKey="";refresh();}
@@ -74,7 +74,7 @@ final class WorkspaceUi {
   TextView title=h.label("Workspace",30,"heading");root.addView(title);TextView sub=h.label("Pick the folder the agent works in: this Vision project or a folder on your phone (for example BusFleet). Vision can only see inside the folder you pick.",14,"muted");sub.setPadding(0,h.dp(6),0,h.dp(12));root.addView(sub);
   HorizontalScrollView hs=new HorizontalScrollView(a);hs.setHorizontalScrollBarEnabled(false);switcher=new LinearLayout(a);hs.addView(switcher);root.addView(hs);
   accessNote=h.label("",13,"muted");root.addView(accessNote);
-  LinearLayout top=row();top.addView(h.action("Add folder…",this::addFolder,true),weight());top.addView(h.action("Import ZIP…",this::chooseZip,false),weight());root.addView(top);
+  LinearLayout top=row();top.addView(h.action("Add folder…",this::addFolder,true),weight());top.addView(h.action("Import ZIP…",this::chooseZip,false),weight());hostBtn=h.action(host!=null?"Stop site":"Host site",this::toggleHost,false);top.addView(hostBtn,weight());root.addView(top);
   // explorer
   TextView fh=h.label("Files",20,"heading");fh.setPadding(0,h.dp(16),0,h.dp(4));root.addView(fh);
   where=h.label("",13,"muted");root.addView(where);
@@ -141,7 +141,51 @@ final class WorkspaceUi {
  private void loadAgent(){String k=key();if(agent!=null&&k.equals(agentKey))return;try{agent=new ProjectAgent(files(),agentDir(),this::callModel,this::approve,this::onStep,40,30,6);agentKey=k;}catch(IOException ex){agent=null;agentKey="";agentState.setText(ex.getMessage());}}
  private volatile boolean stopModel;private ProjectAgent.Model model;
  private String callModel(String system,String prompt)throws Exception{if(model==null)throw new IOException("No model");return model.reply(system,prompt);}
- private void onStep(String line){if(RUNNING.get())WorkStatus.step(line);a.runOnUiThread(()->{if(a.isFinishing())return;h.status(line);renderAgent();});}
+ private void onStep(String line){if(RUNNING.get())WorkStatus.step(line);ChatRun cb=chatRun;if(cb!=null)a.runOnUiThread(()->cb.line(line));a.runOnUiThread(()->{if(a.isFinishing())return;h.status(line);renderAgent();});}
+
+ // ------------------------------------------------------------------ chat: a folder attached to a conversation
+ /** Runs once after the next folder is added with the picker (the chat attaches it). */
+ Runnable afterFolderAdded;
+ // ------------------------------------------------------------------ local website hosting
+ private static LocalHost host;private Button hostBtn;
+ /** Serves the open workspace as a website at 127.0.0.1 on this phone and opens it in the browser; tap again to stop. */
+ void toggleHost(){if(host!=null){host.close();host=null;if(hostBtn!=null)hostBtn.setText("Host site");h.status("Stopped the local site");return;}
+  background(()->{LocalHost lh=null;IOException last=null;for(int port=8080;port<8090&&lh==null;port++){try{lh=new LocalHost(files(),port);}catch(IOException e){last=e;}}if(lh==null)throw last;return lh;},lh->{host=lh;if(hostBtn!=null)hostBtn.setText("Stop site");
+   h.status("Serving "+title()+" at "+lh.url()+" (this phone only; index.html is the home page)");try{a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(lh.url())));}catch(RuntimeException e){h.status("Serving at "+lh.url()+" • open it in a browser");}},h::status);}
+ static String hostedUrl(){return host==null?null:host.url();}
+ interface ChatRun{void line(String s);void end(String report,boolean finished);/** Nothing was started. */void refused(String why);}
+ private volatile ChatRun chatRun;
+ /** {key, label}: "" = the open Vision project, otherwise a folder id. */
+ List<String[]> choices(){List<String[]> out=new ArrayList<>();out.add(new String[]{"","Vision project: "+h.projectName()});if(folders!=null)for(Folders.Folder f:folders.all())out.add(new String[]{f.id,f.name+(granted(Uri.parse(f.uri))?"":" (access lost)")});return out;}
+ /** Makes {@code key} the active workspace; false (with a status message) when it cannot be used now. */
+ boolean select(String key){if(RUNNING.get()){h.status("The agent is working; stop it first");return false;}if(!key.isEmpty()&&(folders==null||folders.find(key)==null)){h.status("That folder was removed");return false;}String before=folders==null?"":folders.active();if(!before.equals(key))switchTo(key);return true;}
+ String activeKey(){return folders==null?"":folders.active();}
+ String activeName(){Folders.Folder f=activeFolder();return f!=null?f.name:h.projectName();}
+ static boolean isContinue(String text){return text.trim().toLowerCase(Locale.ROOT).matches("(?:please\\s+)?(?:continue|resume|go on|carry on|next|keep going|proceed)[.! ]*");}
+ /** True when the attached workspace has a task waiting for "continue". */
+ boolean resumable(){loadAgent();return agent!=null&&agent.unfinished();}
+ void stopChatRun(){ProjectAgent ag=agent;if(ag!=null&&RUNNING.get()){ag.pause();stopModel=true;ModelClient.EMBEDDED.cancel();}}
+ /**
+  * A chat message for the attached folder: "continue" resumes the saved task; anything else starts a new task (long,
+  * checkpointed) with the message as its instructions. Progress lines and the final report go back to the chat.
+  */
+ void runFromChat(String text,boolean auto,ChatRun cb){if(RUNNING.get()){cb.refused("The agent is already working.");return;}loadAgent();if(agent==null){cb.refused("This folder cannot be used: "+agentState.getText());return;}
+  try{model=h.model(()->stopModel);}catch(Exception ex){cb.refused(ex.getMessage()==null?ex.toString():ex.getMessage());return;}
+  boolean cont=isContinue(text);
+  if(cont&&!agent.unfinished()){cb.refused(agent.task.isEmpty()?"There is no saved task in "+activeName()+" yet. Tell me what to do in it.":"The last task in "+activeName()+" is "+agent.status.name().toLowerCase(Locale.ROOT)+". Tell me what to do next.");return;}
+  try{if(!cont){String carry="";if(!agent.task.isEmpty()&&!agent.completed.isEmpty())carry="\n\n(Earlier work in this folder: "+PhasedTeam.cut(String.join("; ",agent.completed.subList(Math.max(0,agent.completed.size()-6),agent.completed.size())),600)+")";
+    agent.discard();agent.continuous=true;agent.start(PhasedTeam.cut(text.trim()+carry,4000));}
+   agent.autoContinue=auto;agent.save();}catch(IOException ex){cb.refused(ex.getMessage());return;}
+  final ProjectAgent ag=agent;final boolean project=activeFolder()==null;stopModel=false;chatRun=cb;RUNNING.set(true);a.runOnUiThread(this::renderAgent);WorkStatus.start("Agent in "+activeName(),0,()->{ag.pause();stopModel=true;ModelClient.EMBEDDED.cancel();});WorkService.show(a);
+  new Thread(()->{String report;boolean fin=false;try{ProjectAgent.Status st=ag.run(null);fin=st==ProjectAgent.Status.DONE;report=chatReport(ag,st);}catch(Throwable t){report="The agent stopped: "+t.getMessage();}
+   RUNNING.set(false);WorkStatus.finish();chatRun=null;final String r=report;final boolean f=fin;a.runOnUiThread(()->{if(project)h.projectChanged();renderAgent();renderList();cb.end(r,f);});},"chat-agent").start();}
+ /** What the chat shows when a run ends. */
+ static String chatReport(ProjectAgent ag,ProjectAgent.Status st){StringBuilder b=new StringBuilder();
+  switch(st){case DONE:b.append("✔ **Finished.** ").append(ag.summary);break;case CANCELLED:b.append("■ **Cancelled.**");break;case FAILED:b.append("✕ **Stopped:** ").append(ag.lastError).append(" Say **continue** to try again.");break;default:b.append("⏸ **Paused.** ").append(ag.lastError.isEmpty()?"":ag.lastError+".").append(" Say **continue** to go on.");}
+  if(!ag.completed.isEmpty()){b.append("\n\n**Completed (").append(ag.completed.size()).append("):**");for(String c:ag.completed.subList(Math.max(0,ag.completed.size()-12),ag.completed.size()))b.append("\n- ").append(c);}
+  if(!ag.changed.isEmpty()){b.append("\n\n**Files changed:** ");List<String> c=new ArrayList<>(ag.changed);b.append(String.join(", ",c.subList(Math.max(0,c.size()-15),c.size())));if(c.size()>15)b.append(" (and ").append(c.size()-15).append(" more)");}
+  if(st!=ProjectAgent.Status.DONE&&!ag.notes.isEmpty()){String n=ag.notes;int i=n.lastIndexOf("- Next:");if(i>=0)b.append("\n\n**Next:** ").append(n.substring(i+7).trim());}
+  b.append("\n\n").append(ag.step).append(" steps so far. Undo, files and the full log: Projects › Workspace.");return b.toString();}
  /** Asks on the UI thread while the agent thread waits; no answer within 10 minutes counts as No. */
  private boolean approve(String question){CountDownLatch done=new CountDownLatch(1);boolean[] yes={false};a.runOnUiThread(()->{if(a.isFinishing()){done.countDown();return;}
   new AlertDialog.Builder(a).setTitle("Agent asks").setMessage(question).setCancelable(false).setNegativeButton("Don't allow",(d,w)->done.countDown()).setPositiveButton("Allow",(d,w)->{yes[0]=true;done.countDown();}).show();});

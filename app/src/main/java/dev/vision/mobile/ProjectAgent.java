@@ -37,7 +37,28 @@ final class ProjectAgent {
  // durable state
  String task="",notes="",summary="",lastError="";Status status=Status.READY;int budgetEnd=0,step=0,writes=0,formatErrors=0,failures=0,sinceReset=0;
  final List<Step> recent=new ArrayList<>();final LinkedHashSet<String> changed=new LinkedHashSet<>();final List<String> undo=new ArrayList<>();
- private volatile boolean pauseAsked,cancelAsked;private boolean doneChallenged,bracesChecked;
+ private volatile boolean pauseAsked,cancelAsked;
+ /** Long tasks (a development pack): DONE ends one small task (a checkpoint) and work continues; FINISH ends everything. */
+ boolean continuous,autoContinue=true;int maxRounds=20,rounds=0,changeMark=0;final List<String> completed=new ArrayList<>();private boolean doneChallenged,bracesChecked,prefetched;
+ /** Files read in this task (newest last), shown so a small model does not read the same file again and again. */
+ final LinkedHashSet<String> readFiles=new LinkedHashSet<>();
+ /** Opens short files the task names ("Read START_HERE.txt and QUICK_RULES.txt") before the first step. */
+ private void prefetch(){int total=0;for(String f:namedFiles().split(", ")){if(f.isEmpty())continue;try{ProjectFiles.Entry e=files.stat(f);if(e==null||e.folder||e.size>2500||total+e.size>3500||!ProjectFiles.textName(e.name))continue;total+=e.size;
+   String text=files.read(f).trim();pinned+=(pinned.isEmpty()?"":"\n")+"=== "+f+" ===\n"+text;readFiles.add(f);log("📌 Opened "+f+" (kept in view for the whole task)");}catch(IOException ignored){}}}
+ /** The content block after an action line: a ``` fence (also one the model never closed, e.g. cut off by the output limit), or the plain text. */
+ static String block(String body)throws AgentEngine.FormatException{String b=body==null?"":body.replace("\r\n","\n");String[] lines=b.split("\n",-1);int open=-1;for(int i=0;i<lines.length;i++)if(lines[i].trim().startsWith("```")){open=i;break;}
+  if(open<0){String t=b.replaceAll("^\\s*\n","").replaceAll("\\s+$","");if(t.isEmpty())throw new AgentEngine.FormatException("no content");return t+"\n";}
+  StringBuilder out=new StringBuilder();for(int i=open+1;i<lines.length;i++){if(lines[i].trim().startsWith("```"))break;out.append(lines[i]).append('\n');}
+  String t=out.toString().replaceAll("\\s+$","");if(t.isEmpty())throw new AgentEngine.FormatException("empty block");return t+"\n";}
+ private static final Pattern MICRO=Pattern.compile("(?m)^[ \\t>*#-]*\\**([A-Z]{1,3}\\d{1,3}-\\d{1,3})\\b\\**[:.)]?\\s*(.*)$");
+ /** The first micro-task (a line starting with an id like B00-02) in the instruction files that no checkpoint has completed. */
+ String currentMicroTask(){Matcher m=MICRO.matcher(pinned+"\n"+phasePin);while(m.find()){String id=m.group(1);boolean done=false;for(String c:completed)if(c.matches("(?s).*\\b"+Pattern.quote(id)+"\\b.*"))done=true;if(!done)return PhasedTeam.cut(id+" "+m.group(2).trim(),300);}return "";}
+ /** The project's own progress file (PROGRESS.md anywhere, nearest the top), or null. */
+ String progressFile(){try{String best=null;for(ProjectFiles.Entry e:files.walk("",ProjectFiles.MAX_WALK))if(e.name.equalsIgnoreCase("PROGRESS.md")&&!hidden(e.path)&&(best==null||e.path.split("/").length<best.split("/").length))best=e.path;return best;}catch(IOException e){return null;}}
+ /** Instruction files the task names, kept in every prompt (they survive context resets). */
+ String pinned="";
+ /** The latest file the instructions point to (e.g. the current phase's task list), also kept in view. */
+ String phasePin="";
 
  ProjectAgent(ProjectFiles files,File stateDir,Model model,Approver approver,Listener listener,int maxSteps,int maxWrites,int resetEvery)throws IOException{
   this.files=files;this.dir=stateDir;this.model=model;this.approver=approver;this.listener=listener==null?s->{}:listener;this.maxSteps=maxSteps;this.maxWrites=maxWrites;this.resetEvery=resetEvery;Files.createDirectories(dir.toPath());load();}
@@ -49,18 +70,19 @@ final class ProjectAgent {
  boolean unfinished(){return status==Status.RUNNING||status==Status.PAUSED||status==Status.FAILED&&!task.isEmpty();}
  /** Starts a new task; an unfinished one must be finished, cancelled or discarded first. */
  void start(String newTask)throws IOException{if(unfinished())throw new IOException("An unfinished task exists: resume, cancel or discard it first");String t=newTask==null?"":newTask.trim();if(t.isEmpty()||t.length()>4000)throw new IOException("Describe the task (1–4000 characters)");
-  task=t;notes="";summary="";lastError="";status=Status.PAUSED;step=writes=formatErrors=failures=sinceReset=0;recent.clear();changed.clear();clearUndo();save();log("▶ New task: "+t);}
- void discard()throws IOException{task="";status=Status.READY;recent.clear();notes="";summary="";lastError="";step=0;save();}
+  task=t;notes="";summary="";completed.clear();readFiles.clear();prefetched=false;pinned="";phasePin="";changeMark=0;lastError="";status=Status.PAUSED;step=writes=formatErrors=failures=sinceReset=0;recent.clear();changed.clear();clearUndo();save();log("▶ New task: "+t);}
+ void discard()throws IOException{task="";completed.clear();changeMark=0;status=Status.READY;recent.clear();notes="";summary="";lastError="";step=0;save();}
 
  /** Runs until DONE, the step limit, Pause, Cancel or an error that needs the person. Resumes from the last checkpoint. */
  Status run(BooleanSupplier stopNow)throws IOException{
   if(task.isEmpty())throw new IOException("No task");if(status==Status.DONE||status==Status.CANCELLED)throw new IOException("This task is "+status.name().toLowerCase(Locale.ROOT)+"; start a new one");
-  pauseAsked=false;cancelAsked=false;writes=0;budgetEnd=step+maxSteps;status=Status.RUNNING;lastError="";failures=Math.min(failures,MAX_FAILURES-1);formatErrors=0;save();log("▶ "+(step==0?"Starting":"Resuming at step "+(step+1)));
+  pauseAsked=false;cancelAsked=false;writes=0;rounds=0;budgetEnd=step+maxSteps;status=Status.RUNNING;lastError="";failures=Math.min(failures,MAX_FAILURES-1);formatErrors=0;save();log("▶ "+(step==0?"Starting":"Resuming at step "+(step+1)));
   while(true){
    if(cancelAsked){status=Status.CANCELLED;save();log("■ Cancelled after "+step+" steps. Undo can restore the files changed.");return status;}
    if(pauseAsked||stopNow!=null&&stopNow.getAsBoolean()){status=Status.PAUSED;save();log("⏸ Paused after step "+step+". Resume continues from here.");return status;}
    if(step>=budgetEnd){status=Status.PAUSED;lastError="Reached the limit of "+maxSteps+" steps per run";save();log("⏸ Step limit reached ("+maxSteps+" steps). Resume to allow "+maxSteps+" more.");return status;}
    if(sinceReset>=resetEvery)resetContext();
+   if(step==0&&recent.isEmpty()&&!prefetched){prefetched=true;prefetch();save();}
    String reply;
    try{reply=model.reply(system(),prompt());}
    catch(Exception ex){failures++;lastError=msg(ex);log("⚠️ Model error: "+lastError);
@@ -68,30 +90,38 @@ final class ProjectAgent {
     resetContext();continue;}
    failures=0;Action a=parse(reply);
    if(a==null&&!cancelAsked&&!pauseAsked){String said=PhasedTeam.cut(ModelRouter.stripThink(reply==null?"":reply).trim(),600);try{String again=model.reply(system(),prompt()+"\n\nYou answered:\n"+said+"\n\nNow reply with only the ACTION line for that, for example: ACTION: READ "+exampleFile());Action b=parse(again);if(b!=null){a=b;log("↻ Asked again for the action line");}}catch(Exception ignored){}}
-   if(a==null){formatErrors++;step++;sinceReset++;record("(no valid action)","Your reply had no ACTION line. Reply with exactly one line like: ACTION: READ src/Main.kt");
+   if(a==null){formatErrors++;step++;sinceReset++;record("(no valid action)","Your reply had no ACTION line. Reply with exactly one line like: ACTION: READ "+exampleFile());
     if(formatErrors>=MAX_FORMAT_ERRORS){status=Status.PAUSED;lastError="The model did not follow the action format "+formatErrors+" times";save();log("⏸ "+lastError+". Try a larger model, then Resume.");return status;}save();continue;}
    formatErrors=0;
    if(repeats(a.line())>=MAX_REPEATS){step++;sinceReset++;record(a.line(),"You already did exactly this "+MAX_REPEATS+" times. Do something different, or DONE if the task is complete.");
     if(repeats(a.line())>=MAX_REPEATS+2){status=Status.PAUSED;lastError="The model is repeating the same action";save();log("⏸ "+lastError+". Resume to let it try again.");return status;}save();continue;}
    String result;
-   if(a.kind.equals("DONE")&&!changed.isEmpty()&&!bracesChecked){bracesChecked=true;String bad=unbalanced();if(!bad.isEmpty()){step++;sinceReset++;record(a.line(),"Check before finishing: "+bad+" READ the file and fix it with REPLACE, then DONE.");save();continue;}}
-   if(a.kind.equals("DONE")&&changed.isEmpty()&&!doneChallenged){doneChallenged=true;step++;sinceReset++;record(a.line(),"No file has been changed yet. If the task needs a change, do it now (READ, then INSERT or REPLACE). If it really needs no change, reply DONE again with the reason.");save();continue;}
+   if(a.kind.equals("DONE")&&changed.size()>changeMark&&!bracesChecked){bracesChecked=true;String bad=unbalanced();if(!bad.isEmpty()){step++;sinceReset++;record(a.line(),"Check before finishing: "+bad+" READ the file and fix it with REPLACE, then DONE.");save();continue;}}
+   if(a.kind.equals("DONE")&&changed.size()<=changeMark&&!doneChallenged&&!continuous){doneChallenged=true;step++;sinceReset++;record(a.line(),"No file has been changed yet. If the task needs a change, do it now (READ, then INSERT or REPLACE). If it really needs no change, reply DONE again with the reason.");save();continue;}
    try{result=execute(a);}catch(IOException ex){result="ERROR: "+msg(ex);}
    if(a.kind.matches("WRITE|RENAME|DELETE|MKDIR"))overview=null;
    step++;sinceReset++;record(a.line(),result);
-   if(a.kind.equals("DONE")){status=Status.DONE;summary=a.arg;save();writeProgress();log("✔ Done: "+a.arg);return status;}
+   if(a.kind.equals("FINISH")||a.kind.equals("DONE")&&!continuous){status=Status.DONE;summary=a.arg;save();writeProgress();log("✔ Done: "+a.arg);return status;}
+   if(a.kind.equals("DONE")&&(changed.size()<=changeMark||!completed.isEmpty()&&completed.get(completed.size()-1).equalsIgnoreCase(PhasedTeam.cut(a.arg.replaceAll("\\s+"," "),160)))){
+    step++;sinceReset++;record(a.line(),"Not a checkpoint: no file was created or changed since the last one"+(completed.isEmpty()?"":" ("+completed.get(completed.size()-1)+")")+". Start the next small task from the instructions now (the first one that is not in Completed so far) and change the files it asks for.");save();continue;}
+   if(a.kind.equals("DONE")){completed.add(PhasedTeam.cut(a.arg.replaceAll("\\s+"," "),160));while(completed.size()>40)completed.remove(0);rounds++;summary=a.arg;log("✔ Checkpoint "+completed.size()+": "+a.arg);
+    String pf=progressFile();if(pf!=null){backup(pf,files.read(pf));try{String old=files.read(pf);files.write(pf,old+(old.isEmpty()||old.endsWith("\n")?"":"\n")+"- "+new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm",Locale.ROOT).format(new Date())+" "+completed.get(completed.size()-1)+" (checkpoint "+completed.size()+")\n");changed.add(pf);}catch(IOException ex){log("⚠️ Could not update "+pf+": "+msg(ex));}}
+    doneChallenged=false;bracesChecked=false;changeMark=changed.size();writes=0;budgetEnd=step+maxSteps;resetContext();writeProgress();
+    if(!autoContinue||rounds>=maxRounds){status=Status.PAUSED;lastError=autoContinue?"Paused after "+rounds+" checkpoints; say continue to go on":"Checkpoint saved; say continue for the next task";save();log("⏸ "+lastError);return status;}
+    save();continue;}
    save();
   }
  }
 
  // ---------------------------------------------------------------- actions
  static final class Action{final String kind,arg,body;Action(String k,String a,String b){kind=k;arg=a;body=b;}String line(){return kind+(arg.isEmpty()?"":" "+arg);}}
- private static final Pattern ACTION=Pattern.compile("(?im)^[ \\t>*`#-]*(?:\\d+[.)]\\s*)?(?:\\*\\*)?(?:ACTION\\s*:?\\s*)?(?:\\*\\*)?\\s*(LIST|READ|SEARCH|WRITE|EDIT|INSERT|REPLACE|RENAME|DELETE|MKDIR|NOTE|DONE)\\b[ \\t:]*(.*)$");
+ private static final Pattern ACTION=Pattern.compile("(?im)^[ \\t>*`#-]*(?:\\d+[.)]\\s*)?(?:\\*\\*)?(?:ACTION\\s*:?\\s*)?(?:\\*\\*)?\\s*(LIST|READ|SEARCH|WRITE|EDIT|INSERT|REPLACE|RENAME|DELETE|MKDIR|NOTE|DONE|FINISH)\\b[ \\t:]*(.*)$");
  static Action parse(String reply){if(reply==null)return null;String r=ModelRouter.stripThink(reply).replace("\r\n","\n");Matcher m=ACTION.matcher(r);if(!m.find())return null;
   String kind=m.group(1).toUpperCase(Locale.ROOT),arg=m.group(2).replaceAll("[`*]+$","").replaceAll("^[`*]+","").trim();String body=r.substring(m.end());
   arg=arg.replaceFirst("\\s+\\((?:only|use|shows|finds|the user|saves|then|added|replaces|for )[^)]*\\)?\\s*:?$","").replaceFirst("\\s+then the (?:new|whole).*$","").replaceFirst(":$","").trim();
   if(arg.startsWith("\"")&&arg.endsWith("\"")&&arg.length()>1)arg=arg.substring(1,arg.length()-1);
-  if((kind.equals("SEARCH")||kind.equals("NOTE"))&&arg.isEmpty()||kind.equals("DONE")&&!arg.matches("(?s).*\\p{L}{3}.*"))return null;
+  if((kind.equals("SEARCH")||kind.equals("NOTE"))&&arg.isEmpty()||(kind.equals("DONE")||kind.equals("FINISH"))&&!arg.matches("(?s).*\\p{L}{3}.*"))return null;
+  if(kind.equals("DONE")||kind.equals("FINISH"))arg=arg.replaceAll("(^|\\s)<([^<>]+)>?\\s*$","$1$2").trim();/* models copied the example's <angle brackets> */
   return new Action(kind,arg,body);}
 
  String execute(Action a)throws IOException{
@@ -99,22 +129,31 @@ final class ProjectAgent {
    case "LIST":{String d=a.arg.isEmpty()||a.arg.equals(".")||a.arg.equals("/")?"":ProjectFiles.clean(a.arg,true);if(!d.isEmpty()&&hidden(d))throw new IOException("Hidden folders are off limits");
     List<ProjectFiles.Entry> es=files.list(d);StringBuilder b=new StringBuilder((d.isEmpty()?"Top folder":d)+" ("+es.size()+" items):");int n=0;
     for(ProjectFiles.Entry e:es){if(e.name.startsWith("."))continue;if(++n>LIST_MAX){b.append("\n… ").append(es.size()-LIST_MAX).append(" more");break;}b.append("\n").append(e.folder?"[dir] "+e.path+"/":e.path+"  ("+size(e.size)+")");}return b.toString();}
-   case "READ":{String[] p=splitRange(a.arg);String f=resolve(allowed(p[0]));String text=files.read(f);String[] lines=text.split("\n",-1);int total=text.endsWith("\n")?lines.length-1:lines.length;
+   case "READ":{String[] p=splitRange(a.arg);String f=resolve(allowed(p[0]));
+    if(p[1]==null&&(pinned.contains("=== "+f+" ===\n")||phasePin.startsWith("=== "+f+" ===\n"))&&!changed.contains(f))return "You already have "+f+": it is shown under \"Instructions from the files named in the task\". Do what it says next.";
+    if(p[1]==null)for(Step r:recent)if(r.action.startsWith("READ ")&&r.result.startsWith(f+" (")&&!changed.contains(f))return "You already read "+f+"; its content is in the steps above. Do not read it again: do what it says next (READ another file, or change a file).";
+    if(!files.exists(f))throw new IOException("Not found: "+f+". It does not exist yet. To create it reply: ACTION: WRITE "+f+" and then its whole content in a ``` block.");
+    readFiles.remove(f);readFiles.add(f);
+    if(p[1]==null&&!changed.contains(f)&&!pinned.contains("=== "+f+" ===")&&(pinned.contains(f)||task.contains(f))&&!phasePin.startsWith("=== "+f+" ===")){String c=files.read(f).trim();if(c.length()<=2500){phasePin="=== "+f+" ===\n"+c;log("📌 Keeping "+f+" in view (named in the instructions)");}}String text=files.read(f);String[] lines=text.split("\n",-1);int total=text.endsWith("\n")?lines.length-1:lines.length;
     int from=p[1]==null?1:Math.max(1,Integer.parseInt(p[1])),to=p[2]==null?from+READ_LINES-1:Math.min(Integer.parseInt(p[2]),from+READ_LINES-1);to=Math.min(to,total);
     if(total==0)return f+" is empty.";if(from>total)throw new IOException(f+" has only "+total+" lines");
-    StringBuilder b=new StringBuilder(f+" ("+total+" lines), lines "+from+"-"+to+":");for(int i=from;i<=to;i++)b.append("\n").append(i).append("| ").append(lines[i-1]);if(to<total)b.append("\n… more: READ ").append(f).append(" ").append(to+1).append("-").append(Math.min(total,to+READ_LINES));return b.toString();}
+    StringBuilder b=new StringBuilder(f+" ("+total+" lines), lines "+from+"-"+to+":");for(int i=from;i<=to;i++)b.append("\n").append(i).append("| ").append(lines[i-1]);
+    String full=b.substring(0,Math.min(b.length(),OBS_CHARS-2));for(Step r:recent)if(r.action.startsWith("READ ")&&r.result.startsWith(full))return "You already read this part of "+f+" and it has not changed since. Do not read it again: do the next thing the task needs (change a file, or DONE when this small task is finished).";if(to<total)b.append("\n… more: READ ").append(f).append(" ").append(to+1).append("-").append(Math.min(total,to+READ_LINES));return b.toString();}
    case "SEARCH":{List<String> hits=new ArrayList<>();for(String h:files.search(a.arg,SEARCH_MAX*2))if(!hidden(h.substring(0,h.indexOf(':')))&&hits.size()<SEARCH_MAX)hits.add(h);return hits.isEmpty()?"No matches for \""+a.arg+"\".":hits.size()+" matches:\n"+String.join("\n",hits);}
    case "MKDIR":{String d=allowed(a.arg);if(files.exists(d))throw new IOException(d+" already exists");files.mkdirs(d);changed.add(d+"/");undo("mkdir",d,null);return "Created folder "+d;}
-   case "WRITE":{String f=allowed(a.arg);countWrite();String content;try{content=AgentEngine.extractFile(a.body);}catch(AgentEngine.FormatException ex){throw new IOException("Put the whole file content in a ``` block after the WRITE line ("+ex.getMessage()+")");}
+   case "WRITE":{String f=allowed(a.arg);countWrite();String content;try{content=block(a.body);}catch(AgentEngine.FormatException ex){throw new IOException("Put the whole file content in a ``` block after the WRITE line ("+ex.getMessage()+")");}
     if(content.trim().isEmpty())throw new IOException("The file content is empty");String before=files.exists(f)?files.read(f):null;backup(f,before);files.write(f,content.endsWith("\n")?content:content+"\n");changed.add(f);
-    return (before==null?"Created ":"Replaced ")+f+" ("+content.split("\n",-1).length+" lines)."+(before==null?"":"\n"+PhasedTeam.cut(CodeEdits.diff(f,before,files.read(f)),600));}
+    return (before==null?"Created ":"Replaced ")+f+" ("+content.split("\n",-1).length+" lines)."+(a.body.split("```",-1).length%2==0?" (The ``` block was not closed. If the end of the file is missing, add it with INSERT; otherwise go on with the next task.)":"")+(before==null?"":"\n"+PhasedTeam.cut(CodeEdits.diff(f,before,files.read(f)),600));}
    case "EDIT":{String f=resolve(allowed(a.arg));countWrite();List<CodeEdits.Edit> edits=CodeEdits.parse("FILE: "+f+"\n"+a.body);if(edits.isEmpty())throw new IOException("After EDIT "+f+" write a block:\n<<<<<<< SEARCH\nexact old lines\n=======\nnew lines\n>>>>>>> REPLACE");
     String before=files.exists(f)?files.read(f):null;CodeEdits.Applied ap=CodeEdits.apply(edits,p->p.equals(f)?before:null,p->p.equals(f));if(!ap.errors.isEmpty())throw new IOException(String.join("\n",ap.errors)+(before==null?"":"\nREAD the file to copy the exact lines."));
     String after=ap.files.get(f);backup(f,before);files.write(f,after);changed.add(f);return "Edited "+f+":\n"+PhasedTeam.cut(CodeEdits.diff(f,before,after),900);}
    case "INSERT":case "REPLACE":{Matcher m=Pattern.compile("^(.+?)\\s+(?:after\\s+)?(?:lines?\\s+)?(\\d+)(?:\\s*(?:-|to|\\.\\.)\\s*(\\d+))?(?:[\\s:,(].*)?$",Pattern.CASE_INSENSITIVE).matcher(a.arg.trim());
     if(!m.matches())throw new IOException(a.kind.equals("INSERT")?"Use: INSERT <file> <line number>, then the new lines in a ``` block (they go after that line; 0 = at the top)":"Use: REPLACE <file> <from>-<to>, then the new lines in a ``` block");
-    String f=resolve(allowed(m.group(1)));countWrite();String before=files.read(f);List<String> lines=new ArrayList<>(Arrays.asList(before.split("\n",-1)));boolean endNl=before.endsWith("\n");if(endNl)lines.remove(lines.size()-1);
-    String block;try{block=AgentEngine.extractFile(a.body);}catch(AgentEngine.FormatException ex){throw new IOException("Put the new lines in a ``` block after the "+a.kind+" line");}if(block.endsWith("\n"))block=block.substring(0,block.length()-1);
+    String f=resolve(allowed(m.group(1)));countWrite();
+    if(!files.exists(f)){if(a.kind.equals("REPLACE"))throw new IOException("Not found: "+f+". To create it reply: ACTION: WRITE "+f+" and then its whole content in a ``` block.");String nb;try{nb=block(a.body);}catch(AgentEngine.FormatException ex){throw new IOException("Not found: "+f+". To create it reply: ACTION: WRITE "+f+" and then its whole content in a ``` block.");}
+     backup(f,null);files.write(f,nb.endsWith("\n")?nb:nb+"\n");changed.add(f);overview=null;return "Created "+f+" ("+nb.split("\n",-1).length+" lines), because it did not exist.";}
+    String before=files.read(f);List<String> lines=new ArrayList<>(Arrays.asList(before.split("\n",-1)));boolean endNl=before.endsWith("\n");if(endNl)lines.remove(lines.size()-1);
+    String block;try{block=block(a.body);}catch(AgentEngine.FormatException ex){throw new IOException("Put the new lines in a ``` block after the "+a.kind+" line");}if(block.endsWith("\n"))block=block.substring(0,block.length()-1);
     List<String> add=Arrays.asList(block.split("\n",-1));int from=Integer.parseInt(m.group(2)),to=m.group(3)==null?from:Integer.parseInt(m.group(3));
     if(a.kind.equals("INSERT")){if(from<0||from>lines.size())throw new IOException(f+" has "+lines.size()+" lines; INSERT after 0-"+lines.size());lines.addAll(from,add);}
     else{if(from<1||to<from||to>lines.size())throw new IOException(f+" has "+lines.size()+" lines; REPLACE a range like 2-3 inside 1-"+lines.size());for(int i=from;i<=to;i++)lines.remove(from-1);lines.addAll(from-1,add);}
@@ -130,6 +169,7 @@ final class ProjectAgent {
     for(ProjectFiles.Entry x:inside)backup(x.path,x.size<=BACKUP_MAX?files.read(x.path):null);files.delete(f);changed.add(f+" (deleted)");return "Deleted "+f;}
    case "NOTE":{notes=PhasedTeam.cut((notes.isEmpty()?"":notes+"\n")+"- "+a.arg,NOTES_CHARS);return "Noted.";}
    case "DONE":return "Finished: "+a.arg;
+   case "FINISH":return "Whole task finished: "+a.arg;
    default:throw new IOException("Unknown action");}}
 
  private void countWrite()throws IOException{if(++writes>maxWrites)throw new IOException("Write limit for this run reached ("+maxWrites+"); finish with DONE or let the person continue");}
@@ -165,12 +205,16 @@ final class ProjectAgent {
   "When the whole task is finished, say what you changed:\nACTION: DONE Added totalSeats() to Main.kt\n"+
   "(Bigger models may also use EDIT <file> with <<<<<<< SEARCH, exact old lines, =======, new lines, >>>>>>> REPLACE.)\n"+
   "Rules: paths are relative to the project, exactly as in the file list. READ a file before you change it and use the line numbers READ shows. Never invent file contents you have not read.";
- String system(){return SYSTEM;}
- String prompt()throws IOException{StringBuilder b=new StringBuilder();b.append("Task: ").append(task).append("\n");String named=namedFiles();if(!named.isEmpty())b.append("Files named in the task: ").append(named).append("\n");
+ static final String CONTINUOUS="\nThis is a long task done in small steps. Work on ONE small task at a time: read only what it needs, make the change, save progress in the project's own progress file if it has one. When that small task is done reply ACTION: DONE <what you finished, with its id if it has one>; the work then continues with the next small task. Only when every part of the whole task is finished reply ACTION: FINISH <summary>.\nYou cannot run, compile or test code here. Never claim that tests passed; write what must be tested into the project's testing notes instead.";
+ String system(){return continuous?SYSTEM+CONTINUOUS:SYSTEM;}
+ String prompt()throws IOException{StringBuilder b=new StringBuilder();b.append("Task: ").append(task).append("\n");String named=namedFiles();if(!named.isEmpty())b.append("Files named in the task: ").append(named).append("\n");if(!pinned.isEmpty())b.append("\nInstructions from the files named in the task (follow them step by step):\n").append(pinned).append(phasePin.isEmpty()?"":"\n"+phasePin).append("\n");
   if(!notes.isEmpty())b.append("\nProgress notes:\n").append(notes).append("\n");
+  if(!readFiles.isEmpty()){List<String> rf=new ArrayList<>(readFiles);b.append("\nFiles you have read: ").append(String.join(", ",rf.subList(Math.max(0,rf.size()-10),rf.size()))).append("\n");}
+  if(!completed.isEmpty()){b.append("\nCompleted so far:");for(String c:completed.subList(Math.max(0,completed.size()-8),completed.size()))b.append("\n- ").append(c);b.append("\n");}
   if(!changed.isEmpty())b.append("\nChanged so far: ").append(PhasedTeam.cut(String.join(", ",changed),400)).append("\n");
   b.append("\n").append(overview());
   List<Step> show=recent.subList(Math.max(0,recent.size()-KEEP_STEPS),recent.size());if(!show.isEmpty()){b.append("\nLast steps:");int n=step-show.size()+1;for(Step s:show)b.append("\n[").append(n++).append("] ").append(s.action).append("\n").append(s.result);b.append("\n");}
+  String cur=continuous?currentMicroTask():"";if(!cur.isEmpty())b.append("\nCurrent small task: ").append(cur).append("\nDo only this one now. When it is done reply ACTION: DONE ").append(cur.substring(0,cur.indexOf(' ')<0?cur.length():cur.indexOf(' '))).append(" <what you did>.\n");
   b.append("\nStep ").append(step+1).append(". Reply with one ACTION line.");return b.toString();}
  /** The top of the folder, a few levels, kept short. */
  String overview()throws IOException{if(overview!=null&&sinceReset>0)return overview;StringBuilder b=new StringBuilder("Project files:");int n=0;for(ProjectFiles.Entry e:files.walk("",30)){if(hidden(e.path))continue;b.append("\n").append(e.path);if(++n>=30){b.append("\n… more: use LIST or SEARCH");break;}}if(n==0)b.append(" (none yet)");return overview=b.toString();}
@@ -218,19 +262,19 @@ final class ProjectAgent {
 
  // ---------------------------------------------------------------- persistence
  private File stateFile(){return new File(dir,"agent.properties");}
- void save()throws IOException{Properties p=new Properties();p.setProperty("task",task);p.setProperty("notes",notes);p.setProperty("summary",summary);p.setProperty("lastError",lastError);p.setProperty("status",status.name());
+ void save()throws IOException{Properties p=new Properties();p.setProperty("task",task);p.setProperty("continuous",""+continuous);p.setProperty("autoContinue",""+autoContinue);p.setProperty("changeMark",""+changeMark);p.setProperty("completed",String.join("\n",completed));p.setProperty("readFiles",String.join("\n",readFiles));p.setProperty("prefetched",""+prefetched);p.setProperty("pinned",pinned);p.setProperty("phasePin",phasePin);p.setProperty("notes",notes);p.setProperty("summary",summary);p.setProperty("lastError",lastError);p.setProperty("status",status.name());
   p.setProperty("step",""+step);p.setProperty("writes",""+writes);p.setProperty("formatErrors",""+formatErrors);p.setProperty("failures",""+failures);p.setProperty("sinceReset",""+sinceReset);
   p.setProperty("changed",String.join("\n",changed));p.setProperty("undo",String.join("\n",undo));p.setProperty("steps",""+recent.size());for(int i=0;i<recent.size();i++){p.setProperty("a"+i,recent.get(i).action);p.setProperty("r"+i,recent.get(i).result);}
   File tmp=new File(dir,"agent.properties.tmp");try(Writer w=new OutputStreamWriter(new FileOutputStream(tmp),StandardCharsets.UTF_8)){p.store(w,"Vision agent checkpoint");}Files.move(tmp.toPath(),stateFile().toPath(),StandardCopyOption.REPLACE_EXISTING);}
  private void load()throws IOException{if(!stateFile().isFile())return;Properties p=new Properties();try(Reader r=new InputStreamReader(new FileInputStream(stateFile()),StandardCharsets.UTF_8)){p.load(r);}
-  task=p.getProperty("task","");notes=p.getProperty("notes","");summary=p.getProperty("summary","");lastError=p.getProperty("lastError","");try{status=Status.valueOf(p.getProperty("status","READY"));}catch(IllegalArgumentException e){status=Status.READY;}
+  task=p.getProperty("task","");continuous=Boolean.parseBoolean(p.getProperty("continuous","false"));autoContinue=Boolean.parseBoolean(p.getProperty("autoContinue","true"));changeMark=Integer.parseInt(p.getProperty("changeMark","0"));for(String c:p.getProperty("completed","").split("\n"))if(!c.isEmpty())completed.add(c);for(String c:p.getProperty("readFiles","").split("\n"))if(!c.isEmpty())readFiles.add(c);prefetched=Boolean.parseBoolean(p.getProperty("prefetched","false"));pinned=p.getProperty("pinned","");phasePin=p.getProperty("phasePin","");notes=p.getProperty("notes","");summary=p.getProperty("summary","");lastError=p.getProperty("lastError","");try{status=Status.valueOf(p.getProperty("status","READY"));}catch(IllegalArgumentException e){status=Status.READY;}
   if(status==Status.RUNNING){status=Status.PAUSED;lastError="The app stopped during step "+(Integer.parseInt(p.getProperty("step","0"))+1)+"; resume to continue";}
   step=Integer.parseInt(p.getProperty("step","0"));writes=Integer.parseInt(p.getProperty("writes","0"));formatErrors=Integer.parseInt(p.getProperty("formatErrors","0"));failures=Integer.parseInt(p.getProperty("failures","0"));sinceReset=Integer.parseInt(p.getProperty("sinceReset","0"));
   for(String c:p.getProperty("changed","").split("\n"))if(!c.isEmpty())changed.add(c);for(String u:p.getProperty("undo","").split("\n"))if(!u.isEmpty())undo.add(u);
   int n=Integer.parseInt(p.getProperty("steps","0"));for(int i=0;i<n;i++)recent.add(new Step(p.getProperty("a"+i,""),p.getProperty("r"+i,"")));}
  /** A readable progress report (shown in the app). */
  String progress(){StringBuilder b=new StringBuilder();b.append("Task: ").append(task.isEmpty()?"(none)":task).append("\nStatus: ").append(status.name().toLowerCase(Locale.ROOT)).append(" • step ").append(step).append(" • ").append(writes).append(" file change").append(writes==1?"":"s");
-  if(!lastError.isEmpty())b.append("\nNote: ").append(lastError);if(!summary.isEmpty())b.append("\nResult: ").append(summary);if(!changed.isEmpty())b.append("\nChanged: ").append(String.join(", ",changed));if(!notes.isEmpty())b.append("\n\nProgress notes:\n").append(notes);return b.toString();}
+  if(!lastError.isEmpty())b.append("\nNote: ").append(lastError);if(!summary.isEmpty())b.append("\nResult: ").append(summary);if(!completed.isEmpty())b.append("\nCompleted (").append(completed.size()).append("): ").append(String.join("; ",completed.subList(Math.max(0,completed.size()-10),completed.size())));if(!changed.isEmpty())b.append("\nChanged: ").append(String.join(", ",changed));if(!notes.isEmpty())b.append("\n\nProgress notes:\n").append(notes);return b.toString();}
  private void writeProgress(){try{Files.write(new File(dir,"PROGRESS.md").toPath(),("# Agent progress\n\n"+progress()+"\n").getBytes(StandardCharsets.UTF_8));}catch(IOException ignored){}}
  String logText(int maxChars){try{String s=new String(Files.readAllBytes(new File(dir,"log.txt").toPath()),StandardCharsets.UTF_8);return s.length()>maxChars?"…"+s.substring(s.length()-maxChars):s;}catch(IOException e){return "";}}
 }

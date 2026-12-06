@@ -25,5 +25,12 @@ public final class SkillStore {
    }
   }return result;
  }
+ /**
+  * For small on-device models: only the selected skills that share a word with the message. A selected image-prompt
+  * skill made a 0.5B model answer "can you read my folders?" with an offer to rewrite image prompts.
+  */
+ public static String relevantContext(Map<String,String> files,Collection<String> selected,int limit,String message){List<String> kw=WebResearch.keywords(message);List<String> keep=new ArrayList<>();
+  for(String key:selected){String v=files.get(key);if(v==null)continue;String about=(key+" "+v.substring(0,Math.min(v.length(),400))).toLowerCase(Locale.ROOT);for(String k:kw)if(k.length()>=4&&about.contains(k)){keep.add(key);break;}}
+  return context(files,keep,limit);}
  public static String context(Map<String,String> files, Collection<String> selected,int limit){StringBuilder b=new StringBuilder();for(String key:selected){String value=files.get(key);if(value==null)continue;String section="\n--- "+key+" ---\n"+value; if(b.length()+section.length()>limit)continue;b.append(section);}return b.toString();}
 }

@@ -27,21 +27,23 @@ public class WebChatLocalTest {
    if(url.getPath().equals("/wiki/Jupiter"))return new WebTools.Page(200,"text/html",null,PAGE);
    return new WebTools.Page(404,"text/html",null,"");});
   WebResearch wr=new WebResearch(web,null,x->{},()->false);
-  String msg=wr.localMessage("What is the largest planet in the solar system?",null,3000);
-  ok(asked.contains("html.duckduckgo.com/html/")&&asked.contains("en.wikipedia.org/w/api.php")&&asked.contains("en.wikipedia.org/wiki/Jupiter"),"falls back to Wikipedia and reads the article: "+asked);
+  // Local first: a stable fact is answered by the model, no lookup before it
+  ok(wr.localMessage("What is the largest planet in the solar system?",null,3000).equals("What is the largest planet in the solar system?")&&asked.isEmpty(),"local first: no lookup for a stable fact");
+  String msg=wr.fallbackMessage("What is the largest planet in the solar system?",null,3000);
+  ok(asked.contains("html.duckduckgo.com/html/")&&asked.contains("en.wikipedia.org/w/api.php")&&asked.contains("en.wikipedia.org/wiki/Jupiter"),"after an unsure local answer: falls back to Wikipedia and reads the article: "+asked);
   ok(msg.startsWith("Web search results:")&&msg.contains("Jupiter is the largest planet")&&msg.contains("Question: What is the largest planet in the solar system?")&&msg.indexOf("Jupiter is")<msg.indexOf("Question:"),"results come before the question");
   ok(wr.notice().isEmpty()&&wr.sourcesText().contains("https://en.wikipedia.org/wiki/Jupiter"),"sources listed, no failure notice");
   // Everything fails: question unchanged, honest notice
   WebResearch down=new WebResearch(new WebTools(url->{throw new IOException("no network");}),null,x->{},()->false);
-  String plain=down.localMessage("What is the largest planet in the solar system?",null,3000);
-  ok(plain.equals("What is the largest planet in the solar system?"),"failed lookups are not shown to the model");
+  String plain=down.localMessage("What is the latest news about the largest planet?",null,3000);
+  ok(plain.equals("What is the latest news about the largest planet?")&&down.fallbackMessage("What is the largest planet?",null,3000)==null,"failed lookups are not shown to the model");
   ok(down.notice().contains("Internet lookup didn't work")&&down.notice().contains("from the model alone"),"failure reported to the person: "+down.notice());
   // Small talk: no network at all
   List<String> none=new ArrayList<>();WebResearch quiet=new WebResearch(new WebTools(url->{none.add(url.toString());throw new IOException("x");}),null,x->{},()->false);
   ok(quiet.localMessage("hi","hi",3000).equals("hi")&&none.isEmpty()&&quiet.notice().isEmpty(),"greeting sends no request");
   // Wiring
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")));
-  ok(ui.contains("wr.localMessage(user,typed,3000)")&&ui.contains("String note=wr.notice();"),"on-device chat uses the grounded path");
+  ok(ui.contains("wr.localMessage(user,typed,3000)")&&ui.contains("WebResearch.unsure(r0)")&&ui.contains("String note=wr.notice();"),"on-device chat uses the grounded path");
   if(failed>0)System.exit(1);
  }
 }

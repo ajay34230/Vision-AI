@@ -124,6 +124,32 @@ public class ProjectAgentTest {
   ok(ag12.notes.isEmpty()||!ag12.notes.contains("Done"),"no invented notes");
   ProjectAgent fn=new ProjectAgent(busFleet(),tmp("a13"),new Script(),null,null);fn.recent.add(new ProjectAgent.Step("READ Fleet.kt","app/Fleet.kt (7 lines), lines 1-7:\n1| x"));fn.recent.add(new ProjectAgent.Step("EDIT Fleet.kt","ERROR: SEARCH text not found"));
   String notes=fn.factualNotes("- Insert totalSeats after line 4");ok(notes.contains("- Read app/Fleet.kt (7 lines), lines 1-7")&&notes.contains("- Failed: EDIT Fleet.kt")&&notes.endsWith("- Next: Insert totalSeats after line 4"),"progress notes are built from real steps");
-  System.out.println(failed==0?"ProjectAgentTest: all passed":"ProjectAgentTest: "+failed+" FAILED");if(failed>0)System.exit(1);}
+  // long tasks: checkpoints continue automatically, FINISH ends; manual mode waits for "continue"
+  ProjectFiles.Local fs17=busFleet();fs17.write("START_HERE.txt","Do B00-01 then B00-02.\n");
+  Script m17=new Script("ACTION: READ START_HERE.txt","ACTION: WRITE progress/PROGRESS.md\n```\nB00-01 done\n```","ACTION: DONE B00-01 tools checked","ACTION: WRITE progress/TASK.md\n```\nB00-02\n```","ACTION: DONE B00-02 task file","ACTION: FINISH both done");
+  ProjectAgent ag17=new ProjectAgent(fs17,tmp("a17"),m17,null,null);ag17.continuous=true;ag17.start("Read START_HERE.txt and do the tasks");
+  ok(ag17.run(null)==ProjectAgent.Status.DONE&&ag17.completed.size()==2&&ag17.completed.get(0).startsWith("B00-01")&&fs17.read("progress/TASK.md").equals("B00-02\n"),"checkpoints continue automatically until FINISH");
+  ok(m17.prompts.get(0).contains("Instructions from the files named in the task (follow them step by step):\n=== START_HERE.txt ===\nDo B00-01 then B00-02.")&&m17.prompts.get(5).contains("=== START_HERE.txt ===")&&m17.prompts.get(1).contains("You already have START_HERE.txt")&&m17.prompts.get(1).contains("Files you have read: START_HERE.txt"),"files named in the task are opened first; re-reading is redirected");
+  ok(m17.prompts.get(3).contains("Completed so far:\n- B00-01 tools checked")&&m17.prompts.get(3).contains("Files named in the task: START_HERE.txt"),"after a checkpoint the model sees what is completed");
+  ok(ProjectAgent.SYSTEM.length()<3000&&ag17.system().contains("Never claim that tests passed"),"long-task rules: one task at a time, no invented test results");
+  File s19=tmp("a19");Script m19=new Script("ACTION: WRITE a.txt\n```\na\n```","ACTION: DONE B00-01 read rules","ACTION: WRITE b.txt\n```\nb\n```","ACTION: DONE B00-02 next");ProjectAgent ag19=new ProjectAgent(busFleet(),s19,m19,null,null);ag19.continuous=true;ag19.autoContinue=false;ag19.start("pack");
+  ok(ag19.run(null)==ProjectAgent.Status.PAUSED&&ag19.lastError.contains("say continue"),"manual mode waits after each checkpoint");
+  ProjectAgent back=new ProjectAgent(busFleet(),s19,m19,null,null);ok(back.continuous&&!back.autoContinue&&back.completed.size()==1,"checkpoint mode and completed list survive a restart");
+  ok(back.run(null)==ProjectAgent.Status.PAUSED&&back.completed.size()==2,"continue runs the next small task");
+  ProjectFiles.Local fs20=busFleet();Script m20=new Script("ACTION: READ docs/TOOLS.md","ACTION: INSERT docs/TOOLS.md 12\n```\n- read files\n```","ACTION: DONE tools listed");ProjectAgent ag20=new ProjectAgent(fs20,tmp("a20"),m20,null,null);ag20.start("Write docs/TOOLS.md");ag20.run(null);
+  ok(m20.prompts.get(1).contains("ACTION: WRITE docs/TOOLS.md")&&fs20.read("docs/TOOLS.md").equals("- read files\n"),"missing file: READ explains how to create it, INSERT creates it");
+  ProjectFiles.Local fs21=busFleet();fs21.write("progress/PROGRESS.md","# Progress\n");Script m21=new Script("ACTION: WRITE docs/TOOLS.md\n```\n- read\n```","ACTION: DONE B00-01 tools listed","ACTION: DONE B00-01 tools listed","ACTION: FINISH ok");
+  ProjectAgent ag21=new ProjectAgent(fs21,tmp("a21"),m21,null,null);ag21.continuous=true;ag21.start("pack");ag21.run(null);
+  ok(ag21.completed.size()==1&&m21.prompts.get(3).contains("Not a checkpoint")&&fs21.read("progress/PROGRESS.md").matches("(?s)# Progress\n- \\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d B00-01 tools listed \\(checkpoint 1\\)\n"),"each checkpoint is logged in the project's PROGRESS.md; empty or repeated checkpoints are refused");
+  ag21.status=ProjectAgent.Status.PAUSED;ag21.undoAll();ok(fs21.read("progress/PROGRESS.md").equals("# Progress\n"),"undo also restores the progress file");
+  ok(ProjectAgent.block("\n```md\n# Tools\n- read\n").equals("# Tools\n- read\n")&&ProjectAgent.block("```\nx\n```\nthanks").equals("x\n")&&ProjectAgent.block("\nplain text\n").equals("plain text\n"),"content blocks: closed, cut-off and plain");
+  ProjectFiles.Local fs22=busFleet();Script m22=new Script("ACTION: WRITE n.md\n```\nhi\n```","ACTION: READ n.md","ACTION: READ n.md","ACTION: FINISH ok");ProjectAgent ag22=new ProjectAgent(fs22,tmp("a22"),m22,null,null);ag22.continuous=true;ag22.start("x");ag22.run(null);
+  ok(m22.prompts.get(3).contains("You already read this part of n.md and it has not changed"),"re-reading an unchanged file is redirected");
+  ProjectFiles.Local fs23=busFleet();fs23.write("START_HERE.txt","Open blueprint/B00.md and do its tasks.\n");fs23.write("blueprint/B00.md","B00-01: write a.txt\nB00-02: write b.txt\n");
+  Script m23=new Script("ACTION: READ blueprint/B00.md","ACTION: WRITE a.txt\n```\na\n```","ACTION: DONE B00-01 a.txt","ACTION: READ blueprint/B00.md","ACTION: FINISH ok");ProjectAgent ag23=new ProjectAgent(fs23,tmp("a23"),m23,null,null);ag23.continuous=true;ag23.start("Read START_HERE.txt");ag23.run(null);
+  ok(m23.prompts.get(3).contains("=== blueprint/B00.md ===\nB00-01: write a.txt")&&m23.prompts.get(4).contains("You already have blueprint/B00.md"),"the phase file the instructions point to stays in view after a context reset");
+  ok(m23.prompts.get(1).contains("Current small task: B00-01 write a.txt")&&m23.prompts.get(3).contains("Current small task: B00-02 write b.txt"),"the next unfinished micro-task is named from the instruction files");
+  System.out.println(failed==0?"ProjectAgentTest: all passed":"ProjectAgentTest: "+failed+" FAILED");ok("B00-01 Listed tools".equals(ProjectAgent.parse("ACTION: DONE B00-01 <Listed tools>").arg),"copied <angle brackets> are removed from checkpoint summaries");
+  if(failed>0)System.exit(1);}
  static boolean throwsOnStart(ProjectAgent a){try{a.start("other");return false;}catch(IOException e){return true;}}
 }

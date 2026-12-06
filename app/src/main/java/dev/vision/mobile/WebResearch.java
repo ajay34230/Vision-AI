@@ -82,9 +82,20 @@ final class WebResearch {
   * unchanged (failed lookups are not shown to the model — see {@link #notice}) plus any saved Web notes on the topic.
   */
  String localMessage(String user,String typed,int max)throws IOException{String t=typed==null?user:typed;List<String[]> req=explicit(t);
-  if(req.isEmpty()){String q=autoQuery(t);if(q!=null)req=Collections.singletonList(new String[]{"WEB",q});}
+  if(req.isEmpty()&&fresh(t)){String q=autoQuery(t);if(q!=null)req=Collections.singletonList(new String[]{"WEB",q});}
   String found=req.isEmpty()?"":lookUp(req,max);if(!sources.isEmpty())return grounded(user,found);
   String mem=remembered(t,max/2);return mem.isEmpty()?user:mem+"\n\n"+user;}
+ /**
+  * Second try after a local answer that admitted not knowing: the app searches the question and grounds it. Null when
+  * there is nothing to search or nothing could be read (the local answer then stands).
+  */
+ String fallbackMessage(String user,String typed,int max)throws IOException{String t=typed==null?user:typed;String q=autoQuery(t);if(q==null)return null;String found=lookUp(Collections.singletonList(new String[]{"WEB",q}),max);return sources.isEmpty()?null:grounded(user,found);}
+ private static final Pattern FRESH=Pattern.compile("(?i)\\b(latest|newest|current(ly)?|today|tonight|tomorrow|yesterday|this (week|month|year)|right now|news|price|prices|cost|weather|score|release[sd]?|version|update[sd]?|stock|exchange rate|20[2-3]\\d)\\b"),
+  UNSURE=Pattern.compile("(?i)\\b(i (do not|don't|cannot|can't|am not able to) (know|access|browse|check|verify|confirm)|i'?m not (sure|certain|aware)|as of my (last|knowledge)|my (training|knowledge) (data|cutoff|cut-off)|no (real-time|internet) access|i don't have (access|information|real-time))");
+ /** Local first: a question is searched before answering only when it asks for something time-sensitive. */
+ static boolean fresh(String typed){return typed!=null&&FRESH.matcher(typed).find();}
+ /** True when a local answer admits it does not know, so the internet may help. */
+ static boolean unsure(String reply){return reply!=null&&UNSURE.matcher(ModelRouter.stripThink(reply)).find();}
  /** A line telling the person that lookups failed and the answer is from the model alone ("" when nothing failed or something was read). */
  String notice(){if(failures.isEmpty()||!sources.isEmpty())return "";return "⚠️ Internet lookup didn't work ("+cut(failures.get(0),160)+"), so this answer is from the model alone and may be out of date.";}
  /** Saved notes close to the question, as reference text ("" when learning is off or nothing matches). */
