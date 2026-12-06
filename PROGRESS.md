@@ -736,3 +736,4 @@ background work with progress and animations; image generation/animation; >10 to
 - 2026-12-04 (0.17.7): Images low-memory mode instead of refusing when free RAM is short (host: SD-Turbo peak 3.8 → 2.5 GB).
 - 2026-12-04 (0.17.8): Images no longer refuse on Android's free-memory figure; low-memory mode whenever it is short.
 - 2026-12-06 (0.18.0): chat message edit/delete/select; chat sends hard coding tasks to the Team automatically (setting, on by default).
+- 2026-12-06 (0.18.1): WhatsApp/Claude-style hold-to-select message actions.

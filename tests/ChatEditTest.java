@@ -19,9 +19,13 @@ public class ChatEditTest {
   ok(ChatActivity.withAnswer("plain","x").equals("x"),"plain reply replaced");
   String ui=new String(Files.readAllBytes(Paths.get("app/src/main/java/dev/vision/mobile/MainActivity.java")),"UTF-8");
   ok(ui.contains("h.removeIf(x->x.reply.isEmpty())"),"deleted replies are not sent to the model");
-  ok(ui.contains("\"Delete reply only\"")&&ui.contains("\"Delete message and reply\"")&&ui.contains("\"Select messages…\"")&&ui.contains("\"Edit message and answer again\"")&&ui.contains("\"Edit reply\""),"menu offers delete, select, edit");
+  ok(ui.contains("x.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);selectingTurns=true;selectedTurns.add(index);"),"press and hold selects a message (WhatsApp style)");
+  ok(ui.contains("if(selectedTurns.contains(index))selectedTurns.remove(index);else"),"tap adds or removes more messages while selecting");
+  ok(ui.contains("R.drawable.ic_copy")&&ui.contains("R.drawable.ic_edit")&&ui.contains("R.drawable.ic_delete")&&ui.contains("R.drawable.ic_select_all")&&ui.contains("R.drawable.ic_close"),"action bar: close, copy, edit, select all, delete");
+  ok(ui.contains("setNeutralButton(\"Reply only\"")&&ui.contains("\"Delete both\""),"delete one: reply only or both");
+  ok(ui.contains("if(selectingTurns){endSelection();return;}"),"Back leaves selection");
   ok(ui.contains("chat.keepFirst(i);")&&ui.contains("sendChat(text,false,text)"),"edit and resend continues from the edited message");
-  ok(ui.contains("deleteTurns(new ArrayList<>(selectedTurns))")&&ui.contains("chat.remove(which)"),"select mode deletes the ticked messages");
+  ok(ui.contains("deleteTurns(new ArrayList<>(selectedTurns))")&&ui.contains("chat.remove(which)"),"deletes the selected messages");
   f.delete();if(failed>0){System.out.println("ChatEditTest: "+failed+" failed");System.exit(1);}System.out.println("ChatEditTest passed");
  }
 }
