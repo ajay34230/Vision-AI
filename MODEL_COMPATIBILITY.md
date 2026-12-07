@@ -153,3 +153,20 @@ Licences: SDXS openrail++, SD-Turbo Stability AI Community, SD 1.5 CreativeML Op
 | Gemma-3-1B | 1013 | 1078 | 289 | 72 |
 | LFM2-1.2B | 817 | 1430 | 717 | 483 |
 | DeepSeek-R1-Distill-1.5B | 1211 | 1985 | 954 | 703 |
+
+## Catalogue additions (cluster Mode 3 work)
+
+- **LFM2.5-8B-A1B-GGUF** (existing row, shape added to `ModelCompat`): `lfm2moe`, 24 layers, 6 with attention, 8 KV heads x 64 dims, f16. Licence "LFM Open License" (other; see model page).
+- **OLMoE-1B-7B-0924-GGUF** (new row, Apache-2.0): `olmoe`, 16 layers, 16 KV heads x 128 dims, f16 (16x2x16x128x2 = 131072 bytes per token). Upstream audit record in `docs/engineering/MODEL_UPSTREAM_AUDIT.json`.
+- **MobileMoE-M / MobileMoE-L**: not added. No GGUF published, only safetensors/MNN; research licence is non-commercial.
+
+## Cluster load estimates (`ClusterLoad`)
+
+Shown in the load preview as estimates, not measurements:
+- Output + embedding bytes = 2 x file bytes / (layers + 2), kept on this phone.
+- KV cache = kvBytesPerToken x 4096 (default context).
+- Overhead = 256 MiB per phone.
+- Worker free RAM = the RAM the worker reported when paired (not live).
+- Latency term = 2.0 ms per hop.
+
+Host-tested only (`ClusterLoadTest`, `ClusterPlannerTest`). Not measured on phones.

@@ -15,3 +15,5 @@ implementation is its own.
 Further rows (llama.cpp engine revision, DistAI, PhoneBorg, llama-cpp-android-node, stable-diffusion.cpp, LFM2.5
 template) are added as each investigation and integration finishes. Full research notes are kept in
 `docs/research/`.
+
+| Project Nayuki QR Code generator (`app/src/main/java/io/nayuki/qrcodegen/*.java`) | per file header | MIT | QR code drawing for the worker pairing screen | in use | Copyright notice kept in each copied file |

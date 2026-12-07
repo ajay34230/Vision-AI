@@ -23,9 +23,12 @@ final class ClusterLoad {
 
  /** Plans the load. Throws IOException with the reason when the model cannot be split across this phone and the workers. */
  static Request prepare(File gguf,long masterFreeBytes,double masterBwGbps,List<ClusterWorkers.Worker> workers)throws IOException{
+  return prepare(ModelCompat.shape(gguf),gguf.length(),masterFreeBytes,masterBwGbps,workers);}
+
+ /** Same plan from a known model shape and file size (no file read). */
+ static Request prepare(ModelCompat.Shape s,long bytes,long masterFreeBytes,double masterBwGbps,List<ClusterWorkers.Worker> workers)throws IOException{
   if(workers.isEmpty())throw new IOException("Add at least one worker phone first.");
-  ModelCompat.Shape s=ModelCompat.shape(gguf);
-  long bytes=gguf.length();int layers=s.layers;
+  int layers=s.layers;
   if(layers<1)throw new IOException("The model reports no layers.");
   long io=2L*bytes/(layers+2);long layerBytes=bytes-io;
   long kv=(long)s.kvBytesPerToken*EmbeddedEngine.DEFAULT_CONTEXT;
