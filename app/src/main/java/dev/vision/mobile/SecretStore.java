@@ -17,8 +17,10 @@ import javax.crypto.spec.GCMParameterSpec;
  * If the key is lost (e.g. device reset) the secret simply reads as empty and must be entered again.
  */
 final class SecretStore {
- private static final String KEY="vision.github.token",ALIAS="vision_secret_v1";
- private final SharedPreferences prefs;SecretStore(SharedPreferences prefs){this.prefs=prefs;}
+ private static final String ALIAS="vision_secret_v1";private final String KEY;
+ private final SharedPreferences prefs;SecretStore(SharedPreferences prefs){this(prefs,"vision.github.token");}
+ /** Another secret under its own preference name (e.g. a LAN server's API key), same Keystore key. */
+ SecretStore(SharedPreferences prefs,String name){this.prefs=prefs;this.KEY=name;}
  private static SecretKey key()throws Exception{KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);if(ks.containsAlias(ALIAS))return ((KeyStore.SecretKeyEntry)ks.getEntry(ALIAS,null)).getSecretKey();
   KeyGenerator g=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore");g.init(new KeyGenParameterSpec.Builder(ALIAS,KeyProperties.PURPOSE_ENCRYPT|KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());return g.generateKey();}
  boolean has(){return prefs.contains(KEY);}

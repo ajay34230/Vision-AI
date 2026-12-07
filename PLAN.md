@@ -124,3 +124,12 @@ Read PLAN.md, PROGRESS.md, BUGS.md and TEST_REPORT.md before each T phase. No ro
 - T09 [UI] Testing dashboard page: status + permissions, target (import APK / installed app / project build), options, Start / Emergency stop, live progress, log, latest screenshot, pass/fail list, issues, report export (ZIP via SAF). Foreground work service. APK-only inspection (`ApkInspector`). Device console. — IMPLEMENTED (host tests + Robolectric screenshots; device run pending)
 - T10 [AI] AI bug analysis with local/team models (Expert role, strict local mode respected, saved in the report); source mode maps stack frames to project files; Fix and retest: GitCoder fix on a branch + PR → CI build → artifact APK download (redirect host check, no token to storage) → reinstall (Shizuku or installer prompt) → retest and compare; repository chat command "test the app". — IMPLEMENTED (host tests; GitHub/device run pending)
 - T11 [QA] Whole-project integration review, APK build, all host tests, screenshots, docs; list what needs a physical device. — DONE on the host (48 suites, all Robolectric screenshots, debug APK); device checklist in DEVICE_TEST_PLAN.md › Stage T not yet run
+
+## Stage C — PrivateLM cluster integration (owner request 2026-12-07)
+- C00 Inspect Vision and PrivateLM 1.0.7-cluster source; record verified protocol facts. — VERIFIED (docs/PRIVATELM_PROTOCOL.md)
+- C01 Mode 2: external PrivateLM API over a trusted LAN as a separate provider mode. — IMPLEMENTED, HOST-TESTED (0.22.0); real-device test pending
+- C02 RPC-7 native library (worker: ggml-cpu + ggml-rpc, own process). — NOT_STARTED
+- C03 Mode 4: Vision as worker, opt-in, trusted LAN only, discovery TXT compatible. — NOT_STARTED
+- C04 Mode 3: Vision as master, allocator (bandwidth split, RAM budgets), monitoring. — NOT_STARTED
+- C05 Combined Brain / multi-agent device mode, routing, benchmarks, recovery, battery. — NOT_STARTED
+- C06 Real-device tests with unmodified PrivateLM workers. — BLOCKED (needs owner devices)

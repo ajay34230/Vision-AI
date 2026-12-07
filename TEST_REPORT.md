@@ -1,5 +1,10 @@
 # TEST_REPORT.md
 
+## 2026-12-07 PrivateLM over Wi-Fi (0.22.0)
+- Core suite: all pass. New `LanProviderTest`: private-range checks (loopback, public, TEST-NET, malformed, host names and IPv6 refused), trust list, endpoint validation in local-only mode (untrusted LAN still refused, trusted LAN accepted only for its exact host:port and paths, online mode still HTTPS-only), chat header label; against a JDK HttpServer fake that answers like PrivateLM 1.0.7-cluster's `openai_server_service_io.dart`: model list, capabilities summary, wrong key, no model loaded, closed port, streamed answer with `[DONE]` and no finish_reason, interrupted stream (error event) reported as unfinished, non-streamed answer with Bearer key, Find models. `ModelHubTest` updated for the third Models page.
+- Robolectric suite and release compile: pass.
+- Not tested: a real PrivateLM phone (this container has no LAN and no Android device); PrivateLM cluster join (not implemented, protocol 4 vs 7).
+
 
 ## 2026-12-06 Pictures in chat, faster pictures, GitHub repos, skills (0.20.0)
 - Core suite (`scripts/test-core.sh`): all pass. New `SkillHubTest`: catalog from SKILL.md folders at one pinned commit (scripts, hidden and oversized files skipped, only GitHub hosts), folded YAML descriptions, matching (PDF and frontend requests pick their skills; ordinary chat downloads nothing), save/load; repo creation requests recognised (questions are not), name from the message, private by default, POST /user/repos body, duplicate-name and permission errors explained. ImageGenTest: memory plan (a picture model that fits is never capped; lean mode when free RAM is short; cap only for video or models larger than RAM). MediaGenTest: LCM refine 8 steps / 0.3. WorkStatusTest: wake lock and battery-exemption permission.
