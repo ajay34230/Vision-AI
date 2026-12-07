@@ -12,6 +12,11 @@ public class WorkStatusTest {
   WorkStatus.requestStop();ok(stopped[0]&&WorkStatus.line(System.currentTimeMillis()).startsWith("Stopping"),"stop handler");
   WorkStatus.finish();ok(!WorkStatus.running(),"finished");WorkStatus.step("late");ok(!WorkStatus.running(),"no steps after finish");
   WorkStatus.start("Reply",0,null);ok(WorkStatus.percent()==-1&&!WorkStatus.line(0).contains("step"),"unknown total is indeterminate");WorkStatus.requestStop();WorkStatus.finish();
+  WorkStatus.start("Team task",0,null);ok(WorkStatus.header().equals("Team task"),"header without role: "+WorkStatus.header());
+  WorkStatus.step("Planner working on model-a…");ok(WorkStatus.header().equals("Team task • Planner is planning the work"),WorkStatus.header());
+  WorkStatus.skills(WorkStatus.names(java.util.Arrays.asList("skills/react-ui/SKILL.md","tests.md","a","b","c")));WorkStatus.step("Expert coder working on m…");
+  ok(WorkStatus.header().equals("Team task • Expert coder is solving the hard parts • Skills: SKILL, tests, a +2"),WorkStatus.header());
+  WorkStatus.finish();WorkStatus.start("Reply",0,null);ok(WorkStatus.header().equals("Reply"),"role and skills reset for the next job");WorkStatus.finish();
   String m=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/AndroidManifest.xml")));
   ok(m.contains("FOREGROUND_SERVICE_SPECIAL_USE")&&m.contains(".WorkService")&&m.contains("PROPERTY_SPECIAL_USE_FGS_SUBTYPE"),"service declared");
   String ws=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/WorkService.java")));
