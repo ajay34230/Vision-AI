@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
  }
 
  // ------------------------------------------------------------------ Device cluster: PrivateLM and other servers on the local network
- private EditText lanHost,lanPort,lanKey;private TextView workerState;private TextView lanState;private LinearLayout lanList,lanModels;private String lanChosen="",lanCheckedFor="";private LanProvider.Info lanInfo;private boolean lanChecking;
+ private EditText lanHost,lanPort,lanKey,workerField;private TextView workerState,planText;private LinearLayout workerBox;private TextView lanState;private LinearLayout lanList,lanModels;private String lanChosen="",lanCheckedFor="";private LanProvider.Info lanInfo;private boolean lanChecking;
  private List<String> lanServers(){List<String> out=new ArrayList<>();for(String s:getPreferences(MODE_PRIVATE).getString("lan.servers","").split(","))if(!s.trim().isEmpty())out.add(s.trim());return out;}
  private void saveLanServers(List<String> list){getPreferences(MODE_PRIVATE).edit().putString("lan.servers",String.join(",",list)).apply();LanProvider.setTrusted(list);}
  private SecretStore lanSecret(String hostPort){return new SecretStore(getPreferences(MODE_PRIVATE),"lan.key."+hostPort);}
@@ -167,9 +167,43 @@ public class MainActivity extends Activity {
   root.addView(label("Lets a trusted master on your private Wi-Fi run part of a model on this phone. You approve each new master. The RPC protocol has no password or encryption: use this only on a network you trust. Compatibility with original PrivateLM workers is not verified until tested on real phones.",13,"muted"));
   workerState=label("Stopped",14,"muted");workerState.setPadding(0,dp(8),0,dp(4));root.addView(workerState);
   button("Start worker",this::startWorker);button("Stop worker",()->{ClusterWorkerService.stop(this);status.setText("Stopping worker…");uiHandler.postDelayed(this::renderWorker,800);});button("Refresh worker status",this::renderWorker);
-  group("Master side (one model across several phones)");
-  root.addView(label("Not in this build yet. Use a PrivateLM phone as the master and connect to it above.",13,"muted"));
+  group("Model across several phones (this phone is the master)");
+  root.addView(label("Add worker phones (each runs Start worker above). Vision splits the model across them by memory bandwidth; this phone keeps output, embedding and the rest. Preview first. Nothing loads until you press Load.",13,"muted"));
+  workerField=field("Worker IP:port or privatelm:// link");workerField.setSingleLine(true);
+  button("Add worker",this::addWorkerFromField);
+  workerBox=new LinearLayout(this);workerBox.setOrientation(1);root.addView(workerBox);
+  button("Choose model",this::chooseClusterModel);button("Preview plan",this::previewPlan);button("Load across phones",this::loadAcrossPhones);
+  planText=label("No plan yet.",13,"muted");planText.setPadding(0,dp(8),0,dp(4));root.addView(planText);
+  renderWorkers();
   renderWorker();}
+ private File workersFile(){return new File(getFilesDir(),ClusterWorkers.FILE_NAME);}
+ private void renderWorkers(){if(workerBox==null)return;workerBox.removeAllViews();
+  for(ClusterWorkers.Worker w:ClusterWorkers.read(workersFile())){LinearLayout card=card("card");addCard(workerBox,card);
+   card.addView(label((w.name.isEmpty()?w.hostPort:w.name)+" • "+w.hostPort,16,"heading"));
+   card.addView(label(String.format(Locale.ROOT,"RAM reported %.1f GB",w.ramGb)+(w.bwGbps>0?String.format(Locale.ROOT," • bandwidth %.1f GB/s",w.bwGbps):" • bandwidth not measured yet"),12,"muted"));
+   card.addView(action("Remove",()->{try{ClusterWorkers.write(workersFile(),ClusterWorkers.remove(ClusterWorkers.read(workersFile()),w.hostPort));}catch(IOException e){status.setText(e.getMessage());}renderWorkers();},false));}}
+ private void addWorkerFromField(){try{ClusterWorkers.Worker w=ClusterWorkers.fromInput(workerField.getText().toString());ClusterWorkers.write(workersFile(),ClusterWorkers.add(ClusterWorkers.read(workersFile()),w));workerField.setText("");planText.setText("Worker added: "+w.hostPort+". Preview the plan.");}catch(IOException e){planText.setText(e.getMessage());}renderWorkers();}
+ /** The installed text model to split: stored choice, shown as the model id. */
+ private void chooseClusterModel(){List<ModelCatalog.Entry> inst=new ArrayList<>();for(ModelCatalog.Entry e:ModelCatalog.entries()){try{if(!ModelCompat.streamed(e)&&vault().installed(e))inst.add(e);}catch(IOException ignored){}}
+  if(inst.isEmpty()){planText.setText("No installed text model. Download one on the Models page first.");return;}
+  String[] names=new String[inst.size()];for(int i=0;i<names.length;i++)names[i]=inst.get(i).id;
+  new AlertDialog.Builder(this).setTitle("Model to split across phones").setItems(names,(d,w)->{getPreferences(MODE_PRIVATE).edit().putString("cluster.model",inst.get(w).id).apply();planText.setText("Model: "+inst.get(w).id+". Preview the plan.");}).show();}
+ private ModelCatalog.Entry clusterModel(){return ModelCatalog.find(getPreferences(MODE_PRIVATE).getString("cluster.model",""));}
+ /** Plan only: reads the GGUF shape and this phone's free RAM and measured bandwidth, loads nothing. */
+ private void previewPlan(){final ModelCatalog.Entry e=clusterModel();if(e==null){planText.setText("Choose a model first.");return;}
+  final List<ClusterWorkers.Worker> ws=ClusterWorkers.read(workersFile());planText.setText("Measuring this phone's memory…");
+  new Thread(()->{String out;try{ClusterLoad.Request r=clusterRequest(e,ws);out=r.summary;}catch(IOException|RuntimeException ex){out="Cannot plan: "+(ex.getMessage()==null?ex.toString():ex.getMessage());}
+   final String shown=out;runOnUiThread(()->{if(!isDestroyed())planText.setText(shown);});}).start();}
+ private ClusterLoad.Request clusterRequest(ModelCatalog.Entry e,List<ClusterWorkers.Worker> ws)throws IOException{
+  ActivityManager.MemoryInfo mi=new ActivityManager.MemoryInfo();((ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryInfo(mi);
+  return ClusterLoad.prepare(vault().target(e),mi.availMem,ClusterWorkerService.memoryBandwidthGbps(),ws);}
+ /** Loads the planned split. Refused while a reply or task runs; the model stays on this phone's engine as loaded. */
+ private void loadAcrossPhones(){if(busy||chatRunning||BatchAgent.running()){planText.setText("Wait for the current task to finish.");return;}
+  final ModelCatalog.Entry e=clusterModel();if(e==null){planText.setText("Choose a model first.");return;}
+  final List<ClusterWorkers.Worker> ws=ClusterWorkers.read(workersFile());planText.setText("Loading across "+ws.size()+" worker(s). This can take minutes…");
+  new Thread(()->{String out;try{File f=vault().target(e);ClusterLoad.Request r=clusterRequest(e,ws);ModelClient.EMBEDDED.loadCluster(e.id,f,r);out="Loaded "+e.id+" across "+r.endpoints.size()+" worker(s). "+r.plan.reason;}
+   catch(IOException|RuntimeException ex){out="Not loaded: "+(ex.getMessage()==null?ex.toString():ex.getMessage());}
+   final String shown=out;runOnUiThread(()->{if(!isDestroyed()){planText.setText(shown);status.setText(shown);refreshHub();}});}).start();}
  /** Starts the worker service: Wi-Fi address only, half the CPU threads, memory limit 80 %. */
  private void startWorker(){ClusterWorkerService.start(this,ClusterWorker.DEFAULT_PORT,Math.max(1,Runtime.getRuntime().availableProcessors()/2),80,Build.MODEL);status.setText("Starting worker…");uiHandler.postDelayed(this::renderWorker,800);}
  /** Shows what the worker service last wrote (its own process: the status file is the only link). */

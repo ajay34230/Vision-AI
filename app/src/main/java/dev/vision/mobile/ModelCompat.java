@@ -31,7 +31,7 @@ public final class ModelCompat {
   Map<String,String> m=new HashMap<>();
   for(String id:new String[]{"Qwen2.5-Coder-0.5B-Instruct-GGUF","Qwen2.5-Coder-1.5B-Instruct-GGUF","Qwen2.5-Coder-3B-Instruct-GGUF","Qwen2.5-Coder-7B-Instruct-GGUF","DeepSeek-R1-Distill-Qwen-1.5B-GGUF"})m.put(id,"qwen2");
   m.put("Qwen3.5-0.8B-Instruct-GGUF","qwen35");m.put("Qwen3.5-2B-Instruct-GGUF","qwen35");
-  m.put("LFM2-1.2B-Instruct-GGUF","lfm2");m.put("Gemma-3-1B-IT-GGUF","gemma3");
+  m.put("LFM2-1.2B-Instruct-GGUF","lfm2");m.put("Gemma-3-1B-IT-GGUF","gemma3");m.put("OLMoE-1B-7B-0924-GGUF","olmoe");
   m.put("LFM2.5-230M-GGUF","lfm2");m.put("LFM2.5-230M-Q8_0-GGUF","lfm2");m.put("LFM2.5-350M-GGUF","lfm2");m.put("LFM2.5-350M-Q8_0-GGUF","lfm2");m.put("LFM2-350M-GGUF","lfm2");m.put("LFM2-700M-GGUF","lfm2");m.put("LFM2-700M-Q8_0-GGUF","lfm2");m.put("LFM2.5-1.2B-Instruct-GGUF","lfm2");m.put("LFM2.5-1.2B-Instruct-Q5_K_M-GGUF","lfm2");m.put("LFM2.5-1.2B-Instruct-Q8_0-GGUF","lfm2");m.put("LFM2.5-1.2B-Thinking-GGUF","lfm2");m.put("LFM2.5-2.6B-GGUF","lfm2");m.put("LFM2.5-2.6B-Q8_0-GGUF","lfm2");m.put("LFM2.5-8B-A1B-GGUF","lfm2moe");m.put("LFM2.5-24B-A2B-Streamed-GGUF","lfm2moe");m.put("Qwen2.5-Coder-0.5B-Instruct-Q8_0-GGUF","qwen2");m.put("Qwen2.5-Coder-1.5B-Instruct-Q5_K_M-GGUF","qwen2");m.put("Qwen2.5-Coder-1.5B-Instruct-Q8_0-GGUF","qwen2");m.put("Qwen2.5-Coder-7B-Instruct-Q3_K_M-GGUF","qwen2");m.put("Qwen3.5-2B-Instruct-Q8_0-GGUF","qwen35");m.put("Qwen3.5-2B-Instruct-Q3_K_M-GGUF","qwen35");m.put("Gemma-3-1B-IT-Q8_0-GGUF","gemma3");m.put("Qwen2.5-Coder-14B-Instruct-Streamed-GGUF","qwen2");m.put("Qwen3-Coder-30B-A3B-Streamed-GGUF","qwen3moe");
   CATALOG_ARCH=Collections.unmodifiableMap(m);
  }
@@ -60,8 +60,11 @@ public final class ModelCompat {
   m.put("LFM2.5-1.2B-Instruct-Q8_0-GGUF",new Shape("lfm2",16,12288,65536));
   m.put("LFM2.5-1.2B-Thinking-GGUF",new Shape("lfm2",16,12288,65536));
   m.put("LFM2.5-2.6B-GGUF",new Shape("lfm2",30,16384,128000));
-  m.put("LFM2.5-2.6B-Q8_0-GGUF",new Shape("lfm2",30,16384,128000));
+  /* LFM2.5-8B-A1B (lfm2_moe): 24 layers, 6 with attention, 8 KV heads x 64 dims, f16: 6x2x8x64x2 bytes per token */
   m.put("LFM2.5-8B-A1B-GGUF",new Shape("lfm2moe",24,12288,128000));
+  /* OLMoE-1B-7B-0924: 16 layers, 16 KV heads x 128 dims: 16x2x16x128x2 bytes per token */
+  m.put("OLMoE-1B-7B-0924-GGUF",new Shape("olmoe",16,131072,50304));
+  m.put("LFM2.5-2.6B-Q8_0-GGUF",new Shape("lfm2",30,16384,128000));
   m.put("LFM2.5-24B-A2B-Streamed-GGUF",new Shape("lfm2moe",40,20480,128000));
   m.put("Qwen2.5-Coder-0.5B-Instruct-Q8_0-GGUF",new Shape("qwen2",24,12288,151936));
   m.put("Qwen2.5-Coder-1.5B-Instruct-Q5_K_M-GGUF",new Shape("qwen2",28,28672,151936));

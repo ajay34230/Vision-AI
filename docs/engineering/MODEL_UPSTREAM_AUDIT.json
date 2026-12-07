@@ -583,5 +583,22 @@
     "sha_match": true,
     "size_exact": true,
     "source": "scripts/gguf-shape.py 2026-12-04"
-  }
+  },
+ {
+  "id": "OLMoE-1B-7B-0924-GGUF",
+  "repo": "allenai/OLMoE-1B-7B-0924-GGUF",
+  "file": "olmoe-1b-7b-0924-q4_k_m.gguf",
+  "revision": "70df85ed7132bf21b5acbcb33817f58e7d3cb949",
+  "upstream_size": 4213511776,
+  "catalog_bytes": 4213511776,
+  "upstream_sha256": "f3ae25f6c7e83efb0e3632ef068b321f4d4a644bcfb6c0e01dd8c00e94e53f14",
+  "catalog_sha256": "f3ae25f6c7e83efb0e3632ef068b321f4d4a644bcfb6c0e01dd8c00e94e53f14",
+  "license": "apache-2.0",
+  "license_name": null,
+  "architecture": "olmoe",
+  "context_length": 4096,
+  "file_found": true,
+  "sha_match": true,
+  "size_exact": true
+ }
 ]

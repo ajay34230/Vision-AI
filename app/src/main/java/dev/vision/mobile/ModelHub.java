@@ -9,7 +9,7 @@ final class ModelHub {
  enum Tab{AVAILABLE("Available"),INSTALLED("Installed"),TRANSFERS("Transfers"),IMPORT("Import");final String label;Tab(String l){label=l;}}
  static final String ALL="All";
  static final String MEDIA="Image & video";
- static final String[] FAMILIES={ALL,"Qwen","Gemma","LFM","DeepSeek","Streamed",MEDIA,"Custom"};
+ static final String[] FAMILIES={ALL,"Qwen","Gemma","LFM","DeepSeek","Streamed",MEDIA,"Custom","Other"};
  /** Picture/video models shown in the hub for a tab (they are set up and run on the Images page). */
  static List<ImageGen.Model> media(Tab tab,String query,String family,Predicate<ImageGen.Model> installed,Predicate<ImageGen.Model> transferring){List<ImageGen.Model> out=new ArrayList<>();if(tab==Tab.IMPORT||family!=null&&!family.equals(ALL)&&!family.equals(MEDIA))return out;
   for(ImageGen.Model m:ImageGen.MODELS){String hay=(m.name+" "+m.blurb+" "+(m.video?"video":"image picture")).toLowerCase(Locale.ROOT);boolean hit=true;if(query!=null)for(String w:query.trim().toLowerCase(Locale.ROOT).split("\\s+"))if(!w.isEmpty()&&!hay.contains(w))hit=false;if(!hit)continue;
