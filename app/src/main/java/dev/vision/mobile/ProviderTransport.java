@@ -7,15 +7,24 @@ public final class ProviderTransport {
   HttpURLConnection c=(HttpURLConnection)(localOnly?url.openConnection(Proxy.NO_PROXY):url.openConnection());
   try {c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(localOnly?300000:120000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
    byte[] bytes=body.getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(bytes.length);try(OutputStream out=c.getOutputStream()){out.write(bytes);}
-   int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("Provider returned HTTP "+code);
+   int code=c.getResponseCode();if(code<200||code>=300)throw new IOException(httpError(code));
    ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>2000000)throw new IOException("Response too large");out.write(buf,0,n);}}return out.toString("UTF-8");
   }finally{c.disconnect();}
  }
  public interface Event { void accept(String data)throws IOException; }
  /** @return true when the server ended the stream with [DONE]. */
- public static boolean stream(String endpoint,String key,String body,boolean localOnly,Event event)throws IOException{
+ public static boolean stream(String endpoint,String key,String body,boolean localOnly,Event event)throws IOException{return stream(endpoint,key,body,localOnly,event,null);}
+ /** As above; {@code stopped} is polled every 200 ms and closes the connection at once, even while the server has sent nothing yet. */
+ public static boolean stream(String endpoint,String key,String body,boolean localOnly,Event event,java.util.function.BooleanSupplier stopped)throws IOException{
   URL url=ProviderEndpoint.validate(endpoint,localOnly);HttpURLConnection c=(HttpURLConnection)(localOnly?url.openConnection(Proxy.NO_PROXY):url.openConnection());
-  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(localOnly?300000:120000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","text/event-stream");if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);byte[] b=body.getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(b.length);try(OutputStream out=c.getOutputStream()){out.write(b);}int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("Provider returned HTTP "+code);if(c.getContentType()==null||!c.getContentType().toLowerCase(java.util.Locale.ROOT).contains("text/event-stream"))throw new IOException("Provider does not support SSE; disable streaming and retry");try(InputStream in=c.getInputStream()){return readEvents(in,event);}}
+  java.util.concurrent.atomic.AtomicBoolean over=new java.util.concurrent.atomic.AtomicBoolean(),cut=new java.util.concurrent.atomic.AtomicBoolean();
+  if(stopped!=null){Thread w=new Thread(()->{while(!over.get()){if(stopped.getAsBoolean()){cut.set(true);c.disconnect();return;}try{Thread.sleep(200);}catch(InterruptedException e){return;}}},"vision-stream-stop");w.setDaemon(true);w.start();}
+  try{return streamOn(c,key,body,localOnly,event);}catch(IOException e){if(cut.get())throw new InterruptedIOException("Stopped by you");throw e;}finally{over.set(true);c.disconnect();}
+ }
+ /** A plain message for the HTTP errors a model server gives (PrivateLM: 401 wrong key, 429 busy). */
+ static String httpError(int code){if(code==401||code==403)return "The server refused the API key (HTTP "+code+")";if(code==429)return "The server is busy with another answer (HTTP 429). Try again when it has finished.";if(code==404)return "The server has no such API path (HTTP 404). Check the address and port.";return "Provider returned HTTP "+code;}
+ private static boolean streamOn(HttpURLConnection c,String key,String body,boolean localOnly,Event event)throws IOException{
+  try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(localOnly?300000:120000);c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");c.setRequestProperty("Accept","text/event-stream");if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);byte[] b=body.getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(b.length);try(OutputStream out=c.getOutputStream()){out.write(b);}int code=c.getResponseCode();if(code<200||code>=300)throw new IOException(httpError(code));if(c.getContentType()==null||!c.getContentType().toLowerCase(java.util.Locale.ROOT).contains("text/event-stream"))throw new IOException("Provider does not support SSE; disable streaming and retry");try(InputStream in=c.getInputStream()){return readEvents(in,event);}}
   finally{c.disconnect();}
  }
  /** @return true when the stream ended with "data: [DONE]" (some servers, e.g. PrivateLM, send no finish_reason and end with [DONE] only). */
@@ -29,7 +38,7 @@ public final class ProviderTransport {
  static java.util.List<String> fetchModels(URL url,String key,boolean localOnly)throws IOException{
   HttpURLConnection c=(HttpURLConnection)(localOnly?url.openConnection(Proxy.NO_PROXY):url.openConnection());
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);c.setRequestMethod("GET");c.setRequestProperty("Accept","application/json");if(!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
-   int code=c.getResponseCode();if(code<200||code>=300)throw new IOException("Provider returned HTTP "+code);
+   int code=c.getResponseCode();if(code<200||code>=300)throw new IOException(httpError(code));
    ByteArrayOutputStream out=new ByteArrayOutputStream();try(InputStream in=c.getInputStream()){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>1000000)throw new IOException("Response too large");out.write(buf,0,n);}}
    return parseModelIds(out.toString("UTF-8"));
   }finally{c.disconnect();}

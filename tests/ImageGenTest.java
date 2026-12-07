@@ -109,6 +109,8 @@ public class ImageGenTest {
   String ll=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/cpp/vision_llama.cpp")),"UTF-8");
   String ee=new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("app/src/main/java/dev/vision/mobile/EmbeddedEngine.java")),"UTF-8");
   check(ll.contains("if(streamed){p.use_extra_bufts=false;")&&ee.contains("load(id,file,ModelCompat.STREAMED.contains(id))")&&ee.contains("backend.load(file.getAbsolutePath(),streamed)"),"streamed models skip weight repacking");
+  check(!ImageGen.M_SDXS.usesNegative()&&!ImageGen.M_TURBO.usesNegative()&&!ImageGen.M_LCM7.usesNegative()&&ImageGen.M_SD15.usesNegative()&&ImageGen.M_WAN.usesNegative(),"negative prompt only where guidance is above 1 (sd.cpp skips it at cfg 1)");
+  check(ImageGen.M_SDXS.request("fox","blurry",ImageGen.Quality.values()[0],1).negative.isEmpty()&&ImageGen.M_SD15.request("fox","blurry",ImageGen.Quality.values()[0],1).negative.equals("blurry"),"SDXS request carries no negative prompt; SD 1.5 keeps it");
   System.out.println("ImageGenTest OK ("+checks+" checks)");
  }
  static int PALETTE(Random r){int[] lv6={0,51,102,153,204,255};int g=r.nextInt(7)*255/6;return lv6[r.nextInt(6)]<<16|g<<8|lv6[r.nextInt(6)];}

@@ -1062,7 +1062,7 @@ public class MainActivity extends Activity {
   LinearLayout opts=new LinearLayout(this);opts.setOrientation(0);root.addView(opts);
   imgStyleButton=action("",this::chooseImageStyle,false);imgQualityButton=action("",this::chooseImageQuality,false);opts.addView(imgStyleButton,new LinearLayout.LayoutParams(0,-2,1));opts.addView(imgQualityButton,new LinearLayout.LayoutParams(0,-2,1));
   imgNegative=field("Avoid (negative prompt): things the picture should not have");imgNegative.setMinLines(2);imgNegative.setSingleLine(false);imgNegative.setText(getPreferences(MODE_PRIVATE).getString("img.negative",ImageGen.NEGATIVE));
-  root.addView(label("Style can add a look (photo, anime…) or detail words. Quality sets the sampling steps: more steps = cleaner shapes, slower. For the best structure, make a picture, then tap Refine. \"Avoid\" is used by SD 1.5 and video (SD-Turbo and SDXS ignore it).",12,"muted"));
+  root.addView(label("Style can add a look (photo, anime…) or detail words. Quality sets the sampling steps: more steps = cleaner shapes, slower. For the best structure, make a picture, then tap Refine. \"Avoid\" works only with SD 1.5 and Wan video: SDXS, SD-Turbo and LCM DreamShaper 7 run without guidance, so a negative prompt cannot change their pictures.",12,"muted"));
   imgSeed=field("Seed (optional number; the same seed and prompt give the same picture)");imgSeed.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
   imgButtons=new LinearLayout(this);imgButtons.setOrientation(0);root.addView(imgButtons);
   imgCard=card("card");addCard(root,imgCard);imgCard.setVisibility(View.GONE);imgState=label("",13,"muted");imgCard.addView(imgState);imgBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);imgBar.setMax(1000);imgCard.addView(imgBar,new LinearLayout.LayoutParams(-1,dp(6)));
@@ -1074,7 +1074,7 @@ public class MainActivity extends Activity {
   renderImageOptions();renderImageModel();showLatestImage();}
  private String imageStyle(){String v=getPreferences(MODE_PRIVATE).getString("img.style","plain");return ImageGen.STYLES.contains(v)?v:"plain";}
  private ImageGen.Quality imageQuality(){try{return ImageGen.Quality.valueOf(getPreferences(MODE_PRIVATE).getString("img.quality","BALANCED"));}catch(IllegalArgumentException e){return ImageGen.Quality.BALANCED;}}
- private void renderImageOptions(){renderAttachments();if(imgStyleButton==null)return;ImageGen.Model m=imageModel();imgStyleButton.setText("Style: "+ImageGen.styleLabel(imageStyle())+" ▾");imgQualityButton.setText("Quality: "+imageQuality().label+" ▾");}
+ private void renderImageOptions(){renderAttachments();if(imgStyleButton==null)return;ImageGen.Model m=imageModel();if(imgNegative!=null){imgNegative.setEnabled(m.usesNegative());imgNegative.setAlpha(m.usesNegative()?1f:0.45f);}imgStyleButton.setText("Style: "+ImageGen.styleLabel(imageStyle())+" ▾");imgQualityButton.setText("Quality: "+imageQuality().label+" ▾");}
  private void chooseImageStyle(){List<String> st=ImageGen.STYLES;String[] names=new String[st.size()];for(int i=0;i<names.length;i++)names[i]=ImageGen.styleLabel(st.get(i));
   new AlertDialog.Builder(this).setTitle("Picture style").setSingleChoiceItems(names,st.indexOf(imageStyle()),(d,w)->{getPreferences(MODE_PRIVATE).edit().putString("img.style",st.get(w)).apply();renderImageOptions();d.dismiss();}).setNegativeButton("Close",null).show();}
  private void chooseImageQuality(){ImageGen.Model m=imageModel();ImageGen.Quality[] q=ImageGen.Quality.values();String[] names=new String[q.length];

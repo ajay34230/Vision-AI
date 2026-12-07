@@ -55,6 +55,8 @@ public final class ImageGen {
   public Request request(String prompt,String negative,Quality q,long seed){return new Request(prompt,cfg>1f?(negative==null?"":negative.trim()):"",side,side,steps(q),cfg,seed,method);}
   /** Refine = image-to-image from a finished picture: keeps its layout and adds detail. SDXS (one step) ignores strength, so it cannot refine. */
   public boolean canRefine(){return !video&&!id.equals("sdxs");}
+  /** stable-diffusion.cpp encodes the negative prompt and runs the unconditional pass only when guidance is not 1 (generation_program.cpp, predictor.cpp), so SDXS, SD-Turbo and LCM cannot use one. */
+  public boolean usesNegative(){return cfg>1f;}
   /** The refine pass for a picture made with {@code last}: a new seed, the model's refine steps and strength. */
   public Request refine(Request last,long seed){if(id.equals("lcm7"))return new Request(last.prompt,last.negative,last.width,last.height,LCM_REFINE_STEPS,1f,seed,last.method);return new Request(last.prompt,last.negative,last.width,last.height,id.equals("sd-turbo")?TURBO_REFINE_STEPS:SD15_REFINE_STEPS,last.cfg,seed,last.method);}
   public float refineStrength(){return id.equals("lcm7")?LCM_REFINE_STRENGTH:id.equals("sd-turbo")?TURBO_REFINE_STRENGTH:SD15_REFINE_STRENGTH;}

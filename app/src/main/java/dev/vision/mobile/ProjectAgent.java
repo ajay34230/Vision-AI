@@ -124,13 +124,31 @@ final class ProjectAgent {
   return a;}
  static final class Action{final String kind,arg,body;Action(String k,String a,String b){kind=k;arg=a;body=b;}String line(){return kind+(arg.isEmpty()?"":" "+arg);}}
  private static final Pattern ACTION=Pattern.compile("(?im)^[ \\t>*`#-]*(?:\\d+[.)]\\s*)?(?:\\*\\*)?(?:ACTION\\s*:?\\s*)?(?:\\*\\*)?\\s*(LIST|READ|SEARCH|WRITE|EDIT|INSERT|REPLACE|RENAME|DELETE|MKDIR|NOTE|DONE|FINISH)\\b[ \\t:]*(.*)$");
- static Action parse(String reply){if(reply==null)return null;String r=ModelRouter.stripThink(reply).replace("\r\n","\n");Matcher m=ACTION.matcher(r);if(!m.find())return null;
+ static Action parse(String reply){if(reply==null)return null;String r=ModelRouter.stripThink(reply).replace("\r\n","\n");
+  boolean marked=r.contains("<|tool_call_start|>")||r.contains("<tool_call>");Matcher m=ACTION.matcher(r);if(marked||!m.find())return fromToolCall(r);
   String kind=m.group(1).toUpperCase(Locale.ROOT),arg=m.group(2).replaceAll("[`*]+$","").replaceAll("^[`*]+","").trim();String body=r.substring(m.end());
   arg=arg.replaceFirst("\\s+\\((?:only|use|shows|finds|the user|saves|then|added|replaces|for )[^)]*\\)?\\s*:?$","").replaceFirst("\\s+then the (?:new|whole).*$","").replaceFirst(":$","").trim();
   if(arg.startsWith("\"")&&arg.endsWith("\"")&&arg.length()>1)arg=arg.substring(1,arg.length()-1);
   if((kind.equals("SEARCH")||kind.equals("NOTE"))&&arg.isEmpty()||(kind.equals("DONE")||kind.equals("FINISH"))&&!arg.matches("(?s).*\\p{L}{3}.*"))return null;
   if(kind.equals("DONE")||kind.equals("FINISH"))arg=arg.replaceAll("(^|\\s)<([^<>]+)>?\\s*$","$1$2").trim();/* models copied the example's <angle brackets> */
   return new Action(kind,arg,body);}
+
+ /** LFM2.5 pythonic calls ([read_file(path='a.kt')]) and Qwen JSON calls, mapped to the same actions (first call only). */
+ static Action fromToolCall(String r){List<ToolCalls.Call> calls=ToolCalls.parse(r);if(calls.isEmpty())return null;ToolCalls.Call c=calls.get(0);String kind=ToolCalls.kind(c.name);if(kind==null)return null;
+  String path=c.get("path","file","filename","file_path","filepath","folder","dir","directory","name");String start=c.get("start","start_line","from_line","first"),end=c.get("end","end_line","to_line","last");
+  String content=c.get("content","text","code","body","new_content","lines","data");String arg;
+  switch(kind){
+   case "READ":arg=(path==null?"":path)+(start!=null&&end!=null?" "+start+"-"+end:c.get("range","lines")!=null&&content==null?" "+c.get("range","lines"):"");break;
+   case "LIST":arg=path==null?"":path;break;
+   case "SEARCH":arg=c.get("query","pattern","text","term","q");break;
+   case "INSERT":{String at=c.get("line","after","after_line","at","position");arg=path==null||at==null?null:path+" "+at;break;}
+   case "REPLACE":arg=path==null||start==null?null:path+" "+start+(end==null?"":"-"+end);break;
+   case "RENAME":{String from=c.get("from","old","source","src","old_path","path"),to=c.get("to","new","target","dest","destination","new_path");arg=from==null||to==null?null:from+" -> "+to;break;}
+   case "NOTE":case "DONE":case "FINISH":arg=c.get("summary","note","message","text","result","description");if(arg==null)arg="";break;
+   default:arg=path;}
+  if(arg==null||(kind.equals("SEARCH")||kind.equals("NOTE"))&&arg.isEmpty()||(kind.equals("DONE")||kind.equals("FINISH"))&&!arg.matches("(?s).*\\p{L}{3}.*"))return null;
+  String body=content==null?"":kind.equals("EDIT")?"\n"+content:"\n```\n"+content+"\n```\n";
+  return new Action(kind,arg.trim(),body);}
 
  String execute(Action a)throws IOException{
   switch(a.kind){

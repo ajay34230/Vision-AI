@@ -11,7 +11,7 @@ public class LanProviderTest {
  static void no(Runnable r,String m){try{r.run();ok(false,m);}catch(RuntimeException e){ok(true,m);}}
  interface Io{void run()throws Exception;}
  static boolean throwsIo(Io r){try{r.run();return false;}catch(Exception e){return true;}}
- static volatile boolean loaded=true,interrupt=false;static volatile String lastAuth="";
+ static volatile boolean loaded=true,interrupt=false,slow=false,busy=false;static volatile String lastAuth="";
  public static void main(String[] a)throws Exception{
   // ---- addresses and trust
   ok(LanProvider.privateAddress("192.168.1.20")&&LanProvider.privateAddress("10.0.0.5")&&LanProvider.privateAddress("172.16.0.1")&&LanProvider.privateAddress("172.31.255.1")&&LanProvider.privateAddress("169.254.10.2"),"private IPv4 ranges accepted");
@@ -34,13 +34,15 @@ public class LanProviderTest {
    if(path.startsWith("/v1/")&&!("Bearer "+key).equals(lastAuth)){code=401;out="{\"error\":\"Unauthorized\"}".getBytes();}
    else if(path.equals("/v1/models"))out=(loaded?"{\"object\":\"list\",\"data\":[{\"id\":\"Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf\",\"object\":\"model\",\"created\":1,\"owned_by\":\"local\"}]}":"{\"object\":\"list\",\"data\":[]}").getBytes();
    else if(path.equals("/v1/server/capabilities"))out=("{\"server\":\"AI Chat Local OpenAI API\",\"running\":true,\"model\":"+(loaded?"\"q\"":"null")+",\"runtime\":\"gguf\",\"requires_litert\":false,\"capabilities\":{\"text\":"+loaded+",\"image\":false,\"audio\":false,\"streaming\":"+loaded+",\"gguf\":"+loaded+"}}").getBytes();
+   else if(path.equals("/v1/chat/completions")&&busy){code=429;out="{\"error\":\"Server is busy with another request\"}".getBytes();}
    else if(path.equals("/v1/chat/completions")){String body=new String(ex.getRequestBody().readAllBytes(),StandardCharsets.UTF_8);
+    if(slow)try{Thread.sleep(8000);}catch(InterruptedException ie){}
     if(body.contains("\"stream\":true")){type="text/event-stream";StringBuilder b=new StringBuilder();for(String t:new String[]{"Hel","lo ","there"})b.append("data: {\"id\":\"chatcmpl-1\",\"object\":\"chat.completion.chunk\",\"created\":1,\"model\":\"q\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"").append(t).append("\"},\"finish_reason\":null}]}\n\n");
      b.append(interrupt?"data: {\"error\":{\"message\":\"Generation was interrupted\",\"type\":\"interrupted\"}}\n\n":"data: [DONE]\n\n");out=b.toString().getBytes();}
     else out="{\"id\":\"chatcmpl-2\",\"object\":\"chat.completion\",\"created\":1,\"model\":\"q\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"Hi\"},\"finish_reason\":\"stop\"}]}".getBytes();}
    else{code=404;out="{\"error\":\"Not found\"}".getBytes();}
    ex.getResponseHeaders().add("Content-Type",type);ex.sendResponseHeaders(code,out.length);try(OutputStream o=ex.getResponseBody()){o.write(out);}});
-  srv.start();String base="http://127.0.0.1:"+port;
+  srv.setExecutor(java.util.concurrent.Executors.newCachedThreadPool());srv.start();String base="http://127.0.0.1:"+port;
   try{
    LanProvider.Info info=LanProvider.checkBase(base,key,4000);
    ok(info.models.equals(Arrays.asList("Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf"))&&info.privateLm()&&info.summary().equals("runtime gguf, gguf, streaming, text"),"test connection: model list and PrivateLM capabilities ("+info.summary()+")");
@@ -54,6 +56,13 @@ public class LanProviderTest {
    ok(!done2&&events.get(events.size()-1).contains("\"interrupted\""),"an interrupted stream is not reported as finished");
    String raw=ProviderTransport.post(chat,key,"{\"model\":\"q\",\"stream\":false,\"messages\":[]}",true);ok(raw.contains("\"finish_reason\":\"stop\"")&&lastAuth.equals("Bearer sk-test"),"non-streamed answer, Bearer key sent");
    ok(ProviderTransport.models(chat,key,true).equals(Arrays.asList("Qwen2.5-Coder-1.5B-Instruct-Q4_K_M.gguf")),"Find models works against PrivateLM");
+   // Stop while the server is still thinking (no chunk yet): the request must end at once, not after the read timeout.
+   slow=true;long t0=System.nanoTime();long[] stopAt={System.nanoTime()+500_000_000L};String stopMsg="";
+   try{ProviderTransport.stream(chat,key,"{\"stream\":true}",true,d->{},()->System.nanoTime()>stopAt[0]);}catch(IOException e){stopMsg=e.getMessage();}
+   long ms=(System.nanoTime()-t0)/1_000_000;slow=false;ok(ms<2500&&stopMsg.contains("Stopped"),"Stop ends a stalled answer in "+ms+" ms: "+stopMsg);
+   busy=true;String busyMsg="";try{ProviderTransport.stream(chat,key,"{\"stream\":true}",true,d->{});}catch(IOException e){busyMsg=e.getMessage();}busy=false;
+   ok(busyMsg.contains("busy"),"HTTP 429 explained: "+busyMsg);
+   String keyMsg="";try{ProviderTransport.post(chat,"bad","{}",true);}catch(IOException e){keyMsg=e.getMessage();}ok(keyMsg.contains("API key"),"HTTP 401 explained: "+keyMsg);
   }finally{srv.stop(0);}
   if(failed>0){System.out.println(failed+" failed");System.exit(1);}System.out.println("LanProviderTest passed");}
 }
