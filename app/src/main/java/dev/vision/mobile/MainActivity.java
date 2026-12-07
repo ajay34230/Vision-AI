@@ -148,7 +148,7 @@ public class MainActivity extends Activity {
  }
 
  // ------------------------------------------------------------------ Device cluster: PrivateLM and other servers on the local network
- private EditText lanHost,lanPort,lanKey;private TextView lanState;private LinearLayout lanList,lanModels;private String lanChosen="",lanCheckedFor="";private LanProvider.Info lanInfo;private boolean lanChecking;
+ private EditText lanHost,lanPort,lanKey;private TextView workerState;private TextView lanState;private LinearLayout lanList,lanModels;private String lanChosen="",lanCheckedFor="";private LanProvider.Info lanInfo;private boolean lanChecking;
  private List<String> lanServers(){List<String> out=new ArrayList<>();for(String s:getPreferences(MODE_PRIVATE).getString("lan.servers","").split(","))if(!s.trim().isEmpty())out.add(s.trim());return out;}
  private void saveLanServers(List<String> list){getPreferences(MODE_PRIVATE).edit().putString("lan.servers",String.join(",",list)).apply();LanProvider.setTrusted(list);}
  private SecretStore lanSecret(String hostPort){return new SecretStore(getPreferences(MODE_PRIVATE),"lan.key."+hostPort);}
@@ -163,8 +163,22 @@ public class MainActivity extends Activity {
   lanModels=new LinearLayout(this);lanModels.setOrientation(1);root.addView(lanModels);
   button("Test connection",this::testLan);button("Trust this server and use it for chat",this::useLan);
   group("Trusted servers");lanList=new LinearLayout(this);lanList.setOrientation(1);root.addView(lanList);renderLanServers();
-  group("Phone cluster: one model across several phones");
-  root.addView(label("Not in this build. PrivateLM 1.0.7 workers speak llama.cpp RPC protocol 7; the llama.cpp inside Vision speaks protocol 4, and the two refuse each other. Until Vision's engine is upgraded and tested with real PrivateLM workers, use a PrivateLM phone as the cluster master and connect to it above. Details: COMPATIBILITY.md in the Vision source.",13,"muted"));}
+  group("This phone as a cluster worker (off by default)");
+  root.addView(label("Lets a trusted master on your private Wi-Fi run part of a model on this phone. You approve each new master. The RPC protocol has no password or encryption: use this only on a network you trust. Compatibility with original PrivateLM workers is not verified until tested on real phones.",13,"muted"));
+  workerState=label("Stopped",14,"muted");workerState.setPadding(0,dp(8),0,dp(4));root.addView(workerState);
+  button("Start worker",this::startWorker);button("Stop worker",()->{ClusterWorkerService.stop(this);status.setText("Stopping worker…");uiHandler.postDelayed(this::renderWorker,800);});button("Refresh worker status",this::renderWorker);
+  group("Master side (one model across several phones)");
+  root.addView(label("Not in this build yet. Use a PrivateLM phone as the master and connect to it above.",13,"muted"));
+  renderWorker();}
+ /** Starts the worker service: Wi-Fi address only, half the CPU threads, memory limit 80 %. */
+ private void startWorker(){ClusterWorkerService.start(this,ClusterWorker.DEFAULT_PORT,Math.max(1,Runtime.getRuntime().availableProcessors()/2),80,Build.MODEL);status.setText("Starting worker…");uiHandler.postDelayed(this::renderWorker,800);}
+ /** Shows what the worker service last wrote (its own process: the status file is the only link). */
+ private void renderWorker(){if(workerState==null)return;ClusterStatus s=ClusterStatus.read(ClusterWorkerService.statusFile(this));String state=s.shown(System.currentTimeMillis());
+  if(ClusterStatus.ERROR.equals(state)){workerState.setText("Error: "+s.error);return;}
+  if(!ClusterStatus.RUNNING.equals(state)&&!ClusterStatus.STARTING.equals(state)){workerState.setText("Stopped");return;}
+  StringBuilder b=new StringBuilder(ClusterStatus.STARTING.equals(state)?"Starting…":"Running on port "+s.port+" • master: "+(s.master.isEmpty()?"none connected":s.master)+" • accepted "+s.accepted+", refused "+s.refused);
+  if(!s.pending.isEmpty())b.append("\nAllow ").append(s.pending).append("? Answer in the notification.");
+  int from=Math.max(0,s.events.size()-3);for(int i=from;i<s.events.size();i++)b.append('\n').append(s.events.get(i));workerState.setText(b.toString());}
  private int lanPortValue()throws IOException{try{return Integer.parseInt(lanPort.getText().toString().trim());}catch(NumberFormatException e){throw new IOException("Port must be a number, usually 8080");}}
  private void testLan(){if(lanChecking)return;final String host=lanHost.getText().toString().trim(),k=lanKey.getText().toString().trim();final int port;final String hp;try{port=lanPortValue();hp=LanProvider.hostPort(host,port);}catch(IOException e){lanState.setText(e.getMessage());return;}
   lanChecking=true;lanInfo=null;lanChosen="";lanModels.removeAllViews();lanState.setText("Checking "+hp+"…");
