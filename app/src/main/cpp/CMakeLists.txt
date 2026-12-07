@@ -10,6 +10,8 @@ set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+# ggml-rpc (protocol 7.0.0 at b11157, same as PrivateLM 1.0.7-cluster) for cluster master and worker.
+set(GGML_RPC ON CACHE BOOL "" FORCE)
 set(GGML_CPU_ARM_ARCH armv8-a CACHE STRING "" FORCE)
 set(LLAMA_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../../../third_party/llama.cpp")
 if(NOT EXISTS "${LLAMA_SRC}/include/llama.h")

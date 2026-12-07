@@ -141,6 +141,8 @@ final class WorkspaceUi {
  private void loadAgent(){String k=key();if(agent!=null&&k.equals(agentKey))return;try{agent=new ProjectAgent(files(),agentDir(),this::callModel,this::approve,this::onStep,40,30,6);agentKey=k;}catch(IOException ex){agent=null;agentKey="";agentState.setText(ex.getMessage());}}
  private volatile boolean stopModel;private ProjectAgent.Model model;
  private String callModel(String system,String prompt)throws Exception{if(model==null)throw new IOException("No model");return model.reply(system,prompt);}
+ /** The loaded on-device model decides the tool-call style the agent teaches (LFM models write bracket calls). */
+ private void styleFor(ProjectAgent ag){ag.callStyle(ProjectAgent.wantsCallStyle(ModelClient.EMBEDDED.loaded()));}
  private void onStep(String line){if(RUNNING.get())WorkStatus.step(line);ChatRun cb=chatRun;if(cb!=null)a.runOnUiThread(()->cb.line(line));a.runOnUiThread(()->{if(a.isFinishing())return;h.status(line);renderAgent();});}
 
  // ------------------------------------------------------------------ chat: a folder attached to a conversation
@@ -174,7 +176,7 @@ final class WorkspaceUi {
   boolean cont=isContinue(text);
   if(cont&&!agent.unfinished()){cb.refused(agent.task.isEmpty()?"There is no saved task in "+activeName()+" yet. Tell me what to do in it.":"The last task in "+activeName()+" is "+agent.status.name().toLowerCase(Locale.ROOT)+". Tell me what to do next.");return;}
   try{if(!cont){String carry="";if(!agent.task.isEmpty()&&!agent.completed.isEmpty())carry="\n\n(Earlier work in this folder: "+PhasedTeam.cut(String.join("; ",agent.completed.subList(Math.max(0,agent.completed.size()-6),agent.completed.size())),600)+")";
-    agent.discard();agent.continuous=true;agent.start(PhasedTeam.cut(text.trim()+carry,4000));}
+    styleFor(agent);agent.discard();agent.continuous=true;agent.start(PhasedTeam.cut(text.trim()+carry,4000));}
    agent.autoContinue=auto;agent.save();}catch(IOException ex){cb.refused(ex.getMessage());return;}
   final ProjectAgent ag=agent;final boolean project=activeFolder()==null;stopModel=false;chatRun=cb;RUNNING.set(true);a.runOnUiThread(this::renderAgent);WorkStatus.start("Agent in "+activeName(),0,()->{ag.pause();stopModel=true;ModelClient.EMBEDDED.cancel();});WorkService.show(a);
   new Thread(()->{String report;boolean fin=false;try{ProjectAgent.Status st=ag.run(null);fin=st==ProjectAgent.Status.DONE;report=chatReport(ag,st);}catch(Throwable t){report="The agent stopped: "+t.getMessage();}
@@ -198,7 +200,7 @@ final class WorkspaceUi {
  private boolean approve(String question){CountDownLatch done=new CountDownLatch(1);boolean[] yes={false};a.runOnUiThread(()->{if(a.isFinishing()){done.countDown();return;}
   new AlertDialog.Builder(a).setTitle("Agent asks").setMessage(question).setCancelable(false).setNegativeButton("Don't allow",(d,w)->done.countDown()).setPositiveButton("Allow",(d,w)->{yes[0]=true;done.countDown();}).show();});
   try{done.await(10,java.util.concurrent.TimeUnit.MINUTES);}catch(InterruptedException ex){Thread.currentThread().interrupt();}return yes[0];}
- private void startOrResume(){if(RUNNING.get())return;if(h.modelBusy()){h.status("Wait for the chat or the running job to finish first");return;}loadAgent();if(agent==null)return;
+ private void startOrResume(){if(RUNNING.get())return;if(h.modelBusy()){h.status("Wait for the chat or the running job to finish first");return;}loadAgent();if(agent==null)return;styleFor(agent);
   try{model=h.model(()->stopModel);}catch(Exception ex){h.status(ex.getMessage()==null?ex.toString():ex.getMessage());return;}
   if(!agent.unfinished()){String t=taskBox.getText().toString().trim();if(t.isEmpty()){h.status("Describe the task first");return;}try{if(agent.status==ProjectAgent.Status.DONE||agent.status==ProjectAgent.Status.CANCELLED)agent.discard();agent.start(t);}catch(IOException ex){h.status(ex.getMessage());return;}}
   final ProjectAgent ag=agent;final boolean project=activeFolder()==null;stopModel=false;RUNNING.set(true);renderAgent();WorkStatus.start("Workspace agent",ag.maxSteps,()->{ag.pause();stopModel=true;});WorkService.show(a);

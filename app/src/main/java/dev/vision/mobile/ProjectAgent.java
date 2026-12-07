@@ -135,16 +135,16 @@ final class ProjectAgent {
 
  /** LFM2.5 pythonic calls ([read_file(path='a.kt')]) and Qwen JSON calls, mapped to the same actions (first call only). */
  static Action fromToolCall(String r){List<ToolCalls.Call> calls=ToolCalls.parse(r);if(calls.isEmpty())return null;ToolCalls.Call c=calls.get(0);String kind=ToolCalls.kind(c.name);if(kind==null)return null;
-  String path=c.get("path","file","filename","file_path","filepath","folder","dir","directory","name");String start=c.get("start","start_line","from_line","first"),end=c.get("end","end_line","to_line","last");
-  String content=c.get("content","text","code","body","new_content","lines","data");String arg;
+  String path=c.get("path","file","filename","file_path","filepath","folder","dir","directory","name");boolean textFirst=kind.equals("SEARCH")||kind.equals("NOTE")||kind.equals("DONE")||kind.equals("FINISH");if(path==null&&!textFirst)path=c.pos(0);String start=c.get("start","start_line","from_line","first"),end=c.get("end","end_line","to_line","last");
+  String content=c.get("content","text","code","body","new_content","lines","data");if(content==null&&kind.equals("WRITE"))content=c.pos(1);String arg;
   switch(kind){
    case "READ":arg=(path==null?"":path)+(start!=null&&end!=null?" "+start+"-"+end:c.get("range","lines")!=null&&content==null?" "+c.get("range","lines"):"");break;
    case "LIST":arg=path==null?"":path;break;
-   case "SEARCH":arg=c.get("query","pattern","text","term","q");break;
+   case "SEARCH":arg=c.get("query","pattern","text","term","q");if(arg==null)arg=c.pos(0);break;
    case "INSERT":{String at=c.get("line","after","after_line","at","position");arg=path==null||at==null?null:path+" "+at;break;}
    case "REPLACE":arg=path==null||start==null?null:path+" "+start+(end==null?"":"-"+end);break;
-   case "RENAME":{String from=c.get("from","old","source","src","old_path","path"),to=c.get("to","new","target","dest","destination","new_path");arg=from==null||to==null?null:from+" -> "+to;break;}
-   case "NOTE":case "DONE":case "FINISH":arg=c.get("summary","note","message","text","result","description");if(arg==null)arg="";break;
+   case "RENAME":{String from=c.get("from","old","source","src","old_path","path"),to=c.get("to","new","target","dest","destination","new_path");if(from==null)from=c.pos(0);if(to==null)to=c.pos(1);arg=from==null||to==null?null:from+" -> "+to;break;}
+   case "NOTE":case "DONE":case "FINISH":arg=c.get("summary","note","message","text","result","description");if(arg==null)arg=c.pos(0);if(arg==null)arg="";break;
    default:arg=path;}
   if(arg==null||(kind.equals("SEARCH")||kind.equals("NOTE"))&&arg.isEmpty()||(kind.equals("DONE")||kind.equals("FINISH"))&&!arg.matches("(?s).*\\p{L}{3}.*"))return null;
   String body=content==null?"":kind.equals("EDIT")?"\n"+content:"\n```\n"+content+"\n```\n";
@@ -232,7 +232,11 @@ final class ProjectAgent {
   "(Bigger models may also use EDIT <file> with <<<<<<< SEARCH, exact old lines, =======, new lines, >>>>>>> REPLACE.)\n"+
   "Rules: paths are relative to the project, exactly as in the file list. READ a file before you change it and use the line numbers READ shows. Never invent file contents you have not read.";
  static final String CONTINUOUS="\nThis is a long task done in small steps. Work on ONE small task at a time: read only what it needs, make the change, save progress in the project's own progress file if it has one. When that small task is done reply ACTION: DONE <what you finished, with its id if it has one>; the work then continues with the next small task. Only when every part of the whole task is finished reply ACTION: FINISH <summary>.\nYou cannot run, compile or test code here. Never claim that tests passed; write what must be tested into the project's testing notes instead.";
- String system(){return continuous?SYSTEM+CONTINUOUS:SYSTEM;}
+ /** LFM2 / LFM2.5 write tool calls, not ACTION lines (LiquidAI chat_template.jinja); this shows them the call form for every action, so they do more than READ. */
+ static final String CALL_STYLE="\nYou may also write each action as one tool call in brackets instead of an ACTION line, for example:\n[list(path=\"app/src\")]\n[read_file(path=\"app/Main.kt\")]\n[search(query=\"fun main\")]\n[insert(path=\"app/Main.kt\", line=12, content=\"fun a() {}\")]\n[replace_lines(path=\"app/Main.kt\", start=5, end=7, content=\"new text\")]\n[write_file(path=\"docs/notes.md\", content=\"text\")]\n[done(summary=\"what you changed\")]\nAfter you have read a file, change it with insert or replace_lines, then call done.";
+ private boolean callStyle;/** True for models that answer with tool calls (LFM2 family). */ void callStyle(boolean on){callStyle=on;}
+ static boolean wantsCallStyle(String modelId){return modelId!=null&&modelId.toLowerCase(java.util.Locale.ROOT).startsWith("lfm");}
+ String system(){String base=callStyle?SYSTEM+CALL_STYLE:SYSTEM;return continuous?base+CONTINUOUS:base;}
  String prompt()throws IOException{StringBuilder b=new StringBuilder();b.append("Task: ").append(task).append("\n");String named=namedFiles();if(!named.isEmpty())b.append("Files named in the task: ").append(named).append("\n");if(!pinned.isEmpty())b.append("\nInstructions from the files named in the task (follow them step by step):\n").append(pinned).append(phasePin.isEmpty()?"":"\n"+phasePin).append("\n");
   if(!notes.isEmpty())b.append("\nProgress notes:\n").append(notes).append("\n");
   if(!readFiles.isEmpty()){List<String> rf=new ArrayList<>(readFiles);b.append("\nFiles you have read: ").append(String.join(", ",rf.subList(Math.max(0,rf.size()-10),rf.size()))).append("\n");}

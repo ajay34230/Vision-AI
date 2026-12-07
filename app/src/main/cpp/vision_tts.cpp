@@ -432,7 +432,7 @@ static int tts_missing=0;
 static std::string speak(const std::string &ttc_path,const std::string &cts_path,const std::string &text,const std::string &out_wav,int threads,int max_codes,unsigned seed){
  std::setlocale(LC_NUMERIC,"C");llama_backend_init();
  std::vector<llama_token> codes;
- {model_guard g;auto mp=llama_model_default_params();mp.n_gpu_layers=0;mp.use_mmap=true;mp.use_mlock=false;
+ {model_guard g;auto mp=llama_model_default_params();mp.n_gpu_layers=0;mp.load_mode=LLAMA_LOAD_MODE_MMAP;
   g.m=llama_model_load_from_file(ttc_path.c_str(),mp);if(!g.m)throw std::runtime_error("Unable to load the speech model");
   const llama_vocab *vocab=llama_model_get_vocab(g.m);
   outetts_version v=OUTETTS_V0_2;const char *tmpl=llama_model_chat_template(g.m,nullptr);if(tmpl&&std::string(tmpl)=="outetts-0.3")v=OUTETTS_V0_3;
@@ -491,7 +491,7 @@ static std::string speak(const std::string &ttc_path,const std::string &cts_path
  for(auto &t:codes)t-=151672;
  if(codes.size()<8)throw std::runtime_error("The speech model produced no audio for this text");
  std::vector<float> audio;
- {model_guard g;auto mp=llama_model_default_params();mp.n_gpu_layers=0;mp.use_mmap=true;mp.use_mlock=false;
+ {model_guard g;auto mp=llama_model_default_params();mp.n_gpu_layers=0;mp.load_mode=LLAMA_LOAD_MODE_MMAP;
   g.m=llama_model_load_from_file(cts_path.c_str(),mp);if(!g.m)throw std::runtime_error("Unable to load the vocoder");
   const int n_codes=codes.size();auto cp=llama_context_default_params();cp.n_ctx=n_codes+8;cp.n_batch=n_codes;cp.n_ubatch=n_codes;cp.embeddings=true;cp.n_threads=threads;cp.n_threads_batch=threads;cp.abort_callback=tts_abort;
   g.c=llama_init_from_model(g.m,cp);if(!g.c)throw std::runtime_error("Unable to create the vocoder context (not enough memory?)");

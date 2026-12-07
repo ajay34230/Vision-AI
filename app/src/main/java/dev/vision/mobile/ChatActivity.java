@@ -8,6 +8,10 @@ import java.util.*;
 final class ChatActivity {
  static final String MARK="⟦did⟧ ",SEP=" ⟡ ";
  private final List<String> steps=new ArrayList<>();private long thinkStart=-1,thinkEnd=-1;
+ private final Set<Integer> open=new HashSet<>();private String lastRaw="";
+ /** Opens or closes one code step of the live view (see LiveSteps). */
+ synchronized void toggle(int step){if(!open.remove(step))open.add(step);}
+ synchronized String lastRaw(){return lastRaw;}
  synchronized void add(String step){if(step==null)return;String s=step.replace('\n',' ').replace(SEP.trim(),"·").trim();if(s.isEmpty()||(!steps.isEmpty()&&steps.get(steps.size()-1).equals(s)))return;steps.add(s);}
  synchronized List<String> steps(){return new ArrayList<>(steps);}
  /** Tracks reasoning from streamed text: start when a reasoning block opens, end when it closes. */
@@ -16,7 +20,7 @@ final class ChatActivity {
  /** Live view: finished steps with ✓, the current one with …, then reasoning glimpse or the answer so far. */
  synchronized String live(String raw,long now){StringBuilder b=new StringBuilder();for(int i=0;i<steps.size();i++)b.append(i==steps.size()-1&&raw==null?"⋯ ":"✓ ").append(steps.get(i)).append('\n');
   if(raw!=null){if(ChatPrompt.thinking(raw)){String t=raw.trim().substring("<think>".length()).trim().replaceAll("\\s+"," ");b.append("💭 Thinking… ").append(thoughtMillis(now)/1000).append(" s");if(!t.isEmpty())b.append("\n   “…").append(t.length()>160?t.substring(t.length()-160):t).append("”");}
-   else{long th=thoughtMillis(now);if(th>0)b.append("✓ 💭 Thought for ").append(Math.max(1,th/1000)).append(" s\n");String v=ChatPrompt.visible(raw);if(!v.isEmpty())b.append('\n').append(v);else b.append("✍️ Writing…");}}
+   else{long th=thoughtMillis(now);if(th>0)b.append("✓ 💭 Thought for ").append(Math.max(1,th/1000)).append(" s\n");lastRaw=raw;String v=LiveSteps.collapse(ChatPrompt.visible(raw),open);if(!v.isEmpty())b.append('\n').append(v);else b.append("✍️ Writing…");}}
   return b.toString().trim();}
  /** The saved reply: one marker line of steps (when there were any), then the answer. */
  synchronized String save(String answer,long now,String written){List<String> all=new ArrayList<>(steps);long th=thoughtMillis(now);if(th>0)all.add("💭 Thought for "+Math.max(1,th/1000)+" s");if(written!=null&&!written.isEmpty())all.add(written);

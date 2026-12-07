@@ -10,6 +10,8 @@ public class ToolCallsTest {
   ok(c.size()==1&&c.get(0).name.equals("read_file")&&c.get(0).args.get("path").equals("app/Main.kt")&&c.get(0).args.get("end").equals("80"),"LFM call with single quotes and numbers");
   ok(line(ProjectAgent.parse("<|tool_call_start|>[read_file(path='app/Main.kt', start=1, end=80)]<|tool_call_end|>")).equals("READ|app/Main.kt 1-80"),"agent maps it to READ with a range");
   ok(line(ProjectAgent.parse("[READ(file=\"Fleet.kt\")]")).equals("READ|Fleet.kt"),"bare bracket call seen on the phone ([READ(file=...)])");
+  ok(line(ProjectAgent.parse("[READ(app/src/main/java/com/busfleet/Fleet.kt)]")).equals("READ|app/src/main/java/com/busfleet/Fleet.kt"),"positional bare path (LFM2.5-2.6B on the host)");
+  ok(line(ProjectAgent.parse("[search('fun main')]")).equals("SEARCH|fun main")&&line(ProjectAgent.parse("[rename('a.kt', 'b.kt')]")).equals("RENAME|a.kt -> b.kt"),"positional quoted arguments");
   ok(line(ProjectAgent.parse("<think>look first</think>\n[list(path=\".\")]")).equals("LIST|."),"think block removed, LIST");
   ProjectAgent.Action w=ProjectAgent.parse("<|tool_call_start|>[write(path=\"a.py\", content=\"print('hi, there')\\nx = (1, 2)\")]<|tool_call_end|>");
   ok(w!=null&&w.kind.equals("WRITE")&&w.arg.equals("a.py")&&ProjectAgent.block(w.body).equals("print('hi, there')\nx = (1, 2)\n"),"WRITE content with commas, quotes, brackets and \\n escapes: "+(w==null?"":w.body));

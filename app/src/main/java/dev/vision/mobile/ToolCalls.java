@@ -15,7 +15,9 @@ import java.util.*;
 final class ToolCalls {
  private ToolCalls(){}
  static final class Call{final String name;final Map<String,String> args;Call(String n,Map<String,String> a){name=n;args=a;}
-  String get(String... keys){for(String k:keys){String v=args.get(k);if(v!=null)return v;}return null;}}
+  String get(String... keys){for(String k:keys){String v=args.get(k);if(v!=null)return v;}return null;}
+  /** The n-th positional argument, or null. */
+  String pos(int n){return args.get("_"+n);}}
 
  static List<Call> parse(String text){
   List<Call> out=new ArrayList<>();if(text==null)return out;String t=text;
@@ -34,7 +36,11 @@ final class ToolCalls {
   while(i<t.length()){int n=i;while(n<t.length()&&(Character.isLetterOrDigit(t.charAt(n))||t.charAt(n)=='_'||t.charAt(n)=='.'))n++;
    if(n==i||!Character.isLetter(t.charAt(i))&&t.charAt(i)!='_')return -1;String name=t.substring(i,n);i=ws(t,n);if(i>=t.length()||t.charAt(i)!='(')return -1;i=ws(t,i+1);
    Map<String,String> args=new LinkedHashMap<>();
-   while(i<t.length()&&t.charAt(i)!=')'){int k=i;while(k<t.length()&&(Character.isLetterOrDigit(t.charAt(k))||t.charAt(k)=='_'))k++;if(k==i)return -1;String key=t.substring(i,k).toLowerCase(Locale.ROOT);i=ws(t,k);
+   int pos=0;
+   while(i<t.length()&&t.charAt(i)!=')'){
+    /* positional argument: a quoted string, a number, or a bare path such as app/src/Main.kt */
+    if(!isKeyword(t,i)){String[] v=new String[1];int j=value(t,i,v);if(j<0)j=bare(t,i,v);if(j<0)return -1;args.put("_"+pos++,v[0]);i=ws(t,j);if(i<t.length()&&t.charAt(i)==',')i=ws(t,i+1);continue;}
+    int k=i;while(k<t.length()&&(Character.isLetterOrDigit(t.charAt(k))||t.charAt(k)=='_'))k++;if(k==i)return -1;String key=t.substring(i,k).toLowerCase(Locale.ROOT);i=ws(t,k);
     if(i>=t.length()||t.charAt(i)!='=')return -1;i=ws(t,i+1);if(i>=t.length())return -1;String[] v=new String[1];i=value(t,i,v);if(i<0)return -1;args.put(key,v[0]);i=ws(t,i);
     if(i<t.length()&&t.charAt(i)==','){i=ws(t,i+1);}}
    if(i>=t.length())return -1;i=ws(t,i+1);calls.add(new Call(name.contains(".")?name.substring(name.lastIndexOf('.')+1):name,args));
@@ -49,6 +55,10 @@ final class ToolCalls {
   int j=i;while(j<t.length()&&",)] \t\n".indexOf(t.charAt(j))<0)j++;String lit=t.substring(i,j);
   if(lit.matches("-?\\d+(\\.\\d+)?")||lit.equals("True")||lit.equals("False")||lit.equals("None")||lit.equals("true")||lit.equals("false")||lit.equals("null")){out[0]=lit;return j;}
   return -1;}
+ /** True when an identifier followed by "=" starts at i (a keyword argument). */
+ private static boolean isKeyword(String t,int i){int k=i;while(k<t.length()&&(Character.isLetterOrDigit(t.charAt(k))||t.charAt(k)=='_'))k++;if(k==i)return false;k=ws(t,k);return k<t.length()&&t.charAt(k)=='='&&!(k+1<t.length()&&t.charAt(k+1)=='=');}
+ /** An unquoted path-like value (letters, digits, / . _ - ~): small models write [READ(app/Main.kt)]. */
+ private static int bare(String t,int i,String[] out){int j=i;while(j<t.length()&&(Character.isLetterOrDigit(t.charAt(j))||"/._-~".indexOf(t.charAt(j))>=0))j++;if(j==i)return -1;out[0]=t.substring(i,j);return j;}
  private static int ws(String t,int i){while(i<t.length()&&Character.isWhitespace(t.charAt(i)))i++;return i;}
 
  /** Tool names models invent for each agent action. */

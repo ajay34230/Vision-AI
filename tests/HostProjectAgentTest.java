@@ -16,6 +16,7 @@ public class HostProjectAgentTest {
    String task=System.getProperty("task","In Fleet.kt add a function totalSeats(): Int that returns the sum of the seats of all buses. Then finish.");
    ProjectAgent.Model model=(sys,prompt)->{long t0=System.currentTimeMillis();String r=EmbeddedEngine.forChat(e.chat(id,ChatPrompt.messages(sys,Collections.emptyList(),prompt),null));System.out.printf(Locale.ROOT,"    [model %.1f s, prompt %d chars]%n",(System.currentTimeMillis()-t0)/1000.0,prompt.length()+sys.length());if(Boolean.getBoolean("raw"))System.out.println("    RAW>> "+r.replace("\n","\n    RAW>> "));return r;};
    ProjectAgent ag=new ProjectAgent(fs,Files.createTempDirectory("agent").toFile(),model,q->{System.out.println("    approval asked: "+q.replace('\n',' ')+" -> no");return false;},s->System.out.println("  "+s),16,10,6);
+   ag.callStyle(ProjectAgent.wantsCallStyle(id));
    ag.start(task);long t0=System.currentTimeMillis();ProjectAgent.Status st=ag.run(null);
    String fleet=fs.read("app/src/main/java/com/busfleet/Fleet.kt");boolean good=fleet.contains("totalSeats")&&fleet.contains("seats")&&fleet.contains("fun count()");
    System.out.printf(Locale.ROOT,"%s: %s after %d steps in %.0f s; Fleet.kt %s%n%s%n",id,st,ag.step,(System.currentTimeMillis()-t0)/1000.0,good?"has totalSeats":"unchanged/incorrect",fleet);}

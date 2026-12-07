@@ -8,6 +8,14 @@ public final class NativeLlama implements EmbeddedEngine.Backend {
  private static void require()throws IOException{if(!AVAILABLE)throw new IOException("Native llama.cpp library not included in this build or ABI unsupported");}
  public void load(String path)throws IOException{load(path,false);}
  @Override public void load(String path,boolean streamed)throws IOException{require();nLoad(path.getBytes(StandardCharsets.UTF_8),streamed);}
+ /**
+  * Cluster master: load {@code path} with its layers spread over the workers (ggml-rpc, protocol 7). {@code endpoints} are
+  * "ip:port" of workers the user trusted; {@code split} is one share per worker; {@code layers} how many layers go to the
+  * workers (the rest, and the output/token_embd weights when {@code keepIoLocal}, stay on this phone).
+  */
+ public void loadCluster(String path,java.util.List<String> endpoints,float[] split,int layers,boolean keepIoLocal)throws IOException{require();
+  byte[][] eps=new byte[endpoints.size()][];for(int i=0;i<eps.length;i++){String e=endpoints.get(i);if(!LanProvider.allowsWorker(e))throw new IOException("Not a trusted worker address: "+e);eps[i]=e.getBytes(StandardCharsets.UTF_8);}
+  nLoadCluster(path.getBytes(StandardCharsets.UTF_8),eps,split,layers,keepIoLocal);}
  public void unload(){if(AVAILABLE)nUnload();}
  public void prepare(){if(AVAILABLE)nPrepare();}
  public void cancel(){if(AVAILABLE)nCancel();}
@@ -16,6 +24,7 @@ public final class NativeLlama implements EmbeddedEngine.Backend {
  /** Native reply format: "&lt;tokens&gt; &lt;1 finished|0 truncated&gt;\n&lt;text&gt;". */
  static EmbeddedEngine.Result parse(String value,long millis)throws IOException{int split=value.indexOf('\n');if(split<0)throw new IOException("Invalid native response");String[] head=value.substring(0,split).split(" ");if(head.length!=2||!(head[1].equals("0")||head[1].equals("1")))throw new IOException("Invalid native response header");try{int tokens=Integer.parseInt(head[0]);if(tokens<0)throw new NumberFormatException();return new EmbeddedEngine.Result(value.substring(split+1),tokens,millis,head[1].equals("0"));}catch(NumberFormatException ex){throw new IOException("Invalid token count",ex);}}
  private static native void nLoad(byte[] path,boolean streamed)throws IOException;
+ private static native void nLoadCluster(byte[] path,byte[][] endpoints,float[] split,int layers,boolean keepIoLocal)throws IOException;
  private static native void nUnload();private static native void nPrepare();private static native void nCancel();
  @Override public String partial(){if(!available())return "";byte[] b=nPartial();return b==null?"":completeUtf8(b);}
  /** Decodes only whole UTF-8 sequences: a poll may land in the middle of a multi-byte character. */

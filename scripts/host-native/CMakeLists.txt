@@ -11,6 +11,8 @@ set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 set(LLAMA_BUILD_SERVER OFF CACHE BOOL "" FORCE)
 set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
 set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
+# ggml-rpc (protocol 7.0.0 at b11157, same as PrivateLM 1.0.7-cluster) for cluster master and worker.
+set(GGML_RPC ON CACHE BOOL "" FORCE)
 find_package(JNI REQUIRED)
 set(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../..")
 set(LLAMA_SRC "${ROOT}/third_party/llama.cpp" CACHE PATH "llama.cpp source (default: the pinned checkout)")

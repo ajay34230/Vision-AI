@@ -42,6 +42,8 @@ final class LanProvider {
    String path=u.getRawPath();if(!"/v1/chat/completions".equals(path)&&!"/v1/models".equals(path))return false;
    return privateAddress(h)&&TRUSTED.contains(h+":"+port);}catch(java.net.URISyntaxException|RuntimeException e){return false;}}
 
+ /** A cluster worker address "ip:port": private IPv4 and a valid port. Workers are separate from API servers (own trust list). */
+ static boolean allowsWorker(String hostPort){if(hostPort==null)return false;int c=hostPort.lastIndexOf(':');if(c<1)return false;String h=hostPort.substring(0,c);if(!privateAddress(h)&&!"127.0.0.1".equals(h))return false;try{int p=Integer.parseInt(hostPort.substring(c+1));return p>=1&&p<=65535;}catch(NumberFormatException e){return false;}}
  // ------------------------------------------------------------------ checking a server
  /** What a server answered: its model ids and, for PrivateLM, its capabilities. */
  static final class Info{final List<String> models;final String capabilities;final long millis;
@@ -60,7 +62,13 @@ final class LanProvider {
   try{caps=get(base+"/v1/server/capabilities",key,timeoutMs,64<<10);Json.object(caps);}catch(IOException e){caps=null;}
   List<String> ids;try{ids=ProviderTransport.parseModelIds(models);}catch(IOException e){/* PrivateLM lists no model until one is loaded */throw new IOException(caps!=null?"PrivateLM is running but has no model loaded. Load a GGUF model on that device, then test again.":"The server listed no models");}
   return new Info(ids,caps,(System.nanoTime()-t0)/1_000_000);}
+ static boolean loopbackForTests(String host){return "127.0.0.1".equals(host);}
  private static String get(String address,String key,int timeoutMs,int max)throws IOException{URL url=new URL(address);if(!privateAddress(url.getHost())&&!"127.0.0.1".equals(url.getHost()))throw new IOException("Refused address");
+  if(ProviderTransport.lan(url)){/* private Wi-Fi address: Android blocks cleartext in HttpURLConnection, use LanHttp */
+   LanHttp.Response r;try{r=LanHttp.request("GET",address,key,null,"application/json",timeoutMs,timeoutMs);}catch(java.net.SocketTimeoutException e){throw new IOException("No answer from "+url.getHost()+":"+url.getPort()+" within "+timeoutMs/1000+" s. Is the server on and on the same Wi-Fi?");}catch(java.net.ConnectException e){throw new IOException("Nothing is listening at "+url.getHost()+":"+url.getPort()+". Start the API server with network access on that device.");}
+   try{if(r.code==401||r.code==403)throw new IOException("The server refused the API key (HTTP "+r.code+")");if(r.code<200||r.code>=300)throw new IOException("The server answered HTTP "+r.code+" for "+url.getPath());
+    ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=r.body.read(b))!=-1){if(out.size()+n>max)throw new IOException("Response too large");out.write(b,0,n);}return out.toString(StandardCharsets.UTF_8.name());}
+   catch(java.net.SocketTimeoutException e){throw new IOException("The server stopped answering from "+url.getHost()+":"+url.getPort());}finally{r.close();}}
   HttpURLConnection c=(HttpURLConnection)url.openConnection(Proxy.NO_PROXY);
   try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(timeoutMs);c.setReadTimeout(timeoutMs);c.setRequestProperty("Accept","application/json");if(key!=null&&!key.isEmpty())c.setRequestProperty("Authorization","Bearer "+key);
    int code;try{code=c.getResponseCode();}catch(java.net.SocketTimeoutException e){throw new IOException("No answer from "+url.getHost()+":"+url.getPort()+" within "+timeoutMs/1000+" s. Is the server on and on the same Wi-Fi?");}catch(java.net.ConnectException e){throw new IOException("Nothing is listening at "+url.getHost()+":"+url.getPort()+". Start the API server with network access on that device.");}
