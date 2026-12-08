@@ -1,3 +1,37 @@
+# Vision AI: offline, private on-device LLM chat for Android
+
+Vision is an open-source Android app that runs large language models (LLMs) fully on your phone with llama.cpp and GGUF
+models. No cloud, no account, no tracking. Chat offline, generate images on-device with Stable Diffusion models, and
+optionally pool several phones on your Wi-Fi to run a bigger model.
+
+- **Offline AI chat for Android**: Qwen, Gemma, LFM2 / LFM2.5 and OLMoE GGUF models, quantised (Q4_K_M, Q8_0).
+- **On-device inference**: llama.cpp (ggml) runs on the ARM64 CPU; replies stream and can be stopped.
+- **Private by default**: local-only mode; the app ships no analytics or crash-reporting SDK.
+- **Image generation on phone**: Stable Diffusion, SDXS, LCM and Wan video models, via stable-diffusion.cpp.
+- **Phone cluster (Wi-Fi)**: split one model across a master phone and worker phones with ggml RPC (protocol 7).
+- **Developer tools**: project agent, code edits with diffs, GitHub sync and build workflows.
+
+Search keywords: on-device AI, local LLM, offline AI chatbot, llama.cpp Android, GGUF, run LLM on phone, private AI,
+Android LLM app, local AI, LLM inference on mobile.
+
+Suggested GitHub settings (repository owners can paste these in *Settings > General* and *Topics*; the API used by the
+maintainers cannot write them):
+
+- Description: `Offline, private AI chat for Android. Run GGUF LLMs (Qwen, Gemma, LFM2.5, OLMoE) on-device with llama.cpp, plus image generation and Wi-Fi phone-cluster inference. No cloud, no account.`
+- Topics: `android`, `llama-cpp`, `llamacpp`, `on-device-ai`, `on-device-llm`, `local-llm`, `local-ai`, `offline-ai`, `private-ai`, `llm-inference`, `gguf`, `android-llm`, `llm-android`, `mobile-ai`, `offline-llm`, `ai-chat`, `stable-diffusion`, `phone-cluster`
+
+## FAQ
+
+**Does it need internet?** Only to download models once. Chat and images run on the phone afterwards.
+
+**Which phones?** ARM64 Android phones. Free RAM decides which models fit; the Model Hub shows a fit label per model.
+
+**Is my data sent anywhere?** No. Local-only mode blocks provider calls; the app ships no analytics SDK.
+
+**Is it on the Play Store?** No. Build from source (see below), or install a release APK once one is published.
+
+**Which license?** Third-party components and model licences are listed in `OPEN_SOURCE_REUSE.md`.
+
 # Vision Developer prototype
 
 > **Current status (2026-12-03, branch `vision-completion`).** The sections below are a version history; where they
